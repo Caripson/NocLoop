@@ -58,7 +58,7 @@ async function run(kind:'local'|'web'){
  const history=new Map<string,{start:number;end:number|null;monitor:number}>()
  const requests:number[]=[]
  const lastState={incident:false}
- let eventAt=0,sourceReady=0,drawn=0
+ let eventAt=0,sourceReady=0,drawn=0,benchmarkStep=0
  const observed=new Set<number>()
  await page.exposeFunction('drawnIncident',(paint:number)=>{
  if(!sourceReady||observed.has(sourceReady))return
@@ -85,11 +85,12 @@ async function run(kind:'local'|'web'){
  if(partition)throw Error('Injected network partition')
  if(u.pathname==='/v3/monitors'){
  cycle=minute
- const next=benchmark?minute%2===1:phase>=1&&phase<=4
+ const step=benchmarkStep++
+ const next=benchmark?step%2===1:phase>=1&&phase<=4
  if(next&&!expected)eventAt=now
  expected=next
  for(let i=1;i<=3;i++){
- const id='outage-'+Math.floor(minute/(benchmark?2:10))+'-'+i
+ const id='outage-'+(benchmark?Math.ceil(step/2):Math.floor(minute/10))+'-'+i
  const existing=history.get(id)
  const active=i===1?next:benchmark?false:i===2?phase===2||phase===3:phase===3
  if(active&&!existing)history.set(id,{start:now-1000,end:null,monitor:i})
@@ -162,7 +163,7 @@ async function run(kind:'local'|'web'){
  log({kind,hours,benchmark,sha,seed:1,monitors:50,platform:platform(),release:release(),arch:arch(),cpu:cpus()[0]?.model,cores:cpus().length,node:process.version,browser:browser.version(),viewport:'1920x1080',temperature:null})
  const started=Date.now(),end=started+hours*3600000
  first=started
- let minute=-1,prev=started,drift=0,expectedSync=0,recorded=-1,lastRestart=-1
+ let minute=-1,prev=started,drift=0,recorded=-1,lastRestart=-1
  let lastPaint=0
  while(Date.now()<end&&(!benchmark||drawn<100)){
  const now=Date.now(),n=Math.floor((now-started)/60000)
@@ -188,7 +189,7 @@ async function run(kind:'local'|'web'){
  issues++;recorded=cycle;log({missingAt:cycle})
  }
  if(state.green){issues++;log({unexpectedGreen:n});break}
- if(lastSync!==expectedSync)expectedSync=lastSync
+
  if(n!==minute){
  minute=n
  const counters=await cdp.send('Memory.getDOMCounters')
