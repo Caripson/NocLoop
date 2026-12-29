@@ -128,6 +128,12 @@ function site(lang: SiteLanguage, page: string, root: string) {
                   {lang === code && <Check aria-hidden="true" />}
                 </a>
               ))}
+              <div class="language-contribute">
+                <a href={root + 'translate/#' + lang}>
+                  <Languages aria-hidden="true" />
+                  {t('Hjälp till att översätta', 'Help translate')}
+                </a>
+              </div>
             </div>
           </details>
           {hero}

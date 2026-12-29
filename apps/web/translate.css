@@ -139,6 +139,17 @@
 .share h2 {
   font-size: 1.1rem;
 }
+.copy-draft {
+  margin-top: 0.9rem;
+}
+.copy-draft button {
+  width: 100%;
+  font-size: 0.94rem;
+}
+.copy-draft p:not(:empty) {
+  margin-top: 0.65rem;
+  color: var(--teal);
+}
 .share summary {
   cursor: pointer;
   padding: 0.55rem 0;
@@ -540,7 +551,12 @@
 .review-line bdi {
   display: block;
   font-weight: 590;
-  margin-top: 0.25rem;
+  color: var(--ink);
+}
+.review-line .review-reference {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-top: 0.5rem;
 }
 .review-line button {
   flex: none;

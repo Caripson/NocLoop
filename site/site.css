@@ -86,7 +86,7 @@
   z-index: 20;
   top: calc(100% + 0.55rem);
   right: 0;
-  width: 11rem;
+  width: min(14.5rem, calc(100vw - 130px));
   padding: 0.42rem;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -109,6 +109,16 @@
 .language-list a[aria-current] {
   color: var(--accent);
   background: var(--accent-soft);
+}
+.language-contribute {
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--line);
+}
+.language-contribute a {
+  gap: 0.55rem;
+  justify-content: flex-start;
+  color: var(--accent);
 }
 .mast .flex {
   gap: 0.35rem;

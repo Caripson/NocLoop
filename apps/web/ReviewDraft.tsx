@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { ArrowUpRight, List, Monitor, X } from 'lucide-preact'
 import { catalog } from '../../locales/catalog.ts'
-import { type Message, tx } from '../../packages/contracts/language.ts'
+import { languages, languageName, type Message, tx } from '../../packages/contracts/language.ts'
 import type { Proposal } from '../../packages/contracts/translation.ts'
 import { Example } from './ExampleDisplay.tsx'
 
@@ -18,9 +18,13 @@ export function ReviewDraft({ language, draft, finish }: Props) {
   const [query, search] = useState('')
   const t = (sv: string, en: string) => (language === 'sv' ? sv : en)
   const lines = Object.keys(draft.messages) as Message[]
+  // Corrections should be compared with the text readers actually see.
+  // A new language has no installed copy, so keep the editor as its reference.
+  const installed = languages.find((code) => code === draft.language)
+  const reference = installed ?? language
   const find = (value: string) => value.normalize('NFC').toLowerCase()
   const matches = lines.filter((key) =>
-    [key, catalog[language].messages[key], draft.messages[key]!].some((v) =>
+    [key, catalog[language].messages[key], catalog[reference].messages[key], draft.messages[key]!].some((v) =>
       find(v).includes(find(query.trim())),
     ),
   )
@@ -30,7 +34,7 @@ export function ReviewDraft({ language, draft, finish }: Props) {
     { time: 35, name: t('P1 · Avbrott', 'P1 · Outage') },
     { time: 150, name: t('Återställning', 'Recovery') },
   ]
-  const fallback = tx(language)
+  const fallback = tx(reference)
   // The dialog receives a snapshot of the validated draft. Only wall labels
   // on the locked fictional example can use its plain text, never controls.
   const text = (id: Message) => (id.startsWith('wall.') ? (draft.messages[id] ?? fallback(id)) : fallback(id))
@@ -98,8 +102,16 @@ export function ReviewDraft({ language, draft, finish }: Props) {
             <div class="review-line" key={key}>
               <div>
                 <small>{key}</small>
-                <p>{catalog[language].messages[key]}</p>
+                <p class="review-reference">
+                  {installed ? t('Nuvarande text', 'Current wording') : t('Original', 'Source')} ·{' '}
+                  <span lang={reference}>{languageName(reference)}</span>
+                </p>
+                <p lang={reference}>{catalog[reference].messages[key]}</p>
+                <p class="review-reference">{t('Ditt förslag', 'Your suggestion')}</p>
                 <bdi lang={draft.language}>{draft.messages[key]}</bdi>
+                {installed && draft.messages[key] === catalog[installed].messages[key] && (
+                  <p class="review-reference">{t('Texten är redan densamma.', 'Already in use.')}</p>
+                )}
               </div>
               <button
                 type="button"
@@ -118,13 +130,16 @@ export function ReviewDraft({ language, draft, finish }: Props) {
         <figure class="review-example">
           <figcaption>
             <Monitor aria-hidden="true" />
-            {t(
-              'Fiktiva tjänster. Dina TV-texter visas där de används. Övrig text är på svenska.',
-              'Fictional services. See your wallboard suggestions where they appear. Other text is in English.',
-            )}
+            <span>
+              {t(
+                'Fiktiva tjänster med dina förslag. Övrig text visas på följande språk',
+                'Fictional services with your suggestions. Remaining text',
+              )}{' '}
+              · <span lang={reference}>{languageName(reference)}</span>
+            </span>
           </figcaption>
-          <div inert>
-            <Example at={at} l={language} previewText={text} />
+          <div inert lang={reference}>
+            <Example at={at} l={reference} previewText={text} />
           </div>
         </figure>
       )}

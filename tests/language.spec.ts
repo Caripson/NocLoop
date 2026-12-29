@@ -92,6 +92,10 @@ test('the language menu works on a phone, respects keyboard focus and preserves 
   await toggle.click()
   await picker.getByRole('link', { name: 'English' }).click()
   await expect(page).toHaveURL(base + 'guide/#local')
+  await toggle.click()
+  await picker.getByRole('link', { name: 'Help translate' }).click()
+  await expect(page).toHaveURL(base + 'translate/#en')
+  await current(page, 'en')
 })
 
 test('the browser, demo, designer and translation editor all show the selected language across reloads', async ({

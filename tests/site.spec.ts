@@ -41,6 +41,10 @@ test.describe('static navigation', () => {
         await expect(page.locator('html')).toHaveAttribute('lang', lang)
         const picker = page.locator('.language-picker')
         await picker.locator('summary').click()
+        await expect(picker.locator('.language-contribute a')).toHaveAttribute(
+          'href',
+          new RegExp('translate/#' + lang + '$'),
+        )
         await expect(picker.locator('[aria-current]')).toHaveAttribute('lang', lang)
         const next = lang === 'sv' ? 'en' : 'sv'
         await picker.locator('a[hreflang="' + next + '"]').click()

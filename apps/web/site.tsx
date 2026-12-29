@@ -18,7 +18,7 @@ if (language) {
     language.open = false
     language.querySelector('summary')?.focus()
   })
-  const links = language.querySelectorAll<HTMLAnchorElement>('a')
+  const links = language.querySelectorAll<HTMLAnchorElement>('a[hreflang]')
   const preserveSection = () => {
     // Keep only public section anchors, never forward an arbitrary hash.
     const section = location.hash.slice(1)

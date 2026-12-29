@@ -8,6 +8,8 @@ import { brand } from '../brand.ts'
 import { messageIds } from '../packages/contracts/translation.ts'
 const origin = 'http://127.0.0.1:4187'
 const url = origin + brand.base
+const simulation = (code: string, fallback: 'en' | 'sv') =>
+  tx(languages.find((l) => l === code) ?? fallback)('wall.simulation')
 test('standalone contributor file works without a server or internet and round-trips a single line', async ({
   page,
   context,
@@ -82,7 +84,7 @@ test('review suggestions on a fictional wall, search the draft and edit a distan
   await modal.getByRole('button', { name: 'Patrull' }).click()
   await expect(modal.locator('.wall-head strong')).toHaveText('Kierros')
   await expect(modal.locator('.metric.up .state').first()).toHaveText('Kunnossa')
-  await expect(modal.locator('.source')).toContainText('Simulering')
+  await expect(modal.locator('.source')).toContainText(simulation('fi', 'sv'))
   await modal.getByRole('button', { name: 'P1 · Avbrott' }).click()
   await expect(modal.locator('.wall-head strong')).toContainText('Vahvistettu häiriö')
   await expect(modal.locator('.people')).toContainText('Vastuuhenkilö')
@@ -256,7 +258,7 @@ test('contribute one line in either UI language, reopen it locally and keep draf
   await expect(dialog.locator('.review-line')).toHaveCount(1)
   await dialog.getByRole('button', { name: 'Patrol', exact: true }).click()
   await expect(dialog.locator('.wall-head strong')).toHaveText('Kierros')
-  await expect(dialog.locator('.source')).toContainText('Simulation')
+  await expect(dialog.locator('.source')).toContainText(simulation('fi', 'en'))
   const check = await new AxeBuilder({ page }).analyze()
   expect(check.violations.map((v) => v.id)).toEqual([])
   await dialog.getByRole('button', { name: 'Close review' }).click()
@@ -347,4 +349,98 @@ test('find text by area or either source language, validate placeholders, pagina
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   const result = await new AxeBuilder({ page }).analyze()
   expect(result.violations.map((v) => v.id)).toEqual([])
+})
+
+test('copy is explicit and exports only valid suggestions, with manual selection when clipboard access fails', async ({
+  page,
+}) => {
+  const writes: string[] = []
+  await page.exposeFunction('testCopy', async (value: string) => {
+    writes.push(value)
+  })
+  // A test double keeps this drill out of the system clipboard, including on developer machines.
+  await page.addInitScript(() => {
+    const fixture = window as unknown as { testCopy: (value: string) => Promise<void> }
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: (value: string) => fixture.testCopy(value) },
+    })
+  })
+  await page.goto(url + 'sv/')
+  await page.locator('.language-picker summary').click()
+  await page.locator('.language-contribute a').click()
+  await expect(page).toHaveURL(url + 'translate/#sv')
+  const copy = page.getByRole('button', { name: 'Kopiera JSON' })
+  await expect(copy).toHaveCount(0)
+  await page.locator('input[name=language]').fill('de')
+  const patrol = page.locator('[name="wall.patrol"]')
+  await patrol.fill('Rundgang')
+  await expect(copy).toBeVisible()
+  expect(writes).toEqual([])
+  await copy.click()
+  await expect(page.locator('.copy-draft p')).toContainText('Kopierat')
+  expect(writes.map((text) => JSON.parse(text))).toEqual([
+    { language: 'de', name: 'Deutsch', messages: { 'wall.patrol': 'Rundgang' } },
+  ])
+  await patrol.fill('Alert <>')
+  await expect(copy).toHaveCount(0)
+  await patrol.fill('Überblick')
+  await expect(page.locator('.copy-draft p')).toBeEmpty()
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')),
+      },
+    }),
+  )
+  await copy.click()
+  const manual = page.locator('.copy-draft textarea')
+  await expect(manual).toBeVisible()
+  await expect(manual).toBeFocused()
+  expect(
+    await manual.evaluate((el: HTMLTextAreaElement) => [
+      el.selectionStart,
+      el.selectionEnd === el.value.length,
+    ]),
+  ).toEqual([0, true])
+  expect(JSON.parse(await manual.inputValue()).messages).toEqual({ 'wall.patrol': 'Überblick' })
+  await expect(page.locator('.copy-draft p')).toContainText('markerade texten')
+  expect(writes).toHaveLength(1)
+})
+
+test('English editor compares a Swedish correction with the installed Swedish wallboard', async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true)
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.goto(pathToFileURL(resolve('artifacts/' + brand.name + '-translate.html')).href)
+  await page.locator('[name="language"]').fill('sv')
+  await expect(page.locator('[name="name"]')).toHaveValue('Svenska')
+  await page.locator('[name="wall.patrol"]').fill('Rond')
+  await page.locator('[name="wall.confirmedOutage"]').fill('Bekräftat avbrott')
+  const review = page.getByRole('button', { name: 'Review my suggestions' })
+  await review.click()
+  const dialog = page.getByRole('dialog', { name: 'My suggestions' })
+  const row = dialog.locator('.review-line').filter({ hasText: 'wall.patrol' })
+  await expect(row).toContainText('Current wording · Svenska')
+  await expect(row.locator('p[lang=sv]')).toHaveText('Patrull')
+  await expect(row.locator('bdi[lang=sv]')).toHaveText('Rond')
+  await expect(dialog.getByText('Already in use.', { exact: true })).toHaveCount(1)
+  await dialog.getByRole('button', { name: 'Patrol', exact: true }).click()
+  await expect(dialog.locator('figcaption')).toContainText('Remaining text · Svenska')
+  await expect(dialog.locator('.wall-head strong')).toHaveText('Rond')
+  await expect(dialog.locator('.source')).toContainText(tx('sv')('wall.simulation'))
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('.language-name')).toHaveText('English')
+  await page.keyboard.press('Escape')
+  await expect(review).toBeFocused()
+  await page.getByRole('button', { name: 'Copy JSON' }).click()
+  const manual = page.locator('.copy-draft textarea')
+  await expect(manual).toBeFocused()
+  expect(JSON.parse(await manual.inputValue())).toEqual({
+    language: 'sv',
+    name: 'Svenska',
+    messages: { 'wall.patrol': 'Rond', 'wall.confirmedOutage': 'Bekräftat avbrott' },
+  })
 })

@@ -91,6 +91,11 @@ try {
       await page.goto(origin + route)
       await page.locator('.look-trigger').waitFor()
       await save('docs/screens/' + view + '-' + colorScheme + '.webp')
+      if (view.startsWith('home') && colorScheme === 'light') {
+        await page.locator('.language-picker summary').click()
+        await page.locator('.language-contribute a').waitFor()
+        await save('docs/screens/language-' + (view === 'home' ? 'en' : 'sv') + '.webp')
+      }
     }
     const kit = await browser.newPage({
       viewport: { width: 1440, height: 910 },
@@ -118,10 +123,14 @@ try {
         renderEvidence(report, audience, l),
       )
     await page.goto(origin + '/translate/#' + l)
-    await page.fill('input[name=language]', 'fi')
-    await page.fill('[name="wall.patrol"]', 'Kierros')
-    await page.fill('[name="wall.confirmedOutage"]', 'Vahvistettu häiriö')
-    await page.fill('[name="wall.recovered"]', 'Palautunut')
+    // Show an editorial correction in the same language as the interface.
+    await page.fill('input[name=language]', l)
+    await page.fill('[name="wall.patrol"]', l === 'sv' ? 'Rond' : 'Service patrol')
+    await page.fill(
+      '[name="wall.confirmedOutage"]',
+      l === 'sv' ? 'Avbrott bekräftat' : 'Service outage confirmed',
+    )
+    await page.fill('[name="wall.recovered"]', l === 'sv' ? 'I drift igen' : 'Service restored')
     await page.locator('h1').click()
     await save('docs/screens/translate-' + l + '.webp')
     await page

@@ -6,6 +6,7 @@ import { Mark } from '../../packages/views/Mark.tsx'
 import { Appearance } from '../../packages/views/Appearance.tsx'
 import { CombineDrafts } from './CombineDrafts.tsx'
 import { ReviewDraft } from './ReviewDraft.tsx'
+import { CopyDraft } from './CopyDraft.tsx'
 import { catalog } from '../../locales/catalog.ts'
 import { Language, siteHome, siteLanguages, usePageLanguage } from '../../packages/views/Language.tsx'
 import type { Message } from '../../packages/contracts/language.ts'
@@ -382,22 +383,11 @@ function Editor() {
                       'Review the file and share it with the person who gave you this editor. Never include keys or customer data.',
                     )
                   : t(
-                      'Klistra in texten från filen i ett ärende på GitHub. Du behöver tillgång till projektet. Ta aldrig med nycklar eller kunduppgifter.',
-                      'Paste the file contents into a GitHub issue. You need repository access. Never include keys or customer data.',
+                      'Kopiera förslaget och klistra in det i ett ärende på GitHub. Du behöver tillgång till projektet. Ta aldrig med nycklar eller kunduppgifter.',
+                      'Copy your suggestion and paste it into a GitHub issue. You need repository access. Never include keys or customer data.',
                     )}
               </p>
-              {ready && (
-                <details>
-                  <summary>{t('Visa text att kopiera', 'Show text to copy')}</summary>
-                  <textarea
-                    aria-label={t('JSON att kopiera', 'JSON to copy')}
-                    rows={8}
-                    value={raw}
-                    readOnly
-                    onFocus={(e) => e.currentTarget.select()}
-                  />
-                </details>
-              )}
+              {ready && <CopyDraft raw={raw} language={language} />}
               {!offline && (
                 <a href={issues} target="_blank" rel="noopener noreferrer">
                   {t('Öppna formuläret', 'Open the issue form')} <ArrowUpRight aria-hidden="true" />
