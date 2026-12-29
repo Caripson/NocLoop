@@ -71,7 +71,9 @@ export function Language({ lang, set }: { lang: Lang; set: (l: Lang) => void }) 
   )
 }
 export function labels(lang: Lang) {
-  const t = tx(lang)
+  return statusLabels(tx(lang))
+}
+function statusLabels(t: ReturnType<typeof tx>) {
   return {
     unknown: t('wall.unknown'),
     neutral: t('wall.upProbeAgeUnknownOrStale'),
@@ -114,13 +116,13 @@ const icon = (h: Health) =>
 type Props = {
   m: Model
   now: number
-  mode: 'web' | 'demo' | 'local'
   lost?: boolean
   position?: Position
   setPosition?: (p: Position) => void
-  capture?: boolean
-  locked?: boolean
-}
+} & (
+  | { mode: 'web' | 'demo' | 'local'; capture?: boolean; locked?: boolean; previewText?: never }
+  | { mode: 'demo'; capture: true; locked: true; previewText: ReturnType<typeof tx> }
+)
 export function Wall({
   m,
   now,
@@ -130,10 +132,12 @@ export function Wall({
   setPosition,
   capture = false,
   locked = false,
+  previewText,
 }: Props) {
   const p = active(m),
     lang = p.lang,
-    t = tx(lang)
+    t = mode === 'demo' && locked && capture && previewText ? previewText : tx(lang)
+  const statuses = statusLabels(t)
   const [size, resize] = useState(pageSize)
   const panel = useRef<HTMLElement>(null)
   const palette = useMemo(() => themeStyle(p.theme), [p.theme])
@@ -290,7 +294,7 @@ export function Wall({
         <strong>{s.alias}</strong>
         <span class="state">
           {icon(h)}
-          {labels(lang)[h]}
+          {statuses[h]}
         </span>
         <span>{time(o?.success ?? null)}</span>
         <span class="trace">
@@ -322,7 +326,7 @@ export function Wall({
         {!!suspects.length && (
           <div class="caution">
             <TriangleAlert />
-            {labels(lang)[hmap.get(suspects[0].id)!]} · {suspects[0].alias}
+            {statuses[hmap.get(suspects[0].id)!]} · {suspects[0].alias}
             {suspects.length > 1 ? ' +' + (suspects.length - 1) : ''}
           </div>
         )}

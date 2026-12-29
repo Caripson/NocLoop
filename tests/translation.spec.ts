@@ -44,6 +44,77 @@ test('standalone contributor file works without a server or internet and round-t
   expect(traffic).toEqual([])
   expect(errors).toEqual([])
 })
+test('review suggestions on a fictional wall, search the draft and edit a distant line offline', async ({
+  page,
+  context,
+}) => {
+  const unexpected: string[] = []
+  page.on('request', (req) => {
+    if (/^https?:/.test(req.url())) unexpected.push(req.resourceType())
+  })
+  page.on('pageerror', (err) => unexpected.push(err.name))
+  await context.setOffline(true)
+  await page.goto(pathToFileURL(resolve('artifacts/' + brand.name + '-translate.html')).href + '#sv')
+  const draft = {
+    language: 'fi',
+    name: 'Suomi',
+    messages: {
+      'wall.patrol': 'Kierros',
+      'wall.confirmedOutage': 'Vahvistettu häiriö',
+      'wall.recovered': 'Palautunut',
+      'wall.healthy': 'Kunnossa',
+      'wall.owner': 'Vastuuhenkilö',
+      'wall.services': 'palvelua',
+      'wall.duration': 'Kesto',
+      'theme.preview': 'Esikatselu',
+    },
+  }
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'fi.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(draft)),
+  })
+  await page.getByRole('searchbox').fill('Patrull')
+  const review = page.getByRole('button', { name: 'Granska mina förslag' })
+  await review.click()
+  const modal = page.getByRole('dialog', { name: 'Mina förslag' })
+  await expect(modal.locator('.review-line')).toHaveCount(8)
+  await modal.getByRole('button', { name: 'Patrull' }).click()
+  await expect(modal.locator('.wall-head strong')).toHaveText('Kierros')
+  await expect(modal.locator('.metric.up .state').first()).toHaveText('Kunnossa')
+  await expect(modal.locator('.source')).toContainText('Simulering')
+  await modal.getByRole('button', { name: 'P1 · Avbrott' }).click()
+  await expect(modal.locator('.wall-head strong')).toContainText('Vahvistettu häiriö')
+  await expect(modal.locator('.people')).toContainText('Vastuuhenkilö')
+  await page.setViewportSize({ width: 320, height: 640 })
+  await modal.getByRole('button', { name: 'Återställning' }).click()
+  await expect(modal.locator('.wall-head strong')).toHaveText('Palautunut')
+  await expect(modal.locator('.elapsed')).toContainText('Kesto')
+  await expect(modal.locator('a')).toHaveCount(0)
+  expect(await modal.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+  await modal.getByRole('button', { name: 'Lista' }).click()
+  await modal.getByRole('searchbox').fill('ESIKATSELU')
+  await expect(modal.locator('.review-line')).toHaveCount(1)
+  await modal.getByRole('button', { name: 'Ändra theme.preview' }).click()
+  await expect(modal).toHaveCount(0)
+  const field = page.locator('[name="theme.preview"]')
+  await expect(field).toBeFocused()
+  await field.fill('<b>Esikatselu</b>')
+  await expect(review).toHaveCount(0)
+  await field.fill('Esikatselu 2')
+  await review.click()
+  await expect(modal).toContainText('Esikatselu 2')
+  await page.keyboard.press('Escape')
+  await expect(review).toBeFocused()
+  await review.click()
+  await modal.getByRole('button', { name: 'Stäng granskning' }).click()
+  await expect(review).toBeFocused()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Spara JSON-fil' }).click()
+  const proposed = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  expect(proposed).toEqual({ ...draft, messages: { ...draft.messages, 'theme.preview': 'Esikatselu 2' } })
+  expect(unexpected).toEqual([])
+})
 test('contributors can combine local drafts and review each wording conflict before applying', async ({
   page,
   context,
@@ -180,6 +251,15 @@ test('contribute one line in either UI language, reopen it locally and keep draf
   await page.locator('a.lang').click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(patrol).toHaveValue('Kierros')
+  await page.getByRole('button', { name: 'Review my suggestions' }).click()
+  const dialog = page.getByRole('dialog', { name: 'My suggestions' })
+  await expect(dialog.locator('.review-line')).toHaveCount(1)
+  await dialog.getByRole('button', { name: 'Patrol', exact: true }).click()
+  await expect(dialog.locator('.wall-head strong')).toHaveText('Kierros')
+  await expect(dialog.locator('.source')).toContainText('Simulation')
+  const check = await new AxeBuilder({ page }).analyze()
+  expect(check.violations.map((v) => v.id)).toEqual([])
+  await dialog.getByRole('button', { name: 'Close review' }).click()
   await page.getByRole('button', { name: 'First empty line' }).click()
   await expect(page.locator('[name="wall.confirmedOutage"]')).toBeFocused()
   const planned = { language: 'fi', name: 'Suomi', messages: { 'wall.patrol': 'Kierros' } }

@@ -71,6 +71,13 @@ try {
     await page.fill('[name="wall.recovered"]', 'Palautunut')
     await page.locator('h1').click()
     await save('docs/screens/translate-' + l + '.webp')
+    await page
+      .getByRole('button', { name: l === 'sv' ? 'Granska mina förslag' : 'Review my suggestions' })
+      .click()
+    await page.locator('.review-scenes button').nth(2).click()
+    await page.locator('dialog .wall.incident').waitFor()
+    await page.mouse.move(8, 8)
+    await save('docs/screens/review-' + l + '.webp')
     await page.goto(origin + '/theme/#' + l)
     await page.getByRole('button', { name: t('theme.ocean'), exact: true }).click()
     await page.fill('[name=displayTitle]', l === 'sv' ? 'Fjord Drift' : 'Fjord Operations')

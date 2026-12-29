@@ -4,6 +4,7 @@ import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Download, FolderOpen, S
 import { brand } from '../../brand.ts'
 import { Mark } from '../../packages/views/Mark.tsx'
 import { CombineDrafts } from './CombineDrafts.tsx'
+import { ReviewDraft } from './ReviewDraft.tsx'
 import { catalog } from '../../locales/catalog.ts'
 import type { Message } from '../../packages/contracts/language.ts'
 import {
@@ -80,10 +81,12 @@ function Editor() {
   const [focusLine, focus] = useState<Message>()
   const [notice, announce] = useState<'opened' | 'download' | 'error' | 'merged' | 'different'>()
   const [review, compare] = useState<Proposal>()
+  const [draft, inspect] = useState<Proposal>()
   const [reading, wait] = useState(false)
   const mode = useRef<'open' | 'merge'>('open')
   const merge = useRef<HTMLButtonElement>(null)
-  const returnToMerge = useRef(false)
+  const reviewButton = useRef<HTMLButtonElement>(null)
+  const returnTo = useRef<HTMLButtonElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLHeadingElement>(null)
   const issues = 'https://github.com/' + brand.repo + '/issues/new?template=translation.yml'
@@ -124,11 +127,11 @@ function Editor() {
     focus(id)
   }
   useLayoutEffect(() => {
-    if (!review && returnToMerge.current) {
-      returnToMerge.current = false
-      merge.current?.focus()
+    if (!review && !draft && returnTo.current) {
+      returnTo.current.focus({ preventScroll: true })
+      returnTo.current = null
     }
-  }, [review])
+  }, [review, draft])
   useLayoutEffect(() => {
     if (!focusLine) return
     document.getElementById(focusLine)?.focus()
@@ -312,6 +315,11 @@ function Editor() {
                 <Download aria-hidden="true" />
                 {t('Spara JSON-fil', 'Save JSON file')}
               </button>
+              {ready && (
+                <button ref={reviewButton} type="button" onClick={() => inspect(parseProposal(raw))}>
+                  {t('Granska mina förslag', 'Review my suggestions')}
+                </button>
+              )}
               <input
                 ref={file}
                 type="file"
@@ -521,6 +529,17 @@ function Editor() {
             )}
           </section>
         </div>
+        {draft && (
+          <ReviewDraft
+            language={language}
+            draft={draft}
+            finish={(line) => {
+              inspect(undefined)
+              if (line) jump(line, true)
+              else returnTo.current = reviewButton.current
+            }}
+          />
+        )}
         {review && (
           <CombineDrafts
             language={language}
@@ -532,7 +551,7 @@ function Editor() {
                 setDirty(true)
                 announce('merged')
               }
-              returnToMerge.current = true
+              returnTo.current = merge.current
               compare(undefined)
             }}
           />

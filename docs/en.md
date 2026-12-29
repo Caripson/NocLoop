@@ -50,6 +50,8 @@ Open **Move theme to another display** and choose **Download theme file**. The u
 
 ## Help translate
 
+With **Review my suggestions** you can find your changes, jump back to a line and [see your wallboard wording with fictional services](screens/review-en.webp). Try the first three phrases in the patrol, outage and recovery scenes.
+
 [Preview the translation editor](screens/translate-en.webp)
 
 Choose **Help translate** on the site, in the web demo or at the vault. Enter your language and suggest one or more lines. **Save JSON file** keeps a draft on your device. **Open draft** lets you continue later. Review the text and copy it to a GitHub issue when you want to share it. The form requires repository access. The editor reads no monitoring data and submits nothing automatically. [Guide and example](../locales/README.md).

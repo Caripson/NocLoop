@@ -3,17 +3,17 @@
   margin: 0 auto 5rem;
   overflow-wrap: anywhere;
 }
-.translator header {
+.translator > header {
   padding: 1.15rem 0;
   border-bottom: 1px solid var(--line);
   gap: 1.5rem;
 }
-.translator header .end {
+.translator > header .end {
   font-size: 0.92rem;
   font-weight: 560;
   text-decoration: none;
 }
-.translator header a.end:hover {
+.translator > header a.end:hover {
   text-decoration: underline;
 }
 .intro {
@@ -255,13 +255,13 @@
   }
 }
 @media (max-width: 730px) {
-  .translator header {
+  .translator > header {
     gap: 0.7rem;
   }
   .translator .brand {
     font-size: 1.2rem;
   }
-  .translator header .end {
+  .translator > header .end {
     font-size: 0.83rem;
   }
   .workspace {
@@ -295,7 +295,7 @@
   }
 }
 @media (max-width: 370px) {
-  .translator header .end {
+  .translator > header .end {
     display: none;
   }
   .translator .lang {
@@ -436,5 +436,155 @@
   }
   .combine > div {
     padding-block: 0.7rem;
+  }
+}
+.draft-review {
+  --inset: clamp(0.9rem, 3vw, 1.65rem);
+  width: min(72rem, 95vw);
+  max-width: 95vw;
+  max-height: 92dvh;
+  color: var(--ink);
+  padding: 0;
+  border: none;
+  border-radius: 1.1rem;
+  overscroll-behavior: contain;
+  box-shadow: 0 1rem 5rem #091a2140;
+}
+.draft-review::backdrop {
+  background: #0c212382;
+}
+.review-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem var(--inset);
+  border-bottom: 1px solid var(--line);
+}
+.review-heading h2 {
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+.review-heading button {
+  min-width: 44px;
+  padding: 0;
+}
+.review-heading p,
+.review-list p,
+.review-example figcaption {
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+.review-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  background: var(--paper);
+  padding: 0.65rem var(--inset);
+  border-bottom: 1px solid var(--line);
+}
+.review-scenes button {
+  transition: none;
+  padding: 0.45em 0.9em;
+  font-size: 0.91rem;
+  border-color: transparent;
+  background: transparent;
+}
+.review-scenes button:hover {
+  background: white;
+}
+.review-scenes button[aria-pressed='true'] {
+  color: white;
+  background: var(--ink);
+}
+.review-list {
+  padding: 0.25rem var(--inset) 0.8rem;
+}
+.review-list label {
+  display: grid;
+  font-size: 0.9rem;
+  font-weight: 580;
+  margin: 0.8rem auto;
+  gap: 0.2rem;
+}
+.review-list input {
+  padding: 0.6em;
+  border: 1px solid #bec8c2;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  font-weight: 420;
+}
+.review-line {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem 0;
+  align-items: center;
+  justify-content: space-between;
+  scroll-margin-top: 7rem;
+}
+.review-line + .review-line {
+  border-top: 1px solid var(--line);
+}
+.review-line small {
+  font: 500 0.8rem var(--mono);
+  color: var(--muted);
+}
+.review-line bdi {
+  display: block;
+  font-weight: 590;
+  margin-top: 0.25rem;
+}
+.review-line button {
+  flex: none;
+  font-size: 0.9rem;
+}
+.review-example {
+  padding: 0 var(--inset) var(--inset);
+  container-type: inline-size;
+}
+.review-example figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+.review-example .wall {
+  font-size: clamp(13px, 1.5cqw, 18px);
+  min-height: min(56.25cqw, max(0px, 92dvh - 15rem));
+  --pad: 1.2em;
+  border-radius: 0.65rem;
+}
+.review-example .wall button {
+  min-height: 0;
+}
+@media (max-height: 450px) {
+  .review-heading {
+    position: static;
+  }
+}
+@media (max-width: 610px) {
+  .review-scenes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .review-scenes button {
+    padding: 0.3em;
+    font-size: 0.85rem;
+  }
+  .review-line {
+    align-items: start;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .review-example .incident-top h1 {
+    font-size: 1.55em;
+  }
+  .review-example .people,
+  .review-example .incident-top {
+    gap: 0.6em;
   }
 }

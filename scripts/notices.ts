@@ -6,7 +6,7 @@ export function licenses(offline?: 'demo' | 'translate' | 'theme') {
     'lucide-preact',
     ...(offline === 'demo' ? [] : ['json-bigint', 'bignumber.js']),
     'preact',
-    ...(offline === 'translate' ? [] : ['zod']),
+    'zod',
   ]
   let text = readFileSync('LICENSE', 'utf8')
   for (const n of notices) {

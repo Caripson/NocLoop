@@ -1,45 +1,19 @@
 import { render } from 'preact'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Maximize2, Monitor, X } from 'lucide-preact'
 import { brand } from '../../brand.ts'
-import { type Lang, type Theme, themeSchema } from '../../packages/contracts/model.ts'
+import { themeSchema } from '../../packages/contracts/model.ts'
 import { tx } from '../../packages/views/format.ts'
-import { Language, langFromURL, Mark, Wall } from '../../packages/views/Wall.tsx'
+import { Language, langFromURL, Mark } from '../../packages/views/Wall.tsx'
 import { standardTheme, themeStyle } from '../../packages/views/theme.ts'
 import { Identity } from '../../packages/views/Identity.tsx'
-import { replay } from '../../fixtures/scenario.ts'
+import { Example } from './ExampleDisplay.tsx'
 import '../../packages/views/common.css'
 import './operator.css'
 import { ThemeForm } from './ThemeEditor.tsx'
 import './studio.css'
 
 const offline = location.protocol === 'file:'
-
-function Example({ l, at, theme }: { l: Lang; at: number; theme: Theme }) {
-  // Snapshot of the fictional rehearsal only. Never open a vault or a service session here.
-  const snapshot = useMemo(() => {
-    const snapshot = replay(at, l)
-    // Keep a representative five services per site. This includes all three
-    // affected services and avoids clipping the preview on a phone.
-    const config = snapshot.m.config
-    for (const profile of config.profiles)
-      profile.scope = profile.views.flatMap((view) =>
-        config.services
-          .filter((s) => s.site === view.site && profile.scope.includes(s.id))
-          .slice(0, 5)
-          .map((s) => s.id),
-      )
-    return snapshot
-  }, [at, l])
-  const m = {
-    ...snapshot.m,
-    config: {
-      ...snapshot.m.config,
-      profiles: snapshot.m.config.profiles.map((profile) => ({ ...profile, theme })),
-    },
-  }
-  return <Wall m={m} mode="demo" capture locked now={snapshot.now} position={snapshot.pos} />
-}
 
 function Designer() {
   const [l, language] = useState(langFromURL)

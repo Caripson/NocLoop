@@ -44,7 +44,10 @@ for (const file of [...git, ...dist, ...files('dist-local'), offline, editor, de
     )
   }
   if (file === editor || file === designer)
-    requireCondition(body.includes('json-bigint 1.0.0') && body.includes('bignumber.js '), 'Editor licenses')
+    requireCondition(
+      body.includes('json-bigint 1.0.0') && body.includes('bignumber.js ') && body.includes('zod '),
+      'Editor licenses',
+    )
   if (file === designer)
     requireCondition(
       body.includes('img-src data:;') &&

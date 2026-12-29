@@ -50,6 +50,8 @@ Bilden läses på enheten. Använd PNG, JPEG eller WebP upp till 4 MiB och 16 me
 
 ## Bidra med ditt språk
 
+Med **Granska mina förslag** kan du hitta dina ändringar, hoppa tillbaka till en rad och [se dina TV-texter med fiktiva tjänster](screens/review-sv.webp). Prova till exempel de första tre raderna i patrull, avbrott och återställning.
+
 Välj **Hjälp till att översätta** på startsidan, i webbdemon eller vid valvet. Ange språk och skriv en eller flera rader. **Spara JSON-fil** sparar ett utkast på enheten. Välj **Öppna utkast** för att fortsätta senare. Granska texten och kopiera den till ett GitHub-ärende när du vill dela den. Du behöver tillgång till repot för att lämna ärendet. Verktyget läser inga driftdata och skickar inga förslag automatiskt. [Se redigeraren](screens/translate-sv.webp) · [Guide och exempel](../locales/README.md).
 
 ## Åtgärder och rapporter

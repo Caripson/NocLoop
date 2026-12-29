@@ -13,6 +13,8 @@ Har du fått filen `NocLoop-translate.html`? Öppna den i en modern webbläsare.
 3. Välj **Spara JSON-fil** innan du stänger sidan. **Öppna utkast** läser en fil från din enhet. Utkastet är okrypterat. Sidan läser aldrig appens valv och skickar inga förslag.
 4. Välj **Visa text att kopiera** och klistra själv in texten i [ett översättningsärende](https://github.com/Caripson/NocLoop/issues/new?template=translation.yml). Det går också bra att skriva originaltexten och ditt förslag direkt i formuläret. GitHub kräver tillgång till det privata repot. Den som saknar tillgång kan behålla filen eller lämna den till en projektmedlem. En hel språkfil kan lämnas som en pull request.
 
+**Granska mina förslag** samlar dina rader och visar originalet intill varje förslag. Välj **Ändra** för att gå till rätt fält. Med fler än sex rader kan du söka i förslagen. Har du översatt en TV-text kan du också prova [patrull, P1 och återställning](../docs/screens/review-sv.webp). De tre exemplen använder fiktiva tjänster och visar de TV-texter som hör till respektive scen. Övrig text följer språket i redigeraren. Det är bara dina egna rader som sparas i filen.
+
 **Översätt tillsammans.** Dela upp arbetet med filtret **Del av appen**. Öppna den första filen och välj **Kombinera utkast** för nästa fil med samma språkkod. Granska nya rader. Om två personer har valt olika formuleringar väljer du en per rad. Välj **Slå ihop** och spara en ny fil. **Avbryt** lämnar ditt tidigare utkast orört. Det fungerar även offline.
 
 Skriv kort och tydligt. Läs högt som om du stod framför en TV. Skilj på misstänkt avbrott, bekräftat avbrott, osäkert underlag och verifierad återställning. Behåll P1–P4, UTC och produktnamn. Använd egna ord enligt [MIT-licensen](../LICENSE). Ta aldrig med nycklar, företagsnamn, övervakningsdata eller skärmbilder från en riktig miljö.
@@ -29,6 +31,8 @@ If you received `NocLoop-translate.html`, open it in a current browser. You can 
 2. Search by label or select **Wallboard**. Compare both reference texts. Leave other rows empty. Keep `{brand}` wherever the source uses it.
 3. **Save JSON file** before closing the page. Use **Open draft** to continue later. The file is unencrypted. The editor keeps drafts in memory and never reads the vault or submits a suggestion.
 4. Choose **Show text to copy**. Paste it into the [translation form](https://github.com/Caripson/NocLoop/issues/new?template=translation.yml) yourself. You can also enter the original phrase and your wording directly. GitHub requires repository access while the preview is private. Without access, keep your file or share it with a maintainer. A complete translation can be proposed as a pull request.
+
+**Review my suggestions** shows only your proposed lines, each with its source. Choose **Edit** to jump to a field. Drafts with more than six lines include search. If you have contributed a wallboard phrase, try the [patrol, P1 and recovery scenes](../docs/screens/review-en.webp). These examples use fictional services and show the wallboard labels used in each scene. The remaining text follows the editor language. Your file contains only your proposed lines.
 
 **Translate together.** Split up the work using the **App section** filter. Open your first file, then choose **Combine drafts** for another file with the same language code. Review new lines and choose one version of each conflicting phrase. Select **Merge** and save a new file. **Cancel** leaves your original draft unchanged. This works offline too.
 

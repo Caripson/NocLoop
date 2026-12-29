@@ -159,3 +159,11 @@ Two attempts to run the complete suite had unrelated translation test failures. 
 Den fristående temaredigeraren och översättningsfilen har testats utan nätverk. Ingen fil skickades in. Den installerade redigeraren kräver fortfarande en upplåst eller parkopplad operatör för att spara ett tema på en skärm.
 
 The clean private 2ab7dba clone passed 45 Node tests (35 in the contract subset), 108 browser cases, the package scan, all six checksum checks, actionlint, the launchd syntax check and Compose configuration. The subsequent logo size check tested PNG, two JPEG headers and three WebP headers at 16 million pixels and just above. All three engines converted an actual JPEG and WebP to bounded PNGs offline. A simulated oversized header never invoked the decoder and left the selected logo intact.
+
+## Review a translation on the display · 2026-12-29
+
+A clean c501f86 GitHub CLI checkout passed the audit, 48 Node tests, the 36-test contract subset, 111 browser cases, offline file checks, both builds, all six checksums, workflow syntax, plist and Compose configuration. The logo decoder checks rejected a 4,001 × 4,000 test header without replacing the prior image. An offline review dialog was added after that checkout.
+
+A WebKit regression test found that jumping from review to a distant line displayed the field but left focus on the document. The editor now waits for the native dialog to close. Both the offline and hosted cases passed three times per engine. The offline case checks the fictional patrol, P1 and recovery wording, unmapped fallback text, searching by the contributor's spelling, editing a line outside the previous filter, preserving the draft on Escape and a JSON round trip with zero HTTP requests. The two editor suites passed all 27 cases. None of the proposed wording was registered as an application language.
+
+Vid granskning visas användarens egna förslag med fiktiva tjänster. Finsk exempeltext används för att prova flödet. Den är inte ett nytt utgivet språk. Det går att bläddra lodrätt på små mobiler. Prov vid 320, 390, 768, 1024 och 1366 pixlars bredd i Chromium visade hela skärmbredden utan sidledsrullning.
