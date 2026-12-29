@@ -28,6 +28,7 @@ import { active, health, maintained, recent, reliable, stale, wall, type Health 
 import { rotation, playlist, type Position } from '../core/rotation.ts'
 import { stamp, tx, line, duration, reason } from './format.ts'
 import { Identity } from './Identity.tsx'
+import { useSound } from './useSound.ts'
 import { fitDisplay } from './fit.ts'
 import { themeStyle } from './theme.ts'
 import './wall.css'
@@ -114,18 +115,17 @@ export function Wall({
   const [previous, save] = useState<Position>()
   const [focus, choose] = useState<{ root: string; id: string }>()
   const [full, toggle] = useState(!!document.fullscreenElement)
-  const [warning, warn] = useState<'wall.audioBlocked' | 'wall.fullscreenBlocked' | ''>('')
+  const [fullscreenBlocked, warn] = useState(false)
   const [utc, setUtc] = useState(false)
-  const [audio, sound] = useState(false)
   const [wake, awake] = useState(false)
-  const player = useRef<AudioContext | null>(null)
   const keyboard = useRef<((e: KeyboardEvent) => void) | null>(null)
-  const sounded = useRef(new Set<string>())
   const clock = mode === 'demo' ? now : performance.now()
   const model = lost ? { ...m, error: 'offline' as const } : m
   const w = wall(model, now),
     root = w.lead,
     zone = utc ? 'UTC' : p.zone
+  const sound = useSound(!capture && p.sound, w.all, now)
+  const warning = fullscreenBlocked ? 'wall.fullscreenBlocked' : sound.blocked ? 'wall.audioBlocked' : ''
   const current = w.all.find((i) => focus?.root === root?.id && focus?.id === i.id) ?? root
   useEffect(() => {
     if (focus && (focus.root !== root?.id || focus.id !== current?.id)) choose(undefined)
@@ -150,46 +150,6 @@ export function Wall({
     if (setPosition) setPosition(n)
     else save(n)
   }
-  function cue() {
-    const c = player.current
-    if (!c || c.state !== 'running') throw Error('audio')
-    const tone = c.createOscillator(),
-      gain = c.createGain()
-    gain.gain.setValueAtTime(0.06, c.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.38)
-    tone.frequency.value = 740
-    tone.connect(gain)
-    gain.connect(c.destination)
-    tone.start()
-    tone.stop(c.currentTime + 0.4)
-  }
-  async function enableSound() {
-    if (audio) {
-      sound(false)
-      return
-    }
-    try {
-      const c = (player.current ??= new AudioContext())
-      await c.resume()
-      cue()
-      sound(true)
-      warn('')
-      if (root) sounded.current.add(root.id)
-    } catch {
-      warn('wall.audioBlocked')
-    }
-  }
-  useEffect(() => {
-    if (audio && root && !root.ack && (!root.snooze || root.snooze <= now) && !sounded.current.has(root.id)) {
-      sounded.current.add(root.id)
-      try {
-        cue()
-      } catch {
-        sound(false)
-        warn('wall.audioBlocked')
-      }
-    }
-  }, [audio, root?.id, root?.ack, root?.snooze, now])
   useEffect(() => {
     const change = () => toggle(!!document.fullscreenElement)
     const measure = () => resize(pageSize())
@@ -198,7 +158,6 @@ export function Wall({
     return () => {
       document.removeEventListener('fullscreenchange', change)
       window.removeEventListener('resize', measure)
-      void player.current?.close()
     }
   }, [])
   useEffect(() => {
@@ -528,8 +487,14 @@ export function Wall({
               </>
             )}
             {p.sound && (
-              <button aria-label={t('wall.testSound')} aria-pressed={audio} onClick={enableSound}>
-                {audio ? <AudioLines /> : <VolumeX />}
+              <button
+                aria-label={t('wall.testSound')}
+                aria-pressed={sound.active}
+                aria-busy={sound.testing}
+                disabled={sound.testing}
+                onClick={sound.toggle}
+              >
+                {sound.active ? <AudioLines /> : <VolumeX />}
               </button>
             )}
             <button
@@ -538,9 +503,9 @@ export function Wall({
                 try {
                   if (full) await document.exitFullscreen()
                   else await document.querySelector('.wall')!.requestFullscreen()
-                  warn('')
+                  warn(false)
                 } catch {
-                  warn('wall.fullscreenBlocked')
+                  warn(true)
                 }
               }}
             >
