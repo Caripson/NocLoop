@@ -981,7 +981,9 @@ export function Operator({ api }: { api: API }) {
       message(
         err instanceof Error && err.message === 'conflict'
           ? t('operator.stateChangedReviewAndRetry')
-          : t('operator.couldNotSaveCheckValuesPermissionsDependencies'),
+          : err instanceof Error && err.message === 'clock'
+            ? t('fault.checkTheDeviceClock')
+            : t('operator.couldNotSaveCheckValuesPermissionsDependencies'),
       )
     } finally {
       wait(false)

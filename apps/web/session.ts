@@ -34,21 +34,28 @@ export class Session {
       if (data === 'lock') this.lock(false)
       else if (data === 'read' && this.leader && this.refreshed) this.channel.postMessage(this.store.revision)
       else if (data === 'refresh' && this.leader) resume()
-      else if (
+      else if (data === 'stale' && !this.leader) {
+        this.invalidate()
+        this.notify()
+      } else if (
         !this.leader &&
         Number.isSafeInteger(data) &&
         (data > store.revision || (data === store.revision && !this.refreshed))
-      )
+      ) {
+        const generation = this.generation
         void this.queue(async () => {
-          if (this.leader) return
+          if (this.leader || generation !== this.generation) return
           try {
-            this.data = await this.store.read()
+            const snapshot = await this.store.read()
+            if (this.leader || generation !== this.generation) return
+            this.data = snapshot
             this.refreshed = true
             this.notify()
           } catch {
             this.lock(false)
           }
         })
+      }
     }
     const options = { signal: this.control.signal }
     for (const e of ['pointerdown', 'keydown', 'touchstart'])
@@ -69,12 +76,18 @@ export class Session {
     )
     const resume = () => {
       if (!this.alive) return
-      this.refreshed = false
-      this.notify()
       if (this.leader) {
         this.reset()
         this.tick()
-      } else this.channel.postMessage('refresh')
+      } else {
+        this.invalidate()
+        this.channel.postMessage('refresh')
+      }
+      this.notify()
+    }
+    const suspend = () => {
+      this.invalidate()
+      this.notify()
     }
     this.channel.postMessage('read')
     document.addEventListener(
@@ -84,24 +97,10 @@ export class Session {
       },
       options,
     )
-    document.addEventListener(
-      'freeze',
-      () => {
-        this.refreshed = false
-        this.notify()
-      },
-      options,
-    )
+    document.addEventListener('freeze', suspend, options)
+    document.addEventListener('resume', resume, options)
     window.addEventListener('online', resume, options)
-    window.addEventListener(
-      'offline',
-      () => {
-        this.refreshed = false
-        this.controller.abort()
-        this.notify()
-      },
-      options,
-    )
+    window.addEventListener('offline', suspend, options)
     void navigator.storage
       ?.persisted?.()
       .then((v) => {
@@ -157,11 +156,15 @@ export class Session {
     )
     return result
   }
-  private reset() {
+  private invalidate() {
     this.generation++
     this.controller.abort()
-    this.controller = new AbortController()
     this.refreshed = false
+    if (this.leader) this.channel.postMessage('stale')
+  }
+  private reset() {
+    this.invalidate()
+    this.controller = new AbortController()
     allocate(this.data.quota, this.data.model.config.budget)
     if (!this.data.token) {
       this.scheduler = undefined
@@ -173,25 +176,26 @@ export class Session {
       undefined,
       Date.now,
       Math.random,
-      async () => this.persist(this.data, false),
+      async () => this.persist(this.data),
     )
     this.scheduler = new Scheduler(api, () => api.remaining())
   }
-  private async persist(next: Data, broadcast = true) {
+  private async persist(next: Data) {
     if (!this.alive || this.failed) throw Error('locked')
     try {
       await this.store.write(next)
       if (!this.alive) return
       this.data = next
-      if (broadcast) this.channel.postMessage(this.store.revision)
     } catch {
       this.failed = true
-      this.controller.abort()
-      if (this.alive) this.notify()
+      if (this.alive) {
+        this.invalidate()
+        this.notify()
+      }
       throw Error('disk')
     }
   }
-  private async accept(model: Model) {
+  private async accept(model: Model, pollGeneration?: number) {
     const before = this.data.model
     const images = this.data.images.filter(
       (v) =>
@@ -202,7 +206,10 @@ export class Session {
     )
     await this.persist({ ...this.data, model, images })
     if (!this.alive) return
-    this.refreshed = true
+    // Only the two critical lists (or a visible polling error) settle a resume.
+    // A settings edit, chart, quota reservation or late write cannot do that.
+    if (pollGeneration === this.generation) this.refreshed = true
+    if (this.refreshed) this.channel.postMessage(this.store.revision)
     this.notify()
     if (additions.length) {
       const updated = images.slice()
@@ -233,9 +240,11 @@ export class Session {
       return
     }
     if (Math.abs(now - this.wall - (mono - this.epoch)) > 5000 || mono - this.epoch > 15000) {
-      this.refreshed = false
       if (this.leader) this.reset()
-      else this.channel.postMessage('refresh')
+      else {
+        this.invalidate()
+        this.channel.postMessage('refresh')
+      }
       this.notify()
     }
     this.wall = now
@@ -244,6 +253,7 @@ export class Session {
       this.pending ||
       !this.leader ||
       !this.scheduler ||
+      this.controller.signal.aborted ||
       this.failed ||
       !navigator.onLine ||
       now < this.scheduler.due
@@ -257,7 +267,7 @@ export class Session {
         signal = this.controller.signal
       const next = await sync.poll(this.data.model, signal)
       if (signal.aborted || generation !== this.generation) return
-      if (next !== this.data.model) await this.accept(next)
+      if (next !== this.data.model) await this.accept(next, generation)
       if (!next.error && !signal.aborted) {
         void this.queue(async () => {
           if (signal.aborted || generation !== this.generation) return
@@ -269,6 +279,7 @@ export class Session {
       .catch(() => {
         if (this.alive && !this.failed) {
           this.refreshed = false
+          this.channel.postMessage('stale')
           this.notify()
         }
       })
@@ -288,6 +299,7 @@ export class Session {
       if (this.data.model.revision !== expected) throw Error('conflict')
       const previousBudget = this.data.model.config.budget
       const next = reduce(this.data.model, cmd, defaults, Date.now()).next
+      if (next.error === 'clock') throw Error('clock')
       await this.accept(next)
       if (cmd.type === 'configure' && (next.error === 'cold' || next.config.budget !== previousBudget))
         this.reset()
@@ -297,7 +309,8 @@ export class Session {
   async connect(token: string) {
     this.writable()
     new UptimeRobot(token)
-    this.controller.abort()
+    this.invalidate()
+    this.notify()
     await this.queue(async () => {
       const budget = { ...this.data.quota, denied: false }
       const model = {
