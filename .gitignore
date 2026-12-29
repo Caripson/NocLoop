@@ -23,3 +23,9 @@ coverage/
 /mark.svg
 /touch.png
 /site/generated/
+/output/*
+!/output/pdf/
+/output/pdf/*
+!/output/pdf/NocLoop-trial-en.pdf
+!/output/pdf/NocLoop-trial-sv.pdf
+/docs/trial/__pycache__/

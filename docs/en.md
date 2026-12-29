@@ -68,6 +68,10 @@ With **Review my suggestions** you can find your changes, jump back to a line an
 
 Choose **Help translate** from [the language menu](screens/language-en.webp) on the site, in the web demo or at the vault. Enter your language and suggest one or more lines. **Save JSON file** keeps a draft on your device. **Open draft** lets you continue later. Select **Review my suggestions** to compare your changes with the current text. Use **Copy JSON** to paste your suggestions into a GitHub issue when you want to share them. The form requires repository access. The editor reads no monitoring data and submits nothing automatically. [Guide and example](../locales/README.md).
 
+## Testing at a distance
+
+The [field trial guide](trial/README.md) includes a printable worksheet and two fictional cases. Rehearsals stay separate from the first-use measurements. Save any completed copies outside the checkout.
+
 ## Triage and reporting
 
 P1 precedes P2–P4. **Incidents** records acknowledgement, operator, notes, 15-minute snooze and local history. Select the maintenance zone, start, finite end and reason. Check the UTC preview and duration. Use UTC for skipped or repeated local times at daylight-saving boundaries. Switching zones reinterprets both times in the selected zone. Earlier outages remain visible. Muting never creates healthy status.

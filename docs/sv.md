@@ -77,6 +77,10 @@ Bilden läses på enheten. Använd PNG, JPEG eller WebP upp till 4 MiB och 16 me
 
 Öppna **Flytta tema till en annan skärm** och välj **Ladda ned temafil**. Den okrypterade JSON-filen innehåller enbart formatversion, visningsnamn, färger, logotyp och valet av vit bakgrund. Granska den innan du delar den. På nästa enhet väljer du rätt skärmprofil, öppnar filen och granskar förhandsvisningen. Tryck **Spara tema** för att tillämpa ändringen. Fungerar mellan webbappen och den lokala tjänsten. Det behövs ingen kopia av valvet.
 
+## Testa på avstånd
+
+I [testguiden](trial/README.md#svenska) finns ett svenskt protokoll och två fiktiva övningsfall. Övningar hålls åtskilda från riktiga förstagångstest. Spara ifyllda kopior utanför repot.
+
 ## Bidra med ditt språk
 
 Med **Granska mina förslag** kan du hitta dina ändringar, hoppa tillbaka till en rad och [se dina TV-texter med fiktiva tjänster](screens/review-sv.webp). Prova till exempel de första tre raderna i patrull, avbrott och återställning.

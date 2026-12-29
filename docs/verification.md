@@ -17,7 +17,9 @@ Reviewed 2026-12-29. Region and account unknown unless listed. Owner authorizati
 
 ## NL-01 trial / Användartest
 
-Recruit five first-time operators per mode. Prepare browser, network and monitored account. Start timer at landing or install guide, stop at first fresh sync plus complete rotation. Time imaging and account preparation separately. Randomize comparable tasks on native TV mode, Grafana playlist and this demo. Consider Uptime Kuma for teams running probes. From 3 m ask “Vilken tjänst, vem ansvarar, vad gör du nu?” Record all three answers, seconds to a correctly scoped preview, wrong recipients and whether clearer instructions alone suffice. Target ≥4/5 within 15 min and ≥4/5 correct within 10 s per mode, zero misaddressed previews. If tied, reconsider routing before adding integrations.
+[Facilitator guide, answer key and fillable forms](trial/README.md). No participants have been tested.
+
+Recruit five first-time operators per mode. Prepare browser, network and monitored account. Start timer at landing or install guide, stop at first fresh sync plus complete rotation. Time imaging and account preparation separately. Randomize comparable tasks on native TV mode, Grafana playlist and this demo. Consider Uptime Kuma for teams running probes. From 3 m ask “Which service is affected, who owns it and what do you do next?” Record all three answers, seconds to a correctly scoped preview, wrong recipients and whether clearer instructions alone suffice. Target ≥4/5 within 15 min and ≥4/5 correct within 10 s per mode, zero misaddressed previews. If tied, reconsider routing before adding integrations.
 
 |Anonymous run|Mode / comparison|Setup s|Service / owner / action correct|Response s|Preview s|Errors and instructions|
 |---|---|---|---|---|---|---|
