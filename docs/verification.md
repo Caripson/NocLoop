@@ -58,3 +58,13 @@ Read-only diagnostic, temporary browser contexts, built app CSP, loopback HTTP. 
 |WebKit|185|134|154|145|134|127|175|All seven GETs readable, HTTP 200, quota visible. OPTIONS not individually counted.|
 
 The diagnostic was run once per engine in separate rate windows after correcting the TypeScript execution mode. It is an opt-in check distinct from the user-interface flow. These results verify access from the temporary loopback origin only. Error responses, plan-specific access, preflight from the final HTTPS origin and authorized observations of a real ongoing episode remain open.
+
+## Shared synthetic rehearsal · 2026-12-29
+
+The deterministic demo and `fixtures/v3.ts` share 50 fictional monitors, three sites, two customers and one dependency. The adapter rehearsal samples the scripted events using a controlled wall clock, with a separate quota window for each observation. It preserves incident timestamps. It does not claim that polling the real account can detect every transition at demo speed.
+
+* `node --import tsx --test tests/replay.test.ts` starts the actual companion on loopback with an injected GET fixture. It restarts between eight scenes, checks anonymous payloads and priority, retains unresolved incidents through HTTP 429 and verifies six durable reports from three episodes.
+* `npx playwright test tests/replay.spec.ts` after a build restores an encrypted fictitious configuration into the production browser entry, supplies a synthetic key, then intercepts every provider call. Chromium, Firefox and WebKit showed the suspect warning, P2, dependent, P1, explicit lock, unlock under 429, child promotion, recovery and neutral UP.
+* The separate provider contract test for 50 simultaneous resolutions exercises multiple real limiter windows under a manual clock. It verifies all 50 distinct detail links, refreshes the status lists and produces one opening and one resolution per episode. The fixture never contacts a monitoring account.
+
+Båda driftlägena har körts med samma påhittade kundunderlag via sin vanliga adapter. Testklockan ger hämtningarna var sitt anropsfönster. Låst webbläsare, omstart av den lokala tjänsten och tillfälligt stopp i datakällan ingår. Resultaten säger inget om leverantörens faktiska detekteringstid.
