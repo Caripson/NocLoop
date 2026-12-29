@@ -4,6 +4,7 @@ import { LockKeyhole, Settings } from 'lucide-preact'
 import '../../packages/views/common.css'
 import { active, empty } from '../../packages/core/engine.ts'
 import { modelSchema, type Model, type Command, type Lang } from '../../packages/contracts/model.ts'
+import { viewerTiming } from '../../packages/contracts/stream.ts'
 import { Wall, Mark } from '../../packages/views/Wall.tsx'
 import { Language } from '../../packages/views/Language.tsx'
 import { tx } from '../../packages/views/format.ts'
@@ -40,7 +41,6 @@ function Local() {
   const [error, warn] = useState(false)
   const [session, assign] = useState<Session | null>(null)
   const current = useRef(session),
-    stamp = useRef(0),
     generation = useRef(0)
   const lang = session ? active(session.model).lang : pair && pairLanguage ? pairLanguage : active(model).lang
   const t = tx(lang)
@@ -70,44 +70,43 @@ function Local() {
   }
   useEffect(() => {
     let stream: EventSource | undefined,
+      lastSignal: number | undefined,
       attempted = 0
     function connect() {
       stream?.close()
       attempted = performance.now()
-      stamp.current = 0
+      lastSignal = undefined
       const source = new EventSource('/api/v1/events')
       stream = source
       let revision: number | undefined
+      function invalidate() {
+        // After a gap only a complete scoped snapshot can restore trust.
+        // A delayed heartbeat for the old revision must not reset the timer.
+        revision = undefined
+        lastSignal = undefined
+        disconnect(true)
+      }
       source.addEventListener('snapshot', (e) => {
         if (source !== stream) return
         try {
           const next = modelSchema.parse(JSON.parse(e.data))
           revision = next.revision
-          stamp.current = performance.now()
+          lastSignal = performance.now()
           show(next)
           disconnect(false)
           tick(Date.now())
           if (current.current && current.current.model.revision !== next.revision) void operator()
         } catch {
-          revision = undefined
-          stamp.current = 0
-          disconnect(true)
+          invalidate()
         }
       })
       source.addEventListener('heartbeat', (e) => {
         if (source !== stream) return
-        if (revision === undefined || e.data !== String(revision)) {
-          stamp.current = 0
-          disconnect(true)
-          return
-        }
-        stamp.current = performance.now()
+        if (revision === undefined || e.data !== String(revision)) return invalidate()
+        lastSignal = performance.now()
       })
       source.onerror = () => {
-        if (source !== stream) return
-        revision = undefined
-        stamp.current = 0
-        disconnect(true)
+        if (source === stream) invalidate()
       }
     }
     function resume() {
@@ -121,11 +120,12 @@ function Local() {
       const now = Date.now()
       tick(now)
       if (current.current && now >= current.current.until) lock()
-      if (!stamp.current || performance.now() - stamp.current >= 14250) {
+      const elapsed = performance.now()
+      if (lastSignal === undefined || elapsed - lastSignal >= viewerTiming.silenceMs) {
         disconnect(true)
-        if (performance.now() - attempted >= 8500) connect()
+        if (elapsed - attempted >= viewerTiming.snapshotTimeoutMs) connect()
       }
-    }, 500)
+    }, viewerTiming.checkMs)
     window.addEventListener('pagehide', lock)
     window.addEventListener('online', resume)
     document.addEventListener('visibilitychange', resume)

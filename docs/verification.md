@@ -290,3 +290,17 @@ The [English guide](en.md) and [Swedish guide](sv.md) now link to the same set o
 `npm run screenshots` inspected 44 browser views. Before capture it verified the document language, checked the active language label where present and read at least two visible text samples from each screen. These include the incident text inside the designer, review and starting examples. The four report images come directly from the synthetic report renderer. The guide tests check relative links, heading anchors, image file signatures and language parity in the repository and source archive.
 
 An independent clone of `44932dc` produced seven byte-identical distributable files. All 67 site archive entries had the expected content, timestamp and normalised ownership. The component inventory matched after excluding only its generation time and unique serial number.
+
+## Local connection recovery and link language · 2026-12-29
+
+On the previous build a synthetic stream announced a newer revision without sending its snapshot. A delayed signal for the old revision then postponed the next connection past ten seconds. The warning was visible throughout the gap. The regression test now requires a full update before ordinary signals can extend the connection. The viewer warns on a gap immediately, or after twelve seconds of silence. A fresh request for the local data has a six-second retry interval, independent of provider polling.
+
+The same silence test as above was repeated three times per engine. Each row gives the full observed range in milliseconds. One update was withheld, then an in-scope P1 snapshot was offered on the next ready connection. The other test sent mismatched signals without closing the connection.
+
+|Engine|Warning after silence|Fresh view after readiness|Skipped snapshot checks|
+|---|---:|---:|---:|
+|Chromium|12,495–12,496|6,494–6,495|3/3|
+|Firefox|12,478–12,487|6,003–6,012|3/3|
+|WebKit|12,061–12,067|6,050–6,065|3/3|
+
+A separate local operator could switch the pairing page and tab title to Swedish and back without changing the English TV. The site checks cover all six localised descriptions, the preview language and alternative text, canonical URLs and the actual dimensions of the simulated incident images. Tests ran against a local build. No page was submitted to a sharing service.

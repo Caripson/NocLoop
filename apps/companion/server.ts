@@ -7,6 +7,7 @@ import { atomic, Journal, digest, secret, secure, freeSpace } from './storage.ts
 import { Pictures } from './images.ts'
 import { screen } from './screens.ts'
 import { command, type Model, type Command } from '../../packages/contracts/model.ts'
+import { viewerTiming } from '../../packages/contracts/stream.ts'
 import { defaults, reduce, reliable } from '../../packages/core/engine.ts'
 import { allocate, UptimeRobot } from '../../packages/core/provider.ts'
 import { Scheduler } from '../../packages/core/scheduler.ts'
@@ -315,7 +316,7 @@ export async function start(options: Options) {
       if (!res.write('event: heartbeat\ndata: ' + m.revision + '\n\n') && res.writableLength > 2097152)
         res.destroy()
     for (const [key, s] of sessions) if (s.until <= Date.now()) sessions.delete(key)
-  }, 5000)
+  }, viewerTiming.heartbeatMs)
   const timer = setInterval(() => void refresh(), 1000)
   images()
   void refresh()

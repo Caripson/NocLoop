@@ -1,7 +1,7 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
-import { createServer } from 'node:http'
+import { createServer, type ServerResponse } from 'node:http'
 import { mime } from '../scripts/server.ts'
 import { screen } from '../apps/companion/screens.ts'
 import { replay } from '../fixtures/scenario.ts'
@@ -9,26 +9,29 @@ import { uploadLogo } from './theme.fixture.ts'
 import { tmpdir } from 'node:os'
 import { start, pairCode } from '../apps/companion/server.ts'
 import { brand } from '../brand.ts'
-test('silent heartbeat loss removes healthy styling within 15 s and a ready server recovers within 10 s', async ({
-  page,
-}) => {
-  let first = true,
-    ready = false
+
+function snapshot(res: ServerResponse, at: number) {
+  const model = screen(replay(at, 'en').m, 'fixture-only')
+  model.last = Date.now()
+  for (const o of model.observations) {
+    o.observed = model.last
+    if (o.state === 'UP') o.success = model.last
+  }
+  res.write('event: snapshot\ndata: ' + JSON.stringify(model) + '\n\n')
+  return model.revision
+}
+
+async function exerciseViewer(
+  page: Page,
+  feed: (response: ServerResponse) => void,
+  check: () => Promise<void>,
+) {
   const service = createServer((req, res) => {
     const url = req.url ?? ''
     if (url === '/api/v1/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
       res.write(': open\n\n')
-      if (!first && !ready) return
-      const model = screen(replay(first ? 0 : 35, 'en').m, 'fixture-only')
-      first = false
-      model.last = Date.now()
-      for (const o of model.observations) {
-        o.observed = model.last
-        if (o.state === 'UP') o.success = model.last
-      }
-      res.write('event: snapshot\ndata: ' + JSON.stringify(model) + '\n\n')
-      // Deliberately leave this connection open without a single heartbeat.
+      feed(res)
       return
     }
     const file =
@@ -42,33 +45,82 @@ test('silent heartbeat loss removes healthy styling within 15 s and a ready serv
     const addr = service.address()
     if (!addr || typeof addr === 'string') throw Error('Missing port')
     await page.goto('http://127.0.0.1:' + addr.port + '/')
-    const up = page.locator('.metric.up')
-    await expect(up.first()).toBeVisible()
-    const before = performance.now()
-    await page.waitForFunction(
-      () => document.querySelector('.wall .caution')?.textContent?.includes('Disconnected'),
-      null,
-      { timeout: 15000 },
-    )
-    const warningMs = Math.round(performance.now() - before)
-    expect(warningMs).toBeLessThanOrEqual(15000)
-    await expect(up).toHaveCount(0)
-    const restart = performance.now()
-    ready = true
-    await page.waitForFunction(
-      () => document.querySelector('.wall h1')?.textContent === 'Customer portal',
-      null,
-      { timeout: 10000 },
-    )
-    const reconnectMs = Math.round(performance.now() - restart)
-    expect(reconnectMs).toBeLessThanOrEqual(10000)
-    console.log(JSON.stringify({ engine: test.info().project.name, warningMs, reconnectMs }))
-    await expect(page.locator('.wall .caution')).toHaveCount(0)
+    await check()
   } finally {
     await page.close()
     service.closeAllConnections()
     service.close()
   }
+}
+
+test('a skipped snapshot invalidates later heartbeats until the viewer gets a full update', async ({
+  page,
+}) => {
+  let first: ServerResponse | undefined
+  let revision = 0
+  await exerciseViewer(
+    page,
+    (res) => {
+      if (first) snapshot(res, 35)
+      else {
+        first = res
+        revision = snapshot(res, 0)
+      }
+    },
+    async () => {
+      const healthy = page.locator('.metric.up')
+      await expect(healthy.first()).toBeVisible()
+      // The viewer missed a new revision. A delayed heartbeat for its old
+      // snapshot must never postpone reconnection or restore healthy styling.
+      first!.write('event: heartbeat\ndata: ' + (revision + 1) + '\n\n')
+      first!.write('event: heartbeat\ndata: ' + revision + '\n\n')
+      const warning = page.locator('.wall .caution')
+      await expect(warning).toContainText('Disconnected', { timeout: 3000 })
+      await expect(healthy).toHaveCount(0)
+      await expect(page.locator('.wall h1')).toHaveText('Customer portal', { timeout: 10000 })
+      await expect(warning).toHaveCount(0)
+    },
+  )
+})
+
+test('silent heartbeat loss removes healthy styling within 15 s and a ready server recovers within 10 s', async ({
+  page,
+}) => {
+  let first = true,
+    ready = false
+  await exerciseViewer(
+    page,
+    (res) => {
+      if (!first && !ready) return
+      snapshot(res, first ? 0 : 35)
+      first = false
+      // Deliberately leave this connection open without a single heartbeat.
+    },
+    async () => {
+      const up = page.locator('.metric.up')
+      await expect(up.first()).toBeVisible()
+      const before = performance.now()
+      await page.waitForFunction(
+        () => document.querySelector('.wall .caution')?.textContent?.includes('Disconnected'),
+        null,
+        { timeout: 15000 },
+      )
+      const warningMs = Math.round(performance.now() - before)
+      expect(warningMs).toBeLessThanOrEqual(15000)
+      await expect(up).toHaveCount(0)
+      const restart = performance.now()
+      ready = true
+      await page.waitForFunction(
+        () => document.querySelector('.wall h1')?.textContent === 'Customer portal',
+        null,
+        { timeout: 10000 },
+      )
+      const reconnectMs = Math.round(performance.now() - restart)
+      expect(reconnectMs).toBeLessThanOrEqual(10000)
+      console.log(JSON.stringify({ engine: test.info().project.name, warningMs, reconnectMs }))
+      await expect(page.locator('.wall .caution')).toHaveCount(0)
+    },
+  )
 })
 test('anonymous TV and separate operator, SSE, background restart and recovery', async ({
   browser,
