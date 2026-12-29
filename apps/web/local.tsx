@@ -66,13 +66,19 @@ function Local() {
   }
   useEffect(() => {
     let stream: EventSource | undefined,
-      retry = 0
+      attempted = 0
     function connect() {
       stream?.close()
-      stream = new EventSource('/api/v1/events')
-      stream.addEventListener('snapshot', (e) => {
+      attempted = performance.now()
+      stamp.current = 0
+      const source = new EventSource('/api/v1/events')
+      stream = source
+      let revision: number | undefined
+      source.addEventListener('snapshot', (e) => {
+        if (source !== stream) return
         try {
           const next = modelSchema.parse(JSON.parse(e.data))
+          revision = next.revision
           stamp.current = performance.now()
           show(next)
           language(active(next).lang)
@@ -80,13 +86,26 @@ function Local() {
           tick(Date.now())
           if (current.current && current.current.model.revision !== next.revision) void operator()
         } catch {
+          revision = undefined
+          stamp.current = 0
           disconnect(true)
         }
       })
-      stream.addEventListener('heartbeat', () => {
+      source.addEventListener('heartbeat', (e) => {
+        if (source !== stream) return
+        if (revision === undefined || e.data !== String(revision)) {
+          stamp.current = 0
+          disconnect(true)
+          return
+        }
         stamp.current = performance.now()
       })
-      stream.onerror = () => disconnect(true)
+      source.onerror = () => {
+        if (source !== stream) return
+        revision = undefined
+        stamp.current = 0
+        disconnect(true)
+      }
     }
     function resume() {
       if (!document.hidden) {
@@ -99,12 +118,9 @@ function Local() {
       const now = Date.now()
       tick(now)
       if (current.current && now >= current.current.until) lock()
-      if (!stamp.current || performance.now() - stamp.current >= 14500) {
+      if (!stamp.current || performance.now() - stamp.current >= 14250) {
         disconnect(true)
-        if (now - retry >= 9000) {
-          retry = now
-          connect()
-        }
+        if (performance.now() - attempted >= 8500) connect()
       }
     }, 500)
     window.addEventListener('pagehide', lock)
@@ -112,6 +128,7 @@ function Local() {
     document.addEventListener('visibilitychange', resume)
     return () => {
       stream?.close()
+      stream = undefined
       clearInterval(timer)
       window.removeEventListener('pagehide', lock)
       window.removeEventListener('online', resume)
