@@ -1,16 +1,42 @@
-import {build} from 'vite'
-import {createHash} from 'node:crypto'
-import {mkdirSync,writeFileSync} from 'node:fs'
-import {brand} from '../brand.ts'
-const result=await build({configFile:false,envDir:false,publicDir:false,build:{write:false,target:'es2022',lib:{entry:'apps/web/demo.tsx',formats:['iife'],name:'Tour'},minify:true}})
-const bundled=Array.isArray(result)?result[0]:result
-if(!('output' in bundled))throw Error('Missing output')
-const files=bundled.output
-const js=files.find(v=>v.type==='chunk')?.code
-const sheet=files.find(v=>v.fileName.endsWith('.css'))
-if(!js||!sheet||sheet.type!=='asset'||/<\/script/i.test(js))throw Error('Bundle')
-const css=String(sheet.source)
-const hash=(text:string)=>"'sha256-"+createHash('sha256').update(text).digest('base64')+"'"
-const csp="default-src 'none'; script-src "+hash(js)+"; style-src "+hash(css)+"; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"
-mkdirSync('artifacts',{recursive:true})
-writeFileSync('artifacts/'+brand.name+'-demo.html','<!doctype html><html lang="sv"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+brand.name+' · Demo</title><style>'+css+'</style><div id="root"></div><script>'+js+'</script></html>')
+import { build } from 'vite'
+import { createHash } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { brand } from '../brand.ts'
+const result = await build({
+  configFile: false,
+  envDir: false,
+  publicDir: false,
+  build: {
+    write: false,
+    target: 'es2022',
+    lib: { entry: 'apps/web/demo.tsx', formats: ['iife'], name: 'Tour' },
+    minify: true,
+  },
+})
+const bundled = Array.isArray(result) ? result[0] : result
+if (!('output' in bundled)) throw Error('Missing output')
+const files = bundled.output
+const js = files.find((v) => v.type === 'chunk')?.code
+const sheet = files.find((v) => v.fileName.endsWith('.css'))
+if (!js || !sheet || sheet.type !== 'asset' || /<\/script/i.test(js)) throw Error('Bundle')
+const css = String(sheet.source)
+const hash = (text: string) => "'sha256-" + createHash('sha256').update(text).digest('base64') + "'"
+const csp =
+  "default-src 'none'; script-src " +
+  hash(js) +
+  '; style-src ' +
+  hash(css) +
+  "; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"
+mkdirSync('artifacts', { recursive: true })
+writeFileSync(
+  'artifacts/' + brand.name + '-demo.html',
+  '<!doctype html><html lang="sv"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
+    csp +
+    '"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
+    brand.name +
+    ' · Demo</title><style>' +
+    css +
+    '</style><div id="root"></div><script>' +
+    js +
+    '</script></html>',
+)

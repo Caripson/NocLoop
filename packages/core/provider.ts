@@ -1,158 +1,308 @@
 import JSONbig from 'json-bigint'
-import {z} from 'zod'
-import {id,label,status,statsSchema,type Context,type Fault,type MonitoringProviderV1,type Observation,type Outage,type Page,type Query,type Stats} from '../contracts/model.ts'
+import { z } from 'zod'
+import {
+  id,
+  label,
+  status,
+  statsSchema,
+  type Context,
+  type Fault,
+  type MonitoringProviderV1,
+  type Observation,
+  type Outage,
+  type Page,
+  type Query,
+  type Stats,
+} from '../contracts/model.ts'
 
-const root='https://api.uptimerobot.com/v3/'
-const json=JSONbig({strict:true,storeAsString:true})
-export const credential=z.string().trim().min(8).max(512).regex(/^[!-~]+$/)
-export class SourceError extends Error{
- constructor(readonly code:Fault,readonly until?:number){super(code)}
+const root = 'https://api.uptimerobot.com/v3/'
+const json = JSONbig({ strict: true, storeAsString: true })
+export const credential = z
+  .string()
+  .trim()
+  .min(8)
+  .max(512)
+  .regex(/^[!-~]+$/)
+export class SourceError extends Error {
+  constructor(
+    readonly code: Fault,
+    readonly until?: number,
+  ) {
+    super(code)
+  }
 }
-export const category=(e:unknown)=>e instanceof SourceError?e.code:'network'
-function invalid():never{throw new SourceError('format')}
-function record(x:unknown):Record<string,unknown>{return x&&typeof x==='object'&&!Array.isArray(x)?x as Record<string,unknown>:invalid()}
-const identifier=(x:unknown)=>{const s=typeof x==='number'&&Number.isSafeInteger(x)?String(x):x;return id.safeParse(s).success?String(s):invalid()}
-function numeric(x:unknown){const s=identifier(x);return /^\d+$/.test(s)?s:invalid()}
-const iso=(n:number)=>new Date(n).toISOString()
-const timestamp=z.iso.datetime({offset:true})
-function instant(x:unknown){
- if(!timestamp.safeParse(x).success)return invalid()
- const n=Date.parse(String(x));if(!Number.isSafeInteger(n)||n<0)return invalid()
- return n
+export const category = (e: unknown) => (e instanceof SourceError ? e.code : 'network')
+function invalid(): never {
+  throw new SourceError('format')
 }
-export function normalizeMonitor(x:unknown):Observation{
- const v=record(x),key=numeric(v.id)
- const name=label.safeParse(v.friendlyName)
- const interval=z.int().positive().max(86400).safeParse(v.interval)
- // The public v3 list schema does not attest a successful probe timestamp.
- return {id:key,name:name.success?name.data:'#'+key.slice(0,20),state:status.catch('UNKNOWN').parse(v.status),interval:interval.success?interval.data:null,observed:null,success:null,latency:null}
+function record(x: unknown): Record<string, unknown> {
+  return x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : invalid()
 }
-export function normalizeIncident(x:unknown,known?:Outage):Outage{
- const v=record(x),key=identifier(v.id),start=instant(v.startedAt)
- const monitor=known&&v.monitor===undefined?known.monitor:numeric(record(v.monitor).id)
- if(known&&(key!==known.id||known.start!==start||monitor!==known.monitor))return invalid()
- const end=v.resolvedAt===null?null:instant(v.resolvedAt)
- if(end!==null&&end<=start||v.duration!=null&&(typeof v.duration!=='number'||v.duration<0))return invalid()
- const state=String(v.status).toLowerCase()
- if(end===null?!['open','ongoing'].includes(state):!['resolved','closed'].includes(state))return invalid()
- const type=String(v.type).toLowerCase()
- const cause=String(v.cause)
- const config=/config/i.test(cause)||typeof v.reason==='string'&&/config(uration)?[ _-]?error/i.test(v.reason)
- const eligible=/^(?:[45]\d\d|Timeout|DNS|AssertionFailed|InvalidJSON)$/i.test(cause)
- const kind=config?'config':known&&v.type===undefined?known.kind:type==='downtime'?(eligible?'downtime':'unknown'):['slowresponse','visualchange'].includes(type)?'other':'unknown'
- return {id:key,monitor,start,end,kind}
+const identifier = (x: unknown) => {
+  const s = typeof x === 'number' && Number.isSafeInteger(x) ? String(x) : x
+  return id.safeParse(s).success ? String(s) : invalid()
 }
-function cursor(raw:unknown,url:URL,monitor:boolean){
- if(raw===null)return null
- if(typeof raw!=='string'||raw.length>2048)return invalid()
- let u:URL
- try{u=new URL(raw,url)}catch{return invalid()}
- if(u.origin!==url.origin||(u.pathname!==url.pathname&&u.pathname!==url.pathname+'/')||u.hash||u.username||u.password)return invalid()
- for(const [k,v] of u.searchParams){
- if(u.searchParams.getAll(k).length!==1||k!=='cursor'&&url.searchParams.get(k)!==v)return invalid()
- }
- const c=u.searchParams.get('cursor')
- if(!c||!(monitor?/^\d{1,32}$/:/^[a-zA-Z0-9_-]{1,512}$/).test(c))return invalid()
- return c
+function numeric(x: unknown) {
+  const s = identifier(x)
+  return /^\d+$/.test(s) ? s : invalid()
 }
-async function bounded(response:Response){
- const reader=response.body?.getReader()
- if(!reader)return invalid()
- const decoder=new TextDecoder('utf-8',{fatal:true})
- let size=0,body=''
- for(;;){
- const {done,value}=await reader.read()
- if(done)break
- size+=value.byteLength
- if(size>4*1024*1024){await reader.cancel();return invalid()}
- body+=decoder.decode(value,{stream:true})
- }
- try{return json.parse(body+decoder.decode()) as unknown}catch{return invalid()}
+const iso = (n: number) => new Date(n).toISOString()
+const timestamp = z.iso.datetime({ offset: true })
+function instant(x: unknown) {
+  if (!timestamp.safeParse(x).success) return invalid()
+  const n = Date.parse(String(x))
+  if (!Number.isSafeInteger(n) || n < 0) return invalid()
+  return n
 }
-export const quotaSchema=z.strictObject({calls:z.array(z.int().nonnegative()).max(8),until:z.int().nonnegative(),limit:z.int().min(1).max(8),denied:z.boolean()})
-export type Quota=z.infer<typeof quotaSchema>
-export function quota():Quota{return {calls:[],until:0,limit:8,denied:false}}
-export class UptimeRobot implements MonitoringProviderV1{
- capabilities={version:1 as const,incidents:true,stats:true}
- constructor(private token:string,readonly budget:Quota=quota(),private http:typeof fetch=globalThis.fetch.bind(globalThis),private clock=Date.now,private jitter=Math.random,private before?:()=>Promise<void>){
- if(!credential.safeParse(token).success)throw new SourceError('auth')
- }
- remaining(){
- const now=this.clock()
- this.budget.calls=this.budget.calls.filter(t=>now-t<60000)
- return this.budget.denied||now<this.budget.until?0:Math.max(0,this.budget.limit-this.budget.calls.length)
- }
- private async read(url:URL,ctx:Context,optional=false){
- const now=this.clock(),q=this.budget
- if(q.denied)throw new SourceError('auth')
- if(!this.remaining())throw new SourceError('rate',Math.max(q.until,q.calls.length>=q.limit?q.calls[q.calls.length-q.limit]+60000:now))
- if(ctx.deadline<=now||ctx.signal.aborted)throw new SourceError('timeout')
- q.calls.push(now)
- if(this.before)await this.before()
- if(ctx.deadline<=this.clock()||ctx.signal.aborted)throw new SourceError('timeout')
- const timeout=AbortSignal.timeout(Math.max(1,Math.min(8000,ctx.deadline-this.clock())))
- const signal=AbortSignal.any([ctx.signal,timeout])
- try{
- const res=await this.http(url.href,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal,headers:{Authorization:'Bearer '+this.token,Accept:'application/json'}})
- const header=(name:string)=>{
- const v=res.headers.get(name)
- return v&&/^\d{1,10}$/.test(v)?Number(v):null
- }
- const limit=header('X-RateLimit-Limit'),left=header('X-RateLimit-Remaining'),reset=header('X-RateLimit-Reset'),retry=header('Retry-After')
- if(limit)q.limit=Math.min(q.limit,limit)
- // A readable balance may reflect other clients. Reserve consumed slots until reset.
- if(left!==null&&left>0){
- const reserve=Math.max(0,q.limit-q.calls.length-left)
- const until=this.clock()+Math.max(reset??60,1)*1000
- for(let i=0;i<reserve;i++)q.calls.push(until-60000)
- q.calls.sort((a,b)=>a-b)
- }
- if(left===0||res.status===429){
- q.until=this.clock()+Math.max(reset??0,retry??0,(!reset&&!retry?60:1))*1000+Math.floor(this.jitter()*1000)
- }
- if(!res.ok){
- await res.body?.cancel()
- if(res.status===429)throw new SourceError('rate',q.until)
- if([401,403].includes(res.status)){if(!optional)q.denied=true;throw new SourceError('auth')}
- throw new SourceError(res.status>=500?'server':'format')
- }
- if(res.redirected||res.url&&new URL(res.url).origin!==url.origin)return invalid()
- return await bounded(res)
- }catch(e){if(e instanceof SourceError)throw e;throw new SourceError(signal.aborted?'timeout':'network')}
- }
- private async list<T>(path:'monitors'|'incidents',query:Query|null,page:string|null,ctx:Context,parse:(x:unknown)=>T):Promise<Page<T>>{
- const u=new URL(path,root)
- u.searchParams.set('limit','100')
- if(query)if('status' in query)u.searchParams.set('status','open');else u.searchParams.set('started_after',iso(query.after))
- if(page!==null){
- if(!(path==='monitors'?/^\d{1,32}$/:/^[a-zA-Z0-9_-]{1,512}$/).test(page))return invalid()
- u.searchParams.set('cursor',page)
- }
- const r=record(await this.read(u,ctx))
- if(!Array.isArray(r.data)||r.data.length>200)return invalid()
- // Observed v3 omits nextLink on a short final page. Reject ambiguous full pages and schema drift.
- const terminal=!('nextLink' in r)&&Object.keys(r).length===1&&r.data.length<100
- const next=terminal?null:cursor(r.nextLink,u,path==='monitors')
- return {data:r.data.map(x=>parse(x)),received:this.clock(),cursor:next,complete:next===null}
- }
- listMonitors(page:string|null,ctx:Context){return this.list('monitors',null,page,ctx,normalizeMonitor)}
- listIncidents(q:Query,page:string|null,ctx:Context){return this.list('incidents',q,page,ctx,normalizeIncident)}
- async getIncident(known:Outage,ctx:Context){
- return normalizeIncident(await this.read(new URL('incidents/'+identifier(known.id),root),ctx),known)
- }
- async readStats(q:{id:string;from:number;to:number},ctx:Context):Promise<Stats>{
- if(q.to<=q.from||q.to-q.from>90*86400000)return invalid()
- const get=async(path:'uptime'|'response-time')=>{
- const u=new URL('monitors/'+numeric(q.id)+'/stats/'+path,root)
- u.searchParams.set('from',iso(q.from));u.searchParams.set('to',iso(q.to))
- if(path==='response-time')u.searchParams.set('includeTimeSeries','true')
- return record(await this.read(u,ctx,true))
- }
- const a=await get('uptime'),b=await get('response-time')
- const sampled=typeof b.data_points==='number'&&b.data_points>0
- const points=sampled&&Array.isArray(b.time_series)?b.time_series.slice(-96).map(x=>[instant(record(x).timestamp),record(x).value]):[]
- const parsed=statsSchema.safeParse({...q,uptime:a.data_points===0?null:a.uptime??null,average:sampled&&b.summary?record(b.summary).avg??null:null,points})
- if(!parsed.success||parsed.data.points.some(([t])=>t<q.from||t>q.to))return invalid()
- return parsed.data
- }
+export function normalizeMonitor(x: unknown): Observation {
+  const v = record(x),
+    key = numeric(v.id)
+  const name = label.safeParse(v.friendlyName)
+  const interval = z.int().positive().max(86400).safeParse(v.interval)
+  // The public v3 list schema does not attest a successful probe timestamp.
+  return {
+    id: key,
+    name: name.success ? name.data : '#' + key.slice(0, 20),
+    state: status.catch('UNKNOWN').parse(v.status),
+    interval: interval.success ? interval.data : null,
+    observed: null,
+    success: null,
+    latency: null,
+  }
+}
+export function normalizeIncident(x: unknown, known?: Outage): Outage {
+  const v = record(x),
+    key = identifier(v.id),
+    start = instant(v.startedAt)
+  const monitor = known && v.monitor === undefined ? known.monitor : numeric(record(v.monitor).id)
+  if (known && (key !== known.id || known.start !== start || monitor !== known.monitor)) return invalid()
+  const end = v.resolvedAt === null ? null : instant(v.resolvedAt)
+  if (
+    (end !== null && end <= start) ||
+    (v.duration != null && (typeof v.duration !== 'number' || v.duration < 0))
+  )
+    return invalid()
+  const state = String(v.status).toLowerCase()
+  if (end === null ? !['open', 'ongoing'].includes(state) : !['resolved', 'closed'].includes(state))
+    return invalid()
+  const type = String(v.type).toLowerCase()
+  const cause = String(v.cause)
+  const config =
+    /config/i.test(cause) || (typeof v.reason === 'string' && /config(uration)?[ _-]?error/i.test(v.reason))
+  const eligible = /^(?:[45]\d\d|Timeout|DNS|AssertionFailed|InvalidJSON)$/i.test(cause)
+  const kind = config
+    ? 'config'
+    : known && v.type === undefined
+      ? known.kind
+      : type === 'downtime'
+        ? eligible
+          ? 'downtime'
+          : 'unknown'
+        : ['slowresponse', 'visualchange'].includes(type)
+          ? 'other'
+          : 'unknown'
+  return { id: key, monitor, start, end, kind }
+}
+function cursor(raw: unknown, url: URL, monitor: boolean) {
+  if (raw === null) return null
+  if (typeof raw !== 'string' || raw.length > 2048) return invalid()
+  let u: URL
+  try {
+    u = new URL(raw, url)
+  } catch {
+    return invalid()
+  }
+  if (
+    u.origin !== url.origin ||
+    (u.pathname !== url.pathname && u.pathname !== url.pathname + '/') ||
+    u.hash ||
+    u.username ||
+    u.password
+  )
+    return invalid()
+  for (const [k, v] of u.searchParams) {
+    if (u.searchParams.getAll(k).length !== 1 || (k !== 'cursor' && url.searchParams.get(k) !== v))
+      return invalid()
+  }
+  const c = u.searchParams.get('cursor')
+  if (!c || !(monitor ? /^\d{1,32}$/ : /^[a-zA-Z0-9_-]{1,512}$/).test(c)) return invalid()
+  return c
+}
+async function bounded(response: Response) {
+  const reader = response.body?.getReader()
+  if (!reader) return invalid()
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  let size = 0,
+    body = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > 4 * 1024 * 1024) {
+      await reader.cancel()
+      return invalid()
+    }
+    body += decoder.decode(value, { stream: true })
+  }
+  try {
+    return json.parse(body + decoder.decode()) as unknown
+  } catch {
+    return invalid()
+  }
+}
+export const quotaSchema = z.strictObject({
+  calls: z.array(z.int().nonnegative()).max(8),
+  until: z.int().nonnegative(),
+  limit: z.int().min(1).max(8),
+  denied: z.boolean(),
+})
+export type Quota = z.infer<typeof quotaSchema>
+export function quota(): Quota {
+  return { calls: [], until: 0, limit: 8, denied: false }
+}
+export class UptimeRobot implements MonitoringProviderV1 {
+  capabilities = { version: 1 as const, incidents: true, stats: true }
+  constructor(
+    private token: string,
+    readonly budget: Quota = quota(),
+    private http: typeof fetch = globalThis.fetch.bind(globalThis),
+    private clock = Date.now,
+    private jitter = Math.random,
+    private before?: () => Promise<void>,
+  ) {
+    if (!credential.safeParse(token).success) throw new SourceError('auth')
+  }
+  remaining() {
+    const now = this.clock()
+    this.budget.calls = this.budget.calls.filter((t) => now - t < 60000)
+    return this.budget.denied || now < this.budget.until
+      ? 0
+      : Math.max(0, this.budget.limit - this.budget.calls.length)
+  }
+  private async read(url: URL, ctx: Context, optional = false) {
+    const now = this.clock(),
+      q = this.budget
+    if (q.denied) throw new SourceError('auth')
+    if (!this.remaining())
+      throw new SourceError(
+        'rate',
+        Math.max(q.until, q.calls.length >= q.limit ? q.calls[q.calls.length - q.limit] + 60000 : now),
+      )
+    if (ctx.deadline <= now || ctx.signal.aborted) throw new SourceError('timeout')
+    q.calls.push(now)
+    if (this.before) await this.before()
+    if (ctx.deadline <= this.clock() || ctx.signal.aborted) throw new SourceError('timeout')
+    const timeout = AbortSignal.timeout(Math.max(1, Math.min(8000, ctx.deadline - this.clock())))
+    const signal = AbortSignal.any([ctx.signal, timeout])
+    try {
+      const res = await this.http(url.href, {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer',
+        signal,
+        headers: { Authorization: 'Bearer ' + this.token, Accept: 'application/json' },
+      })
+      const header = (name: string) => {
+        const v = res.headers.get(name)
+        return v && /^\d{1,10}$/.test(v) ? Number(v) : null
+      }
+      const limit = header('X-RateLimit-Limit'),
+        left = header('X-RateLimit-Remaining'),
+        reset = header('X-RateLimit-Reset'),
+        retry = header('Retry-After')
+      if (limit) q.limit = Math.min(q.limit, limit)
+      // A readable balance may reflect other clients. Reserve consumed slots until reset.
+      if (left !== null && left > 0) {
+        const reserve = Math.max(0, q.limit - q.calls.length - left)
+        const until = this.clock() + Math.max(reset ?? 60, 1) * 1000
+        for (let i = 0; i < reserve; i++) q.calls.push(until - 60000)
+        q.calls.sort((a, b) => a - b)
+      }
+      if (left === 0 || res.status === 429) {
+        q.until =
+          this.clock() +
+          Math.max(reset ?? 0, retry ?? 0, !reset && !retry ? 60 : 1) * 1000 +
+          Math.floor(this.jitter() * 1000)
+      }
+      if (!res.ok) {
+        await res.body?.cancel()
+        if (res.status === 429) throw new SourceError('rate', q.until)
+        if ([401, 403].includes(res.status)) {
+          if (!optional) q.denied = true
+          throw new SourceError('auth')
+        }
+        throw new SourceError(res.status >= 500 ? 'server' : 'format')
+      }
+      if (res.redirected || (res.url && new URL(res.url).origin !== url.origin)) return invalid()
+      return await bounded(res)
+    } catch (e) {
+      if (e instanceof SourceError) throw e
+      throw new SourceError(signal.aborted ? 'timeout' : 'network')
+    }
+  }
+  private async list<T>(
+    path: 'monitors' | 'incidents',
+    query: Query | null,
+    page: string | null,
+    ctx: Context,
+    parse: (x: unknown) => T,
+  ): Promise<Page<T>> {
+    const u = new URL(path, root)
+    u.searchParams.set('limit', '100')
+    if (query)
+      if ('status' in query) u.searchParams.set('status', 'open')
+      else u.searchParams.set('started_after', iso(query.after))
+    if (page !== null) {
+      if (!(path === 'monitors' ? /^\d{1,32}$/ : /^[a-zA-Z0-9_-]{1,512}$/).test(page)) return invalid()
+      u.searchParams.set('cursor', page)
+    }
+    const r = record(await this.read(u, ctx))
+    if (!Array.isArray(r.data) || r.data.length > 200) return invalid()
+    // Observed v3 omits nextLink on a short final page. Reject ambiguous full pages and schema drift.
+    const terminal = !('nextLink' in r) && Object.keys(r).length === 1 && r.data.length < 100
+    const next = terminal ? null : cursor(r.nextLink, u, path === 'monitors')
+    return {
+      data: r.data.map((x) => parse(x)),
+      received: this.clock(),
+      cursor: next,
+      complete: next === null,
+    }
+  }
+  listMonitors(page: string | null, ctx: Context) {
+    return this.list('monitors', null, page, ctx, normalizeMonitor)
+  }
+  listIncidents(q: Query, page: string | null, ctx: Context) {
+    return this.list('incidents', q, page, ctx, normalizeIncident)
+  }
+  async getIncident(known: Outage, ctx: Context) {
+    return normalizeIncident(await this.read(new URL('incidents/' + identifier(known.id), root), ctx), known)
+  }
+  async readStats(q: { id: string; from: number; to: number }, ctx: Context): Promise<Stats> {
+    if (q.to <= q.from || q.to - q.from > 90 * 86400000) return invalid()
+    const get = async (path: 'uptime' | 'response-time') => {
+      const u = new URL('monitors/' + numeric(q.id) + '/stats/' + path, root)
+      u.searchParams.set('from', iso(q.from))
+      u.searchParams.set('to', iso(q.to))
+      if (path === 'response-time') u.searchParams.set('includeTimeSeries', 'true')
+      return record(await this.read(u, ctx, true))
+    }
+    const a = await get('uptime'),
+      b = await get('response-time')
+    const sampled = typeof b.data_points === 'number' && b.data_points > 0
+    const points =
+      sampled && Array.isArray(b.time_series)
+        ? b.time_series.slice(-96).map((x) => [instant(record(x).timestamp), record(x).value])
+        : []
+    const parsed = statsSchema.safeParse({
+      ...q,
+      uptime: a.data_points === 0 ? null : (a.uptime ?? null),
+      average: sampled && b.summary ? (record(b.summary).avg ?? null) : null,
+      points,
+    })
+    if (!parsed.success || parsed.data.points.some(([t]) => t < q.from || t > q.to)) return invalid()
+    return parsed.data
+  }
 }

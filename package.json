@@ -59,6 +59,7 @@
     "smoke:browser": "node --import tsx scripts/browser-smoke.ts",
     "screenshots": "npm run build:pages && node --import tsx scripts/screens.ts",
     "scan": "node --import tsx scripts/scan.ts",
-    "package:preview": "node --import tsx scripts/package.ts"
+    "package:preview": "node --import tsx scripts/package.ts",
+    "import:local": "node --import tsx apps/companion/cli.ts import"
   }
 }
