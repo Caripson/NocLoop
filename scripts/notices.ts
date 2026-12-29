@@ -1,10 +1,10 @@
 import { readFileSync, existsSync } from 'node:fs'
-export function licenses(offline?: 'demo' | 'translate' | 'theme') {
+export function licenses(offline?: 'demo' | 'translate' | 'theme' | 'start') {
   const notices = [
     '@fontsource-variable/inter',
     '@fontsource/ibm-plex-mono',
     'lucide-preact',
-    ...(offline === 'demo' ? [] : ['json-bigint', 'bignumber.js']),
+    ...(offline === 'demo' || offline === 'start' ? [] : ['json-bigint', 'bignumber.js']),
     'preact',
     'zod',
   ]

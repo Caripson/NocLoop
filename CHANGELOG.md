@@ -13,4 +13,5 @@
 * Fristående temaredigerare, flyttbar temafil och granskning av motstridiga språkförslag. Webbappen lagrar rapportbilder som egna krypterade poster. Ta en säkerhetskopia före uppdatering.
 * Contributors can check their draft on three fictional wallboard scenes before sharing. Översättare kan prova sitt utkast i tre fiktiva TV-vyer innan de delar texten.
 * New vector identity, interactive example and device-aware light and dark modes. Saved display themes have priority. Ny vektorlogotyp, interaktiv exempelvy och systemstyrt ljust och mörkt läge. Sparade skärmteman har företräde.
+* The offline ZIP includes a bilingual start page and three independent tools. Offlinepaketet innehåller en tvåspråkig startsida och tre fristående verktyg.
 * No external notifications or public deployment. Inga utskick eller publik publicering.

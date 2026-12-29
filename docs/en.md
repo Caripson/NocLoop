@@ -16,6 +16,8 @@ A native provider dashboard may suffice for a simple status list. Consider Uptim
 
 ## Try it without credentials
 
+If you received a ZIP file, extract it before opening **Start.html**. The language you select on the [offline start page](screens/offline-en-light.webp) carries through to the tool you choose. Keep the four HTML files together. Each tool can also run independently. Save any changes as a file before going back.
+
 See [README](../README.md) for setup. Run `npm run dev:demo` or open the self-contained `artifacts/NocLoop-demo.html`. It opens in English. Step between events or let the complete tour play for 100 seconds at 2×.
 
 ![Synthetic patrol](../screens/patrol-en.webp)
@@ -40,7 +42,7 @@ The first selection fills your first screen. Later additions only change the dir
 
 Open **Appearance** in the header. The icon shows a monitor, sun or moon. **Use system setting** automatically follows your device from the first visit. You can also choose [Light](screens/home-light.webp) or [Dark](screens/home-dark.webp). Escape closes the menu. Leave fullscreen to reach the header.
 
-A manual choice is shared by tabs on the same origin in this browser profile. **Use system setting** clears the choice. In the isolated demo and the three standalone HTML files, or when the browser blocks storage, the change lasts until reload.
+A manual choice is shared by tabs on the same origin in this browser profile. **Use system setting** clears the choice. In the isolated demo, offline start page and three standalone tools, or when the browser blocks storage, the change lasts until reload.
 
 Displays with no custom theme follow this choice. A saved profile keeps its own colours so an operator can work in dark mode while a customer screen keeps its light palette. Choose **Restore default** and **Save theme** to return a display to automatic colours. This also removes the profile logo and company name.
 

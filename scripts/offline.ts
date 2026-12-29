@@ -4,8 +4,8 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { brand } from '../brand.ts'
 import { licenses } from './notices.ts'
-const names = { demo: 'Demo', translate: 'Translate', theme: 'Theme' }
-for (const target of ['demo', 'translate', 'theme'] as const) {
+const names = { demo: 'Demo', translate: 'Translate', theme: 'Theme', start: 'Offline' }
+for (const target of ['demo', 'translate', 'theme', 'start'] as const) {
   const result = await build({
     configFile: false,
     envDir: false,
@@ -58,7 +58,7 @@ for (const target of ['demo', 'translate', 'theme'] as const) {
     "; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"
   mkdirSync('artifacts', { recursive: true })
   writeFileSync(
-    'artifacts/' + brand.name + '-' + target + '.html',
+    'artifacts/' + (target === 'start' ? 'Start' : brand.name + '-' + target) + '.html',
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
       csp +
       '"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +

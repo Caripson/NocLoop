@@ -16,7 +16,7 @@ import {
   Languages,
   Palette,
 } from 'lucide-preact'
-import { Preview } from './Preview.tsx'
+import { Preview } from '../apps/web/DemoPreview.tsx'
 import { ScreenGuide, Support } from './ScreenGuide.tsx'
 import { brand as b } from '../brand.ts'
 import { Mark } from '../packages/views/Mark.tsx'

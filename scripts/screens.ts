@@ -1,6 +1,7 @@
 import { uploadLogo } from '../tests/theme.fixture.ts'
 import { languageName, tx } from '../packages/contracts/language.ts'
 import { chromium } from 'playwright'
+import { pathToFileURL } from 'node:url'
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { Resvg } from '@resvg/resvg-js'
 import { serve } from './server.ts'
@@ -90,6 +91,21 @@ try {
       await page.goto(origin + route)
       await page.locator('.look-trigger').waitFor()
       await save('docs/screens/' + view + '-' + colorScheme + '.webp')
+    }
+    const kit = await browser.newPage({
+      viewport: { width: 1440, height: 910 },
+      offline: true,
+      colorScheme,
+      reducedMotion: 'reduce',
+    })
+    try {
+      for (const lang of ['en', 'sv']) {
+        await kit.goto(pathToFileURL('artifacts/Start.html').href + (lang === 'sv' ? '#sv' : ''))
+        await kit.locator('.kit-tools').waitFor()
+        await save('docs/screens/offline-' + lang + '-' + colorScheme + '.webp', false, kit)
+      }
+    } finally {
+      await kit.close()
     }
   }
   await page.setViewportSize({ width: 1420, height: 1010 })

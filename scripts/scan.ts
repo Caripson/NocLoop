@@ -19,7 +19,9 @@ const dist = files('dist')
 const offline = 'artifacts/' + brand.name + '-demo.html'
 const editor = 'artifacts/' + brand.name + '-translate.html'
 const designer = 'artifacts/' + brand.name + '-theme.html'
-for (const file of [...git, ...dist, ...files('dist-local'), offline, editor, designer]) {
+const start = 'artifacts/Start.html'
+const standalone = [offline, editor, designer, start]
+for (const file of [...git, ...dist, ...files('dist-local'), ...standalone]) {
   requireCondition(!/(?:^|\/)\.env|\.key$|\.pem$|\.log$|\.vault$|\.har$/.test(file), 'Private file: ' + file)
   const body = readFileSync(file, 'utf8')
   requireCondition(
@@ -28,7 +30,8 @@ for (const file of [...git, ...dist, ...files('dist-local'), offline, editor, de
     ),
     'Potential credential in ' + file,
   )
-  if (file === editor || file === offline || file === designer) {
+  if (standalone.includes(file)) {
+    requireCondition(body.startsWith('<!doctype html><html lang="en">'), 'Offline default language: ' + file)
     for (const tag of ['script', 'style']) {
       const code = body.split('<' + tag + '>')[1]?.split('</' + tag + '>')[0]
       const hash = code && createHash('sha256').update(code).digest('base64')
@@ -54,7 +57,7 @@ for (const file of [...git, ...dist, ...files('dist-local'), offline, editor, de
         !/indexedDB|api\/v1\/|127\.0\.0\.1|localhost|data:font\/ttf/i.test(body),
       'Theme file isolation',
     )
-  if (file === offline)
+  if (file === offline || file === start)
     requireCondition(
       body.includes("connect-src 'none'") &&
         body.includes("script-src 'sha256-") &&

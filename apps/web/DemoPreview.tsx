@@ -1,11 +1,13 @@
 import { Activity, ArrowUpRight, CircleCheck, Layers, Radio, ShieldAlert, UserRound } from 'lucide-preact'
-import { replay } from '../fixtures/scenario.ts'
-import type { Lang } from '../packages/contracts/model.ts'
-import { wall } from '../packages/core/engine.ts'
-import { tx, duration, stamp } from '../packages/views/format.ts'
+import { replay } from '../../fixtures/scenario.ts'
+import type { Lang } from '../../packages/contracts/model.ts'
+import { wall } from '../../packages/core/engine.ts'
+import { tx, duration, stamp } from '../../packages/views/format.ts'
+
+export type SceneMode = 'patrol' | 'incident' | 'recovery'
 
 // Static extracts from the demo. No simulated clock or provider in the landing page bundle.
-function Scene({ lang, seconds }: { lang: Lang; seconds: number }) {
+function Scene({ lang, seconds, selected }: { lang: Lang; seconds: number; selected: SceneMode }) {
   const { m, now } = replay(seconds, lang)
   const { mode, roots, closed } = wall(m, now)
   const t = tx(lang)
@@ -14,7 +16,7 @@ function Scene({ lang, seconds }: { lang: Lang; seconds: number }) {
   const recovered = mode === 'recovery'
   const Symbol = recovered ? CircleCheck : incident ? ShieldAlert : Activity
   return (
-    <div data-scene={mode} hidden={mode !== 'incident'}>
+    <div data-scene={mode} hidden={mode !== selected}>
       <div class="state-line">
         <span>
           <Symbol aria-hidden="true" />
@@ -103,7 +105,15 @@ function Scene({ lang, seconds }: { lang: Lang; seconds: number }) {
   )
 }
 
-export function Preview({ lang }: { lang: Lang }) {
+export function Preview({
+  lang,
+  selected = 'incident',
+  select,
+}: {
+  lang: Lang
+  selected?: SceneMode
+  select?: (mode: SceneMode) => void
+}) {
   const en = lang === 'en'
   const t = tx(lang)
   return (
@@ -137,7 +147,7 @@ export function Preview({ lang }: { lang: Lang }) {
       <div class="scene-frame">
         <div class="scene-panel" aria-live="polite" aria-atomic="true">
           {[5, 25, 155].map((seconds) => (
-            <Scene lang={lang} seconds={seconds} />
+            <Scene lang={lang} seconds={seconds} selected={selected} />
           ))}
         </div>
       </div>
@@ -146,13 +156,25 @@ export function Preview({ lang }: { lang: Lang }) {
           <Radio aria-hidden="true" />
           {t('wall.simulation')}
         </span>
-        <div class="scene-switch" role="group" aria-label={en ? 'Display mode' : 'Visningsläge'} hidden>
-          {[
-            [t('wall.patrol'), 'patrol'],
-            ['Incident', 'incident'],
-            [en ? 'Recovery' : 'Återställning', 'recovery'],
-          ].map(([label, mode]) => (
-            <button type="button" aria-pressed={mode === 'incident'} data-preview={mode}>
+        <div
+          class="scene-switch"
+          role="group"
+          aria-label={en ? 'Display mode' : 'Visningsläge'}
+          hidden={!select}
+        >
+          {(
+            [
+              [t('wall.patrol'), 'patrol'],
+              ['Incident', 'incident'],
+              [en ? 'Recovery' : 'Återställning', 'recovery'],
+            ] as const
+          ).map(([label, mode]) => (
+            <button
+              type="button"
+              aria-pressed={mode === selected}
+              data-preview={mode}
+              onClick={select ? () => select(mode) : undefined}
+            >
               {label}
             </button>
           ))}

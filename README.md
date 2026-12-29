@@ -55,7 +55,14 @@ With the preview running, [design a theme](http://127.0.0.1:4173/theme/) without
 
 ### Offline tools
 
-Run `npm run build:demo` to generate three independent HTML files in `artifacts/`. Open any of them directly in a modern browser. No installation or account is required to use a built file.
+If you received the offline ZIP, extract it and open **Start.html** in a modern browser. Keep the four HTML files together. No account or installation is required. Each tool also works on its own. Save your changes as a file before leaving the editor.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screens/offline-en-dark.webp">
+  <img src="docs/screens/offline-en-light.webp" width="800" alt="The English offline start page with the demo, theme designer and translation editor">
+</picture>
+
+Run `npm run build:demo` to generate the tools and the start page in `artifacts/`. For a versioned offline ZIP with a checksum, run `npm run build` followed by `npm run package:preview` in a clean checkout.
 
 |File|Purpose|
 |---|---|

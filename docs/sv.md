@@ -33,6 +33,8 @@ Kör `npm run setup:local` och ange en skrivskyddad nyckel när terminalen fråg
 
 ## Prova utan konto
 
+Har du fått en ZIP-fil med offlineversionen? Packa upp den och öppna **Start.html** i en webbläsare. Välj **Svenska** i menyn till höger. Språkvalet följer med till verktyget du öppnar. Behåll de fyra HTML-filerna i samma mapp. Spara dina ändringar i en fil innan du går tillbaka. [Se startsidan i ljust läge](screens/offline-sv-light.webp) eller [i mörkt läge](screens/offline-sv-dark.webp).
+
 Kör `npm run dev:demo` efter installation enligt [README](../README.md). Du kan också dubbelklicka på den byggda filen `artifacts/NocLoop-demo.html`. Den fristående filen innehåller sina egna resurser. Öppna språkvalet i sidhuvudet och välj **Svenska**. Klicka på nästa händelse för att stega fram, eller spela hela förloppet på 100 sekunder i 2×.
 
 ![Patrull med fiktiva mätpunkter](../screens/patrol-sv.webp)

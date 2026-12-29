@@ -238,3 +238,11 @@ The default screenshot set now comes from the English root and unqualified app e
 The first mobile accessibility pass found a language control with a mismatched accessible name and a command block requiring sideways scrolling. The title now comes from the visible control and commands wrap. All 12 targeted browser cases passed after correction. The full run passed 50 Node tests, the 37-test contract subset and 147 browser cases. A separate layout sweep checked 840 combinations across 20 viewport widths from 320 to 1920 pixels, seven entry points, two languages and three engines. No clipped control, wrong selection or document overflow was detected.
 
 Den svenska versionen finns kvar under `/sv/`. Språkvalet visar det aktiva språket. Webbplatsen fungerar med tangentbord och utan JavaScript. Appen och de fristående verktygen kräver JavaScript.
+
+## Private offline kit · 2026-12-29
+
+A clean GitHub CLI checkout of b992c4a without an environment file passed the audit, 50 Node tests, the 37-case contract subset, 147 browser tests and the then-current six checksums. Rebuilding the source archive reproduced both distributions and the three tools byte for byte. A separate disposable copy with a test-only third language passed 150 browser tests and 105 additional layout checks. Finnish examples remain test data.
+
+The offline start page links to the demo, designer and translation editor. It has no provider, account setup, persistence or network dependency. After adding the index, a test unpacked the ZIP in a path containing spaces and non-ASCII characters, compared its exact file list and file contents to the build and opened it with network access disabled. Chromium, Firefox and WebKit each passed 90 combinations of two languages, three preview states and 15 widths from 320 to 1920 pixels. All 18 round trips into the tools and back preserved the selection. The browser suite also tests blocked storage and mobile accessibility.
+
+Offlinepaketet har en engelsk startsida med svenskt språkval. Testet kontrollerade även att de uppackade filerna fungerar utan nätverk.

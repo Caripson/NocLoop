@@ -13,10 +13,26 @@ const sbom = execFileSync(process.execPath, [
 writeFileSync('artifacts/sbom.cdx.json', sbom)
 const files = [
   'sbom.cdx.json',
+  'Start.html',
   brand.name + '-demo.html',
   brand.name + '-translate.html',
   brand.name + '-theme.html',
 ]
+// Create the offline handoff from an explicit allowlist. No local settings,
+// generated reports, screenshots or installation files belong in this ZIP.
+const kit = name + '-offline'
+execFileSync('git', [
+  'archive',
+  '--format=zip',
+  '--prefix=' + kit + '/',
+  ...files.filter((f) => f.endsWith('.html')).map((f) => '--add-file=artifacts/' + f),
+  '-o',
+  'artifacts/' + kit + '.zip',
+  'HEAD',
+  '--',
+  'LICENSE',
+])
+files.push(kit + '.zip')
 for (const type of ['source', 'pages']) {
   const out = name + '-' + type + '.tar.gz'
   if (type === 'source')
