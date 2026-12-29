@@ -35,6 +35,10 @@ npm run diagnostics
 npm run pair
 ```
 
+`npm run --silent diagnostics` prints a JSON summary and returns exit code 0 only for a valid successful health response with a current sync and confirmed read access. Exit code 1 means the service is unreachable, the reply is invalid or monitoring is not ready. A valid summary is still printed when the service reports a problem. The Docker health check uses the same exit code. The HTTP endpoint can return 200 while reporting `ok: false`.
+
+`npm run --silent diagnostics` skriver JSON. Returkod 0 kräver en lyckad hämtning och aktuell läsbehörighet. Returkod 1 betyder att övervakningen inte är redo eller att det saknas ett giltigt svar. Samma returkod styr hälsokontrollen för Docker. Ett HTTP-svar med status 200 kan innehålla `ok: false`.
+
 In diagnostics, `ok` means the service has a current complete sync and working storage. `hasGrant` is true for a successful current read, false for denied access and null while access is unknown. A successful read does not establish that the credential is read-only. Check its permissions in your own account. `age` counts seconds since the last complete sync and is null if there is no usable timestamp.
 
 I diagnosen betyder `ok` att tjänsten har en aktuell hämtning och fungerande lagring. `hasGrant` är sant om en aktuell läsning lyckades, falskt om åtkomst nekades och `null` om behörigheten är okänd. Kontrollera själv att nyckeln är skrivskyddad i ditt konto. `age` anger sekunder sedan den senaste fullständiga hämtningen. Vid okänd tid visas `null`.

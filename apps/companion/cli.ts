@@ -33,6 +33,7 @@ async function run() {
       redirect: 'error',
       signal: AbortSignal.timeout(3000),
     })
+    if (!response.ok) throw Error()
     const status = z
       .strictObject({
         ok: z.boolean(),
@@ -48,7 +49,10 @@ async function run() {
         textOnly: z.boolean(),
       })
       .parse(await response.json())
-    console.log(status)
+    console.log(JSON.stringify(status, null, 2))
+    // Docker uses this command as a readiness check. A reachable service
+    // can still have stale data, a denied key or a failed journal.
+    if (!status.ok || status.hasGrant !== true || status.source !== null) process.exitCode = 1
     return
   }
   secure(directory)

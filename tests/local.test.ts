@@ -14,8 +14,23 @@ import { modelSchema } from '../packages/contracts/model.ts'
 import { queue, select, mapping } from '../packages/core/engine.ts'
 import { normalizeMonitor } from '../packages/core/provider.ts'
 import { setTimeout as delay } from 'node:timers/promises'
+import { execFile } from 'node:child_process'
+import { createServer } from 'node:http'
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'nocloop-'))
+function diagnostic(port: number) {
+  return new Promise<{ code: string | number; stdout: string; stderr: string }>((resolve) => {
+    execFile(
+      process.execPath,
+      ['--import', 'tsx', 'apps/companion/cli.ts', 'diagnostics'],
+      {
+        env: { ...process.env, NOCLOOP_PORT: String(port) },
+        timeout: 10000,
+      },
+      (error, stdout, stderr) => resolve({ code: error?.code ?? (error ? -1 : 0), stdout, stderr }),
+    )
+  })
+}
 test('paired theme edits preserve an in-flight incident without re-polling or accepting a stale command', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: pollingTime(35) })
   const directory = tmp()
@@ -107,11 +122,51 @@ test('diagnostics distinguish an untested credential, denied access and a fresh 
       assert.equal(summary.hasGrant, status === 200 ? true : status === 401 ? false : null)
       assert.equal(summary.source, status === 200 ? null : status === 401 ? 'auth' : 'server')
       assert.doesNotMatch(JSON.stringify(summary), /FAKE|bearer/i)
+      const report = await diagnostic(service.port)
+      assert.equal(report.code, status === 200 ? 0 : 1)
+      assert.doesNotMatch(report.stdout + report.stderr, /FAKE-TEST-KEY|bearer/i)
+      const printed = JSON.parse(report.stdout)
+      assert.equal(printed.ok, summary.ok)
+      assert.equal(printed.hasGrant, summary.hasGrant)
+      assert.equal(printed.source, summary.source)
     } finally {
       release()
       await service.close()
       rmSync(directory, { recursive: true, force: true })
     }
+  }
+})
+test('diagnostic command rejects non-success responses and does not echo unexpected fields', async () => {
+  const ready = {
+    ok: true,
+    mode: 'local',
+    revision: 1,
+    source: null,
+    hasGrant: true,
+    freeMiB: 2048,
+    age: 1,
+    outbox: 0,
+    clock: 'unchecked',
+    repaired: false,
+    textOnly: false,
+  }
+  let code = 500
+  const service = createServer((_, res) => {
+    res.writeHead(code, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(code === 200 ? { ...ready, extra: 'PRIVATE-CANARY' } : ready))
+  })
+  await new Promise<void>((ok, reject) => service.once('error', reject).listen(0, '127.0.0.1', () => ok()))
+  try {
+    const address = service.address()
+    assert(address && typeof address === 'object')
+    for (code of [500, 200]) {
+      const report = await diagnostic(address.port)
+      assert.equal(report.code, 1)
+      assert.equal(report.stdout, '')
+      assert.doesNotMatch(report.stderr, /PRIVATE-CANARY/)
+    }
+  } finally {
+    service.close()
   }
 })
 test('writer, torn tail, ten restarts, compaction, interior damage', () => {
