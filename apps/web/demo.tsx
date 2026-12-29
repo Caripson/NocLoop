@@ -2,7 +2,9 @@ import { render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Pause, Play, RotateCcw, StepForward, FlaskConical } from 'lucide-preact'
 import '../../packages/views/common.css'
-import { Wall, Language, Mark, langFromURL } from '../../packages/views/Wall.tsx'
+import { Wall, Mark } from '../../packages/views/Wall.tsx'
+import { Language, usePageLanguage, siteHome } from '../../packages/views/Language.tsx'
+import { languages } from '../../packages/contracts/language.ts'
 import { replay, moments, branches, type Branch } from '../../fixtures/scenario.ts'
 import { duration, tx } from '../../packages/views/format.ts'
 import { rotation, type Position } from '../../packages/core/rotation.ts'
@@ -14,7 +16,7 @@ const q = new URLSearchParams(location.search)
 const capture = q.has('frame')
 const offline = location.protocol === 'file:'
 function Demo() {
-  const [l, language] = useState(langFromURL()),
+  const [l, language] = usePageLanguage(languages),
     t = tx(l)
   const [second, seek] = useState(capture ? Number(q.get('frame')) || 0 : 0)
   const [playing, play] = useState(!capture)
@@ -71,7 +73,7 @@ function Demo() {
   return (
     <main class="demo">
       <nav class="demo-nav">
-        <a class="brand" href={offline ? '#' : l === 'sv' ? '../' : '../en/'}>
+        <a class="brand" href={offline ? '#' + l : siteHome(l)}>
           <Mark />
           {brand.name}
         </a>

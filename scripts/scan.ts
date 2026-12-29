@@ -102,6 +102,9 @@ for (const file of [...git, ...dist, ...files('dist-local'), offline, editor, de
 for (const route of [
   '',
   'en/',
+  'sv/',
+  'sv/guide/',
+  'sv/about/',
   'guide/',
   'en/guide/',
   'about/',
@@ -113,7 +116,7 @@ for (const route of [
 ]) {
   const html = readFileSync('dist/' + route + 'index.html', 'utf8')
   requireCondition(
-    html.includes('lang="' + (route.startsWith('en/') ? 'en' : 'sv') + '"') && html.includes(brand.name),
+    html.includes('lang="' + (route.startsWith('sv/') ? 'sv' : 'en') + '"') && html.includes(brand.name),
     'Locale: ' + route,
   )
 }

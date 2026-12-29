@@ -154,7 +154,7 @@ test('hosted designer is discoverable in both languages and keeps the preview is
   })
   for (const [index, l] of ['sv', 'en'].entries()) {
     const root = index ? origin + '/' : url
-    await page.goto(root + (l === 'sv' ? '' : 'en/'))
+    await page.goto(root + (l === 'sv' ? 'sv/' : ''))
     await page.locator('.site-footer a[href*="theme"]').click()
     await expect(page).toHaveURL(root + 'theme/#' + l)
     await expect(page.locator('html')).toHaveAttribute('lang', l)

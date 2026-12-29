@@ -32,7 +32,7 @@ test('system colours, keyboard choice, live tab sync and clearing the public pre
   await page.emulateMedia({ colorScheme: 'light' })
   await expect(html).toHaveCSS('background-color', 'rgb(251, 252, 255)')
   await expect(page.locator('.mode-light:visible')).toHaveCount(3)
-  await expect(trigger(page)).toHaveAccessibleName('Utseende')
+  await expect(trigger(page)).toHaveAccessibleName('Appearance')
   await trigger(page).focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('.look-menu [aria-pressed=true]')).toBeFocused()
@@ -43,7 +43,7 @@ test('system colours, keyboard choice, live tab sync and clearing the public pre
   await other.emulateMedia({ colorScheme: 'light' })
   await other.goto(base + 'translate/#en')
   await expect(other.locator('.paper').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)')
-  await choose(page, 'Mörkt')
+  await choose(page, 'Dark')
   await expect(other.locator('.paper').first()).toHaveCSS('background-color', 'rgb(16, 25, 43)')
   await expect(html).toHaveCSS('background-color', 'rgb(8, 14, 27)')
   expect(await stored(page)).toEqual({ local: { [storage]: 'dark' }, session: 0 })
@@ -54,7 +54,7 @@ test('system colours, keyboard choice, live tab sync and clearing the public pre
   await expect(page.locator('.login')).toHaveCSS('background-color', 'rgb(16, 25, 43)')
   await choose(other, 'Light')
   await expect(page.locator('.login')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
-  await choose(page, 'Följ systemet')
+  await choose(page, 'Use system setting')
   await expect(root(other)).toHaveAttribute('data-appearance', 'system')
   expect(await stored(page)).toEqual({ local: {}, session: 0 })
   await other.close()
@@ -98,9 +98,9 @@ test('in-memory fallback, three interactive examples and narrow bilingual displa
   await page.emulateMedia({ colorScheme: 'light' })
   for (const entry of [
     '',
-    'en/',
+    'sv/',
     'guide/',
-    'en/about/',
+    'sv/about/',
     'app/#sv',
     'demo/#en',
     'theme/#sv',
@@ -112,13 +112,13 @@ test('in-memory fallback, three interactive examples and narrow bilingual displa
     const sv = (await root(page).getAttribute('lang')) === 'sv'
     await choose(page, sv ? 'Mörkt' : 'Dark')
     await expect(root(page)).toHaveAttribute('data-appearance', 'dark')
-    if (entry === '' || entry === 'en/') {
+    if (entry === '' || entry === 'sv/') {
       const preview = page.locator('[data-scene]:visible')
       await expect(preview).toContainText('00:00:15')
       for (const [mode, expected] of [
         ['patrol', 'Stockholm'],
         ['recovery', '00:02:06'],
-        ['incident', 'Göteborg'],
+        ['incident', sv ? 'Göteborg' : 'Gothenburg'],
       ]) {
         const button = page.locator('[data-preview="' + mode + '"]')
         await button.click()
@@ -147,7 +147,7 @@ test('standalone files can switch without any site, storage or network', async (
   await page.emulateMedia({ colorScheme: 'light' })
   for (const tool of ['demo', 'theme', 'translate']) {
     await page.goto(pathToFileURL(resolve('artifacts/' + brand.name + '-' + tool + '.html')).href)
-    await choose(page, 'Mörkt')
+    await choose(page, 'Dark')
     await expect(root(page)).toHaveCSS('background-color', 'rgb(8, 14, 27)')
     await page.reload()
     await expect(root(page)).toHaveCSS('background-color', 'rgb(246, 248, 253)')
@@ -157,11 +157,11 @@ test('standalone files can switch without any site, storage or network', async (
 
 test('dark mode accessibility on the site, in the app and in contribution tools', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
-  for (const route of ['en/', 'en/guide/', 'app/#en', 'demo/#en', 'theme/#en', 'translate/#en']) {
+  for (const route of ['', 'guide/', 'app/#en', 'demo/#en', 'theme/#en', 'translate/#en']) {
     await page.goto(base + route)
     await trigger(page).waitFor()
     if (route === 'demo/#en') await page.getByText(/P2 ·/).first().click()
-    if (route === 'en/') await trigger(page).click()
+    if (route === '') await trigger(page).click()
     const result = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze()

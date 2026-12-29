@@ -101,7 +101,7 @@ export async function kiosk(port: number, executablePath: string | undefined) {
         await browser?.close().catch(() => {})
       }
       if (!watch.retry(performance.now())) throw Error('Retry limit')
-      console.warn('Skärmen svarar inte. Nytt försök om 10 s. · Display unavailable. Retrying in 10 s.')
+      console.warn('Display unavailable. Retrying in 10 s.')
       await delay(10000)
     }
   } finally {
@@ -111,6 +111,6 @@ export async function kiosk(port: number, executablePath: string | undefined) {
 }
 if (import.meta.main)
   kiosk(Number(process.env.NOCLOOP_PORT ?? 4178), process.env.NOCLOOP_CHROMIUM).catch(() => {
-    console.error('Kontrollera tjänsten, skärmen och Chromium. · Check service, display and Chromium.')
+    console.error('Check the service, display and Chromium.')
     process.exitCode = 1
   })

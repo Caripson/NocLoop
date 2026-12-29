@@ -25,7 +25,7 @@ export const defaults = {
   retention: 30 * 86400000,
 }
 export type Policy = typeof defaults
-export function empty(lang: Lang = 'sv', zone = 'UTC'): Model {
+export function empty(lang: Lang = 'en', zone = 'UTC'): Model {
   return {
     version: 1,
     revision: 0,

@@ -1,30 +1,30 @@
-name: Translation · Översättning
-description: Suggest a phrase or contribute a language. Föreslå en formulering eller bidra med ett språk.
+name: Translation
+description: Suggest a phrase or contribute a language.
 title: "[Translation] "
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for helping. A single phrase is welcome. Share only your own text under this project's MIT license. Keep keys, customer data, logs and screenshots out of this form.
+        A single phrase is welcome. You can write in the language you are contributing. See the [translation guide](https://github.com/Caripson/NocLoop/blob/main/locales/README.md) or [svenska instruktioner](https://github.com/Caripson/NocLoop/blob/main/locales/README.md#svenska).
 
-        Tack för hjälpen. En enda rad räcker. Dela bara egen text enligt projektets MIT-licens. Ta aldrig med nycklar, kunduppgifter, loggar eller skärmbilder.
+        Share only your own text under this project's MIT license. Keep keys, customer data, logs and screenshots out of this form.
   - type: input
     id: language
     attributes:
-      label: Language and locale code · Språk och språkkod
+      label: Language and locale code
       placeholder: Suomi (fi)
     validations:
       required: true
   - type: textarea
     id: suggestions
     attributes:
-      label: Your suggestion · Ditt förslag
-      description: Paste your JSON draft or the original phrase and your wording. Klistra in ett JSON-utkast eller originalet och ditt förslag.
+      label: Your suggestion
+      description: Paste your JSON draft or the original phrase and your wording.
       render: text
     validations:
       required: true
   - type: textarea
     id: context
     attributes:
-      label: Context · Sammanhang
-      description: Where does the phrase appear and why does the wording help? Var syns texten och hur blir den tydligare?
+      label: Context
+      description: Where does the phrase appear and why does the wording help?

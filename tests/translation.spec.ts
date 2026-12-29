@@ -23,7 +23,7 @@ test('standalone contributor file works without a server or internet and round-t
   await page.goto(path)
   await expect(page.locator('.brand')).toHaveText(brand.name)
   await expect(page.locator('a:not([href^="#"])')).toHaveCount(0)
-  await page.getByRole('link', { name: 'EN' }).click()
+  await expect(page.locator('select.lang')).toHaveValue('en')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await page.locator('input[name=language]').fill('de')
   await page.locator('[name="wall.recovered"]').fill('Wiederhergestellt')
@@ -204,7 +204,7 @@ test('each registered language is selectable in a new vault, the demo and its st
     ]) {
       await page.goto(base + '#' + lang)
       await expect(page.locator('html')).toHaveAttribute('lang', lang)
-      if (languages.length > 2) await expect(page.locator('select.lang')).toHaveValue(lang)
+      await expect(page.locator('select.lang')).toHaveValue(lang)
       if (base === url + 'app/')
         await expect(page.locator('.login form button')).toContainText(t('vault.createVault'))
       else await expect(page.locator('.wall-head')).toContainText(t('wall.patrol'))
@@ -232,7 +232,7 @@ test('contribute one line in either UI language, reopen it locally and keep draf
     }
     return r.continue()
   })
-  await page.goto(url + 'about/')
+  await page.goto(url + 'sv/about/')
   await page.locator('.site-footer a[href*="translate"]').click()
   await expect(page).toHaveURL(url + 'translate/#sv')
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
@@ -248,7 +248,7 @@ test('contribute one line in either UI language, reopen it locally and keep draf
   await expect(save).toBeEnabled()
   await expect(page.locator('progress')).toHaveAttribute('max', String(messageIds.length))
   await expect(page.locator('progress')).toHaveJSProperty('value', 1)
-  await page.locator('a.lang').click()
+  await page.locator('select.lang').selectOption('en')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(patrol).toHaveValue('Kierros')
   await page.getByRole('button', { name: 'Review my suggestions' }).click()

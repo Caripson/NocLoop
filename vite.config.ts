@@ -4,7 +4,21 @@ export default defineConfig(({ mode }) => {
   const local = mode === 'localapp'
   const entries = local
     ? ['local']
-    : ['', 'en', 'app', 'demo', 'theme', 'translate', 'guide', 'en/guide', 'about', 'en/about']
+    : [
+        '',
+        'en',
+        'app',
+        'demo',
+        'theme',
+        'translate',
+        'guide',
+        'en/guide',
+        'about',
+        'en/about',
+        'sv',
+        'sv/guide',
+        'sv/about',
+      ]
   return {
     base: './',
     envDir: false,

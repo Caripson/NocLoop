@@ -58,7 +58,7 @@ async function run() {
   secure(directory)
   if (cmd === 'pair') {
     if (!process.stdout.isTTY) throw Error('Interactive terminal required')
-    console.log('Engångskod · Pairing code (120 s):', pairCode(directory))
+    console.log('Pairing code (120 s):', pairCode(directory))
     return
   }
   if (cmd === 'import') {
@@ -66,16 +66,16 @@ async function run() {
     const { importSettings } = await import('./transfer.ts')
     await importSettings(
       process.argv[3],
-      await password({ message: 'Valvets lösenfras / vault passphrase', mask: false }),
+      await password({ message: 'Vault passphrase', mask: false }),
       directory,
     )
-    console.log('Inställningar importerade · Settings imported. Review public labels before use.')
+    console.log('Settings imported. Review public labels before use.')
     return
   }
   if (cmd === 'setup') {
     if (!process.stdin.isTTY || !process.stdout.isTTY) throw Error()
     const token = await password({
-      message: 'UptimeRobot v3 · skrivskyddad nyckel / read-only token',
+      message: 'UptimeRobot v3 · read-only token',
       mask: false,
     })
     const key = credential.parse(token)
@@ -96,7 +96,7 @@ async function run() {
     } finally {
       journal.close()
     }
-    console.log('Klart · Ready. npm run start:local')
+    console.log('Ready. npm run start:local')
     return
   }
   if (cmd !== 'start') throw Error()
@@ -113,8 +113,7 @@ async function run() {
     displays: config.displays,
   })
   console.log(brand.name, address, '· npm run pair')
-  if (service.health().repaired)
-    console.warn('Ofullständig sista post borttagen · Recovered torn journal tail')
+  if (service.health().repaired) console.warn('Recovered torn journal tail')
   const shutdown = () => {
     void service.close().then(() => process.exit(0))
   }
@@ -122,8 +121,6 @@ async function run() {
   process.once('SIGTERM', shutdown)
 }
 run().catch(() => {
-  console.error(
-    'Start misslyckades. Kontrollera installation, port, lagring och rättigheter. · Check setup, port, storage and permissions. See docs/operations.md.',
-  )
+  console.error('Could not start. Check setup, port, storage and permissions. See docs/operations.md.')
   process.exitCode = 1
 })

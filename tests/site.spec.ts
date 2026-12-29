@@ -16,7 +16,7 @@ test.describe('static navigation', () => {
     for (const path of ['/', brand.base]) {
       for (const lang of ['sv', 'en']) {
         const base = origin + path
-        const start = base + (lang === 'sv' ? '' : 'en/')
+        const start = base + (lang === 'sv' ? 'sv/' : '')
         await page.goto(start)
         await expect(page.locator('.scene-switch')).toBeHidden()
         await expect(page.locator('[data-scene=incident]')).toBeVisible()
@@ -39,6 +39,13 @@ test.describe('static navigation', () => {
         await page.locator('.site-footer a[href$="#privacy"]').click()
         await expect(page.locator('#privacy')).toBeInViewport()
         await expect(page.locator('html')).toHaveAttribute('lang', lang)
+        const picker = page.locator('.language-picker')
+        await picker.locator('summary').click()
+        await expect(picker.locator('[aria-current]')).toHaveAttribute('lang', lang)
+        const next = lang === 'sv' ? 'en' : 'sv'
+        await picker.locator('a[hreflang="' + next + '"]').click()
+        await expect(page.locator('html')).toHaveAttribute('lang', next)
+        await expect(page).toHaveURL(base + (next === 'sv' ? 'sv/' : ''))
       }
     }
     expect(violations).toEqual([])

@@ -12,7 +12,9 @@ import {
 } from 'lucide-preact'
 import '../../packages/views/common.css'
 import { active } from '../../packages/core/engine.ts'
-import { Wall, Language, Mark, langFromURL } from '../../packages/views/Wall.tsx'
+import { Wall, Mark } from '../../packages/views/Wall.tsx'
+import { Language, usePageLanguage, siteHome } from '../../packages/views/Language.tsx'
+import { languages } from '../../packages/contracts/language.ts'
 import { tx } from '../../packages/views/format.ts'
 import { brand } from '../../brand.ts'
 import { Vault, blank, commit, exists, fresh, load, restore } from './vault.ts'
@@ -22,8 +24,8 @@ import { ticker } from './runtime.ts'
 import { Appearance } from '../../packages/views/Appearance.tsx'
 import './operator.css'
 function Browser() {
-  const [l, set] = useState(langFromURL()),
-    t = tx(l)
+  const [gateLanguage, set] = usePageLanguage(languages)
+  const [verificationLanguage, chooseVerification] = useState<typeof gateLanguage>()
   const [state, mode] = useState<
     'wait' | 'new' | 'unlock' | 'unsupported' | 'restore' | 'screen' | 'admin' | 'verify'
   >('wait')
@@ -35,10 +37,12 @@ function Browser() {
   const s = ref.current
   const m = s?.model
   const p = m && active(m)
+  const l = (state === 'verify' ? verificationLanguage : undefined) ?? p?.lang ?? gateLanguage
+  const t = tx(l)
   useEffect(() => {
     if (s) s.attendedScreen = state === 'screen'
   }, [state, s])
-  const home = l === 'sv' ? '../' : '../en/'
+  const home = siteHome(l)
   const init = async () => {
     try {
       mode((await exists()) ? 'unlock' : 'new')
@@ -88,7 +92,6 @@ function Browser() {
       const { data, vault } = session
       const instance = new Session(vault, data, () => refresh((n) => n + 1), locked)
       ref.current = instance
-      set(active(data.model).lang)
       tick(Date.now())
       mode(!data.token || !data.model.config.services.length ? 'admin' : 'screen')
     })()
@@ -135,7 +138,12 @@ function Browser() {
           <div class="end flex">
             <Appearance l={l} custom={!!p?.theme} />
             {s.leader && (
-              <button onClick={() => mode('verify')}>
+              <button
+                onClick={() => {
+                  chooseVerification(undefined)
+                  mode('verify')
+                }}
+              >
                 <Settings />
                 {t('vault.settings')}
               </button>
@@ -170,7 +178,14 @@ function Browser() {
         <span class="badge">{t('vault.browser')}</span>
         <div class="end flex">
           <Appearance l={l} />
-          <Language lang={l} set={set} />
+          <Language
+            lang={l}
+            set={(code) => {
+              fail('')
+              if (state === 'verify') chooseVerification(code)
+              else set(code)
+            }}
+          />
         </div>
       </header>
       <main class="gate-main">

@@ -20,16 +20,17 @@ import { Preview } from './Preview.tsx'
 import { ScreenGuide, Support } from './ScreenGuide.tsx'
 import { brand as b } from '../brand.ts'
 import { Mark } from '../packages/views/Mark.tsx'
+import { LanguageFace, siteLanguages, type SiteLanguage } from '../packages/views/Language.tsx'
+import { languageName } from '../packages/contracts/language.ts'
 import type { Lang } from '../packages/contracts/model.ts'
 const git = 'https://github.com/' + b.repo
 const tx = (lang: Lang) => (sv: string, en: string) => (lang === 'sv' ? sv : en)
 const base = process.env.SITE_URL ?? 'https://' + b.repo.split('/')[0].toLowerCase() + '.github.io' + b.base
 if (!/^https:\/\/[a-zA-Z0-9._/-]+\/$/.test(base)) throw Error('SITE_URL')
-function site(lang: Lang, page: string) {
+function site(lang: SiteLanguage, page: string, root: string) {
   const t = tx(lang),
     en = lang === 'en'
-  const root = (en ? '../' : '') + (page ? '../' : '') || './'
-  const home = root + (en ? 'en/' : '')
+  const home = root + (en ? '' : 'sv/')
   const app = root + 'app/#' + lang,
     demo = root + 'demo/#' + lang,
     guide = home + 'guide/'
@@ -110,9 +111,25 @@ function site(lang: Lang, page: string) {
         </nav>
         <div class="end flex">
           <div id="appearance"></div>
-          <a class="switch" lang={en ? 'sv' : 'en'} href={root + (en ? '' : 'en/') + page}>
-            {en ? 'SV' : 'EN'}
-          </a>
+          <details class="language-picker">
+            <summary title={languageName(lang)}>
+              <span class="language-caption">{t('Språk', 'Language')}</span>
+              <LanguageFace lang={lang} />
+            </summary>
+            <div class="language-list">
+              {siteLanguages.map((code) => (
+                <a
+                  lang={code}
+                  hreflang={code}
+                  aria-current={lang === code ? 'page' : undefined}
+                  href={root + (code === 'sv' ? 'sv/' : '') + page}
+                >
+                  {languageName(code)}
+                  {lang === code && <Check aria-hidden="true" />}
+                </a>
+              ))}
+            </div>
+          </details>
           {hero}
         </div>
       </header>
@@ -454,7 +471,10 @@ function site(lang: Lang, page: string) {
     </>
   )
 }
-const pages = ['', 'guide/', 'about/', 'en/', 'en/guide/', 'en/about/']
+const sections = ['', 'guide/', 'about/']
+const pages = [...sections, ...sections.map((page) => 'sv/' + page)]
+// Keep earlier English bookmarks working without duplicating sitemap entries.
+const aliases = sections.map((page) => 'en/' + page)
 const mark = renderToString(<Mark />)
 writeFileSync('mark.svg', mark)
 const icon = renderToString(
@@ -466,11 +486,12 @@ const icon = renderToString(
   </svg>,
 )
 writeFileSync('touch.png', new Resvg(icon).render().asPng())
-for (const route of [...pages, 'app/', 'demo/', 'theme/', 'translate/', 'local/']) {
-  const isSite = pages.includes(route),
-    lang = route.startsWith('en/') ? 'en' : 'sv',
+for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate/', 'local/']) {
+  const isSite = pages.includes(route) || aliases.includes(route),
+    lang = route.startsWith('sv/') ? 'sv' : 'en',
     t = tx(lang)
-  const page = route.replace(/^en\//, '')
+  const page = route.replace(/^(en|sv)\//, '')
+  const root = '../'.repeat(route.split('/').length - 1) || './'
   const entry = isSite ? 'site' : page === 'app/' ? 'browser' : page.slice(0, -1)
   const title =
     b.name +
@@ -500,13 +521,17 @@ for (const route of [...pages, 'app/', 'demo/', 'theme/', 'translate/', 'local/'
       ) +
       '"><link rel="canonical" href="' +
       base +
-      route +
-      '"><link rel="alternate" hreflang="sv" href="' +
+      (lang === 'sv' ? 'sv/' : '') +
+      page +
+      '"><link rel="alternate" hreflang="x-default" href="' +
       base +
       page +
       '"><link rel="alternate" hreflang="en" href="' +
       base +
-      'en/' +
+      page +
+      '"><link rel="alternate" hreflang="sv" href="' +
+      base +
+      'sv/' +
       page +
       '"><meta property="og:title" content="' +
       title +
@@ -517,8 +542,8 @@ for (const route of [...pages, 'app/', 'demo/', 'theme/', 'translate/', 'local/'
       '.webp">'
     : '<meta name="robots" content="noindex">'
   const body = isSite
-    ? renderToString(site(lang, page))
-    : '<div id="root"></div><noscript>JavaScript krävs · JavaScript required</noscript>'
+    ? renderToString(site(lang, page, root))
+    : '<div id="root"></div><noscript>JavaScript required</noscript>'
   if (route) mkdirSync(route, { recursive: true })
   writeFileSync(
     route + 'index.html',

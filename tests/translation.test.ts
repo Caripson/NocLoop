@@ -12,8 +12,16 @@ import {
   validName,
 } from '../packages/contracts/translation.ts'
 import { locale } from '../packages/contracts/model.ts'
+import { empty, active } from '../packages/core/engine.ts'
+import { replay } from '../fixtures/scenario.ts'
 
 const draft = { language: 'fi', name: 'Suomi', messages: { 'wall.patrol': 'Kierros' } }
+test('English is the first choice and the implicit language of new displays and rehearsals', () => {
+  assert.equal(languages[0], 'en')
+  assert.equal(active(empty()).lang, 'en')
+  assert.equal(active(replay(0).m).lang, 'en')
+  assert.equal(active(empty('sv')).lang, 'sv')
+})
 test('a short proposal can be opened locally but only reviewed, complete languages can ship', () => {
   const raw = JSON.stringify(draft)
   assert.deepEqual(parseProposal(raw), draft)

@@ -28,7 +28,8 @@ import {
   type Service,
 } from '../../packages/contracts/model.ts'
 import { duration, reason, stamp, tx } from '../../packages/views/format.ts'
-import { Mark, labels, Spark, LanguageOptions } from '../../packages/views/Wall.tsx'
+import { Mark, labels, Spark } from '../../packages/views/Wall.tsx'
+import { LanguageOptions } from '../../packages/views/Language.tsx'
 import { project, htmlReport, textReport } from '../../packages/views/evidence.ts'
 import { brand } from '../../brand.ts'
 import { download, url, release } from './files.ts'

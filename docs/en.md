@@ -1,5 +1,7 @@
 # First run
 
+English is the default, including on devices set to another language. The globe menu shows the current language, abbreviated on small screens. Choose **Svenska** for [Swedish instructions](sv.md) and Swedish controls. A saved display uses its own language after unlock. Change it in **Settings → Displays → Language**.
+
 ## Choose a mode
 
 | | Browser | Companion |
@@ -14,7 +16,7 @@ A native provider dashboard may suffice for a simple status list. Consider Uptim
 
 ## Try it without credentials
 
-See [README](../README.md) for setup. Run `npm run dev:demo` or open the self-contained `artifacts/NocLoop-demo.html`. Select EN. Step between events or let the complete tour play for 100 seconds at 2×.
+See [README](../README.md) for setup. Run `npm run dev:demo` or open the self-contained `artifacts/NocLoop-demo.html`. It opens in English. Step between events or let the complete tour play for 100 seconds at 2×.
 
 ![Synthetic patrol](../screens/patrol-en.webp)
 

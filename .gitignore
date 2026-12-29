@@ -12,6 +12,7 @@ coverage/
 *.tsbuildinfo
 /index.html
 /en/
+/sv/
 /app/
 /local/
 /guide/

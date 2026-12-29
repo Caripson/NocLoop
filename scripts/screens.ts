@@ -1,5 +1,5 @@
 import { uploadLogo } from '../tests/theme.fixture.ts'
-import { tx } from '../packages/contracts/language.ts'
+import { languageName, tx } from '../packages/contracts/language.ts'
 import { chromium } from 'playwright'
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { Resvg } from '@resvg/resvg-js'
@@ -22,7 +22,15 @@ try {
   )
   const canvas = await browser.newPage()
   async function save(target: string, fullPage = false, source = page) {
+    const language = /-sv[.-]/.test(target) ? 'sv' : 'en'
+    await source.locator('html[lang="' + language + '"]').waitFor({ timeout: 5000 })
+    const face = source.locator('.language-face')
+    if (await face.count()) {
+      const current = await face.locator('.language-name').innerText()
+      if (current !== languageName(language)) throw Error('Wrong language indicator for ' + target)
+    }
     await source.evaluate(() => document.fonts.ready)
+    await source.mouse.move(3, 3)
     const png = await source.screenshot({ fullPage })
     await saveWebP(target, png)
   }
@@ -43,7 +51,7 @@ try {
     writeFileSync(target, Buffer.from(webp, 'base64'))
   }
   mkdirSync('screens', { recursive: true })
-  for (const l of ['sv', 'en'])
+  for (const l of ['en', 'sv'])
     for (const [mode, frame] of [
       ['patrol', 5],
       ['incident', 25],
@@ -75,7 +83,9 @@ try {
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme })
     for (const [view, route] of [
       ['home', '/'],
-      ['login', '/app/#sv'],
+      ['login', '/app/'],
+      ['home-sv', '/sv/'],
+      ['login-sv', '/app/#sv'],
     ]) {
       await page.goto(origin + route)
       await page.locator('.look-trigger').waitFor()
@@ -83,7 +93,7 @@ try {
     }
   }
   await page.setViewportSize({ width: 1420, height: 1010 })
-  for (const l of ['sv', 'en'] as const) {
+  for (const l of ['en', 'sv'] as const) {
     const t = tx(l)
     const report = replay(150, l).m.reports.find((v) => v.key === 'p1' && v.phase === 'resolved')!
     for (const audience of ['operator', 'customer'] as const)

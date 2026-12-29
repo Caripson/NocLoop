@@ -59,7 +59,7 @@ for (const target of ['demo', 'translate', 'theme'] as const) {
   mkdirSync('artifacts', { recursive: true })
   writeFileSync(
     'artifacts/' + brand.name + '-' + target + '.html',
-    '<!doctype html><html lang="sv"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
       csp +
       '"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
       brand.name +
@@ -67,7 +67,7 @@ for (const target of ['demo', 'translate', 'theme'] as const) {
       names[target] +
       '</title><style>' +
       css +
-      '</style><div id="root"></div><details class="credits"><summary>Licenser · Licenses</summary><pre>' +
+      '</style><div id="root"></div><details class="credits"><summary>Licenses</summary><pre>' +
       licenses(target).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') +
       '</pre></details><script>' +
       js +

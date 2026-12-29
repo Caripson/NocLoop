@@ -1,23 +1,6 @@
-# Help translate · Hjälp till att översätta
+# Help translate NocLoop
 
-## Svenska
-
-[Se ett exempel i redigeraren](../docs/screens/translate-sv.webp)
-
-Har du fått filen `NocLoop-translate.html`? Öppna den i en modern webbläsare. Du kan arbeta helt offline och lämna tillbaka enbart JSON-filen. Verktyget visar inga externa länkar i det läget.
-
-**En rad räcker.** Välj **Hjälp till att översätta** på startsidan, i demon eller vid webbläsarens valv. När [förhandsvisningen](../README.md#start) körs fungerar även [översättningssidan direkt](http://127.0.0.1:4173/translate/#sv). Du kan delta utan att skapa ett valv eller ansluta en övervakningstjänst.
-
-1. Ange språkkod och språkets eget namn, exempelvis `fi` och `Suomi`. Du kan också förbättra en text på svenska eller engelska.
-2. Sök på en knapptext eller välj exempelvis **TV-vy**. Jämför svenska och engelska. Lämna andra fält tomma. Behåll `{brand}` där det finns i originalet.
-3. Välj **Spara JSON-fil** innan du stänger sidan. **Öppna utkast** läser en fil från din enhet. Utkastet är okrypterat. Sidan läser aldrig appens valv och skickar inga förslag.
-4. Välj **Visa text att kopiera** och klistra själv in texten i [ett översättningsärende](https://github.com/Caripson/NocLoop/issues/new?template=translation.yml). Det går också bra att skriva originaltexten och ditt förslag direkt i formuläret. GitHub kräver tillgång till det privata repot. Den som saknar tillgång kan behålla filen eller lämna den till en projektmedlem. En hel språkfil kan lämnas som en pull request.
-
-**Granska mina förslag** samlar dina rader och visar originalet intill varje förslag. Välj **Ändra** för att gå till rätt fält. Med fler än sex rader kan du söka i förslagen. Har du översatt en TV-text kan du också prova [patrull, P1 och återställning](../docs/screens/review-sv.webp). De tre exemplen använder fiktiva tjänster och visar de TV-texter som hör till respektive scen. Övrig text följer språket i redigeraren. Det är bara dina egna rader som sparas i filen.
-
-**Översätt tillsammans.** Dela upp arbetet med filtret **Del av appen**. Öppna den första filen och välj **Kombinera utkast** för nästa fil med samma språkkod. Granska nya rader. Om två personer har valt olika formuleringar väljer du en per rad. Välj **Slå ihop** och spara en ny fil. **Avbryt** lämnar ditt tidigare utkast orört. Det fungerar även offline.
-
-Skriv kort och tydligt. Läs högt som om du stod framför en TV. Skilj på misstänkt avbrott, bekräftat avbrott, osäkert underlag och verifierad återställning. Behåll P1–P4, UTC och produktnamn. Använd egna ord enligt [MIT-licensen](../LICENSE). Ta aldrig med nycklar, företagsnamn, övervakningsdata eller skärmbilder från en riktig miljö.
+[English](#english) · [Svenska](#svenska) · [Maintainer review](#maintainer-review--granskning)
 
 ## English
 
@@ -37,6 +20,25 @@ If you received `NocLoop-translate.html`, open it in a current browser. You can 
 **Translate together.** Split up the work using the **App section** filter. Open your first file, then choose **Combine drafts** for another file with the same language code. Review new lines and choose one version of each conflicting phrase. Select **Merge** and save a new file. **Cancel** leaves your original draft unchanged. This works offline too.
 
 Use concise text that reads well on a TV. Distinguish suspected and confirmed outages, uncertain evidence and verified recovery. Keep P1–P4, UTC and product names. Contribute your own text under the [MIT license](../LICENSE). Leave keys, company names, monitoring data and screenshots of real installations out of proposals.
+
+## Svenska
+
+[Se ett exempel i redigeraren](../docs/screens/translate-sv.webp)
+
+Har du fått filen `NocLoop-translate.html`? Öppna den i en modern webbläsare. Du kan arbeta helt offline och lämna tillbaka enbart JSON-filen. Verktyget visar inga externa länkar i det läget.
+
+**En rad räcker.** Välj **Hjälp till att översätta** på startsidan, i demon eller vid webbläsarens valv. När [förhandsvisningen](../README.md#start) körs fungerar även [översättningssidan direkt](http://127.0.0.1:4173/translate/#sv). Du kan delta utan att skapa ett valv eller ansluta en övervakningstjänst.
+
+1. Ange språkkod och språkets eget namn, exempelvis `fi` och `Suomi`. Du kan också förbättra en text på svenska eller engelska.
+2. Sök på en knapptext eller välj exempelvis **TV-vy**. Jämför svenska och engelska. Lämna andra fält tomma. Behåll `{brand}` där det finns i originalet.
+3. Välj **Spara JSON-fil** innan du stänger sidan. **Öppna utkast** läser en fil från din enhet. Utkastet är okrypterat. Sidan läser aldrig appens valv och skickar inga förslag.
+4. Välj **Visa text att kopiera** och klistra själv in texten i [ett översättningsärende](https://github.com/Caripson/NocLoop/issues/new?template=translation.yml). Det går också bra att skriva originaltexten och ditt förslag direkt i formuläret. GitHub kräver tillgång till det privata repot. Den som saknar tillgång kan behålla filen eller lämna den till en projektmedlem. En hel språkfil kan lämnas som en pull request.
+
+**Granska mina förslag** samlar dina rader och visar originalet intill varje förslag. Välj **Ändra** för att gå till rätt fält. Med fler än sex rader kan du söka i förslagen. Har du översatt en TV-text kan du också prova [patrull, P1 och återställning](../docs/screens/review-sv.webp). De tre exemplen använder fiktiva tjänster och visar de TV-texter som hör till respektive scen. Övrig text följer språket i redigeraren. Det är bara dina egna rader som sparas i filen.
+
+**Översätt tillsammans.** Dela upp arbetet med filtret **Del av appen**. Öppna den första filen och välj **Kombinera utkast** för nästa fil med samma språkkod. Granska nya rader. Om två personer har valt olika formuleringar väljer du en per rad. Välj **Slå ihop** och spara en ny fil. **Avbryt** lämnar ditt tidigare utkast orört. Det fungerar även offline.
+
+Skriv kort och tydligt. Läs högt som om du stod framför en TV. Skilj på misstänkt avbrott, bekräftat avbrott, osäkert underlag och verifierad återställning. Behåll P1–P4, UTC och produktnamn. Använd egna ord enligt [MIT-licensen](../LICENSE). Ta aldrig med nycklar, företagsnamn, övervakningsdata eller skärmbilder från en riktig miljö.
 
 ## Maintainer review · Granskning
 

@@ -1,5 +1,20 @@
 # Startguide
 
+NocLoop öppnas på engelska. Språkvalet i sidhuvudet visar det aktiva språket. Välj **Svenska** eller öppna [den svenska startsidan](http://127.0.0.1:4173/sv/) när förhandsvisningen körs. På en smal skärm står det EN eller SV. Efter upplåsning gäller skärmprofilens språk. Ändra det under **Inställningar → Skärmar → Språk**.
+
+## Starta förhandsvisningen
+
+Installera Git, GitHub CLI, Node.js 24.24.0 och npm 11.21.3. Du behöver tillgång till det privata repot. Kör följande i en katalog där du vill lägga projektet.
+
+```sh
+gh repo clone Caripson/NocLoop
+cd NocLoop
+npm ci
+npm run dev:pages
+```
+
+Öppna [startsidan](http://127.0.0.1:4173/sv/), [webbappen](http://127.0.0.1:4173/app/#sv) eller [demon](http://127.0.0.1:4173/demo/#sv) medan servern körs. För en fristående version av demon, temaredigeraren och översättningsverktyget kör du `npm run build:demo`. Öppna sedan en av HTML-filerna i `artifacts/` och välj **Svenska**.
+
 ## Välj driftform
 
 | | Webbapp | Lokal tjänst |
@@ -12,9 +27,13 @@
 
 Har du bara behov av en statuslista kan leverantörens egen TV-vy räcka. För egen mätning kan du jämföra Uptime Kuma. Grafana passar om du redan har färdiga paneler. NocLoop läser befintliga mätningar och startar inga egna nätverkskontroller.
 
+### Lokal tjänst
+
+Kör `npm run setup:local` och ange en skrivskyddad nyckel när terminalen frågar. Starta tjänsten med `npm run start:local`. Kör `npm run pair` i en andra terminal och öppna [tjänsten](http://127.0.0.1:4178/) i en separat operatörsprofil. Välj **Pair** och ange engångskoden. Välj svenska i skärmprofilens inställningar. Visa TV-vyn i en separat webbläsarprofil som inte är parkopplad. Dela anropsbudgeten om flera enheter använder samma konto.
+
 ## Prova utan konto
 
-Kör `npm run dev:demo` efter installation enligt [README](../README.md). Du kan också dubbelklicka på den byggda filen `artifacts/NocLoop-demo.html`. Den fristående filen innehåller sina egna resurser. Välj SV eller EN. Klicka på nästa händelse för att stega fram, eller spela hela förloppet på 100 sekunder i 2×.
+Kör `npm run dev:demo` efter installation enligt [README](../README.md). Du kan också dubbelklicka på den byggda filen `artifacts/NocLoop-demo.html`. Den fristående filen innehåller sina egna resurser. Öppna språkvalet i sidhuvudet och välj **Svenska**. Klicka på nästa händelse för att stega fram, eller spela hela förloppet på 100 sekunder i 2×.
 
 ![Patrull med fiktiva mätpunkter](../screens/patrol-sv.webp)
 
@@ -36,7 +55,7 @@ Första urvalet fyller den första skärmen. Därefter påverkar nya mätpunkter
 
 ## Ljust och mörkt läge
 
-Öppna **Utseende** i sidhuvudet. Symbolen visar skärm, sol eller måne. **Följ systemet** är förvalt och reagerar direkt om enheten byter läge. Du kan också välja [Ljust](screens/home-light.webp) eller [Mörkt](screens/home-dark.webp). Escape stänger menyn. Lämna helskärmsläge för att komma åt sidhuvudet.
+Öppna **Utseende** i sidhuvudet. Symbolen visar skärm, sol eller måne. **Följ systemet** är förvalt och reagerar direkt om enheten byter läge. Du kan också välja [Ljust](screens/home-sv-light.webp) eller [Mörkt](screens/home-sv-dark.webp). Escape stänger menyn. Lämna helskärmsläge för att komma åt sidhuvudet.
 
 Ett manuellt val gäller för flikarna på samma webbplats och sparas i den webbläsarprofilen. **Följ systemet** rensar valet. Demon och de fristående HTML-filerna är separata. Där gäller valet fram till nästa omladdning. Det gäller även om webbläsaren blockerar lagring.
 

@@ -4,7 +4,9 @@ import { Maximize2, Monitor, X } from 'lucide-preact'
 import { brand } from '../../brand.ts'
 import { themeSchema } from '../../packages/contracts/model.ts'
 import { tx } from '../../packages/views/format.ts'
-import { Language, langFromURL, Mark } from '../../packages/views/Wall.tsx'
+import { Mark } from '../../packages/views/Mark.tsx'
+import { Language, usePageLanguage, siteHome } from '../../packages/views/Language.tsx'
+import { languages } from '../../packages/contracts/language.ts'
 import { standardTheme, themeStyle } from '../../packages/views/theme.ts'
 import { Identity } from '../../packages/views/Identity.tsx'
 import { Example } from './ExampleDisplay.tsx'
@@ -17,7 +19,7 @@ import './studio.css'
 const offline = location.protocol === 'file:'
 
 function Designer() {
-  const [l, language] = useState(langFromURL)
+  const [l, language] = usePageLanguage(languages)
   const [theme, set] = useState(standardTheme)
   const [at, select] = useState(0)
   const modal = useRef<HTMLDialogElement>(null)
@@ -65,7 +67,7 @@ function Designer() {
         {offline ? (
           <span class="brand">{identity}</span>
         ) : (
-          <a class="brand" href={l === 'sv' ? '../' : '../en/'}>
+          <a class="brand" href={siteHome(l)}>
             {identity}
           </a>
         )}

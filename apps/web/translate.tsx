@@ -7,6 +7,7 @@ import { Appearance } from '../../packages/views/Appearance.tsx'
 import { CombineDrafts } from './CombineDrafts.tsx'
 import { ReviewDraft } from './ReviewDraft.tsx'
 import { catalog } from '../../locales/catalog.ts'
+import { Language, siteHome, siteLanguages, usePageLanguage } from '../../packages/views/Language.tsx'
 import type { Message } from '../../packages/contracts/language.ts'
 import {
   maxMessageLength,
@@ -67,10 +68,9 @@ const suggestions: Record<string, string> = {
 }
 const size = 6
 const offline = location.protocol === 'file:'
-const editorLanguage = (): 'en' | 'sv' => (location.hash === '#en' ? 'en' : 'sv')
 
 function Editor() {
-  const [language, setLanguage] = useState(editorLanguage)
+  const [language, setLanguage] = usePageLanguage(siteLanguages)
   const sv = language === 'sv'
   const t = (swedish: string, english: string) => (sv ? swedish : english)
   const [code, setCode] = useState('')
@@ -142,9 +142,6 @@ function Editor() {
   useEffect(() => {
     document.documentElement.lang = language
     document.title = title
-    const update = () => setLanguage(editorLanguage())
-    window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
   }, [language, title])
   useEffect(() => {
     if (!dirty) return
@@ -217,7 +214,7 @@ function Editor() {
           </>
         ) : (
           <>
-            <a class="brand" href={sv ? '../' : '../en/'}>
+            <a class="brand" href={siteHome(language)}>
               <Mark />
               {brand.name}
             </a>
@@ -227,9 +224,7 @@ function Editor() {
           </>
         )}
         <Appearance l={language} />
-        <a class="btn lang" href={sv ? '#en' : '#sv'} lang={sv ? 'en' : 'sv'}>
-          {sv ? 'EN' : 'SV'}
-        </a>
+        <Language lang={language} set={setLanguage} available={siteLanguages} />
       </header>
       <main>
         <div class="intro">

@@ -30,7 +30,6 @@ import { stamp, tx, line, duration, reason } from './format.ts'
 import { Identity } from './Identity.tsx'
 import { fitDisplay } from './fit.ts'
 import { themeStyle } from './theme.ts'
-import { languages, languageName } from '../contracts/language.ts'
 import './wall.css'
 
 function pageSize() {
@@ -40,36 +39,6 @@ function pageSize() {
 }
 
 export { Mark } from './Mark.tsx'
-export const langFromURL = (): Lang => languages.find((l) => location.hash === '#' + l) ?? 'sv'
-export function LanguageOptions() {
-  return (
-    <>
-      {languages.map((code) => (
-        <option key={code} value={code} lang={code}>
-          {languageName(code)}
-        </option>
-      ))}
-    </>
-  )
-}
-export function Language({ lang, set }: { lang: Lang; set: (l: Lang) => void }) {
-  if (languages.length > 2)
-    return (
-      <select
-        class="lang"
-        aria-label={tx(lang)('wall.language')}
-        value={lang}
-        onChange={(e) => set(e.currentTarget.value as Lang)}
-      >
-        <LanguageOptions />
-      </select>
-    )
-  return (
-    <button class="lang" onClick={() => set(lang === 'sv' ? 'en' : 'sv')} lang={lang === 'sv' ? 'en' : 'sv'}>
-      {lang === 'sv' ? 'EN' : 'SV'}
-    </button>
-  )
-}
 export function labels(lang: Lang) {
   return statusLabels(tx(lang))
 }

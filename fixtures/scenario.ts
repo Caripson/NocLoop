@@ -6,8 +6,6 @@ export const start = Date.UTC(2026, 0, 14, 9)
 export const moments = [0, 10, 12, 18, 25, 35, 45, 60, 65, 125, 130, 150, 160, 180, 200]
 export const branches = ['normal', 'interrupt', 'gap', 'conflict', 'unknown', 'metadata', 'skew'] as const
 export type Branch = (typeof branches)[number]
-const sites = ['A · Stockholm', 'B · Göteborg', 'C · Malmö']
-const site = (i: number) => sites[i < 16 ? 0 : i < 34 ? 1 : 2]
 function names(l: Lang) {
   const t = tx(l)
   return [
@@ -35,13 +33,14 @@ function initial(lang: Lang) {
   const m = empty(lang),
     t = tx(lang),
     localNames = names(lang)
+  const sites = ['A · Stockholm', 'B · ' + t('sample.gothenburg'), 'C · Malmö']
   const services = Array.from({ length: 50 }, (_, i) => {
     const ix = i < 16 ? (i * 5) % 18 : i < 34 ? (i - 16 + 1) % 18 : (i - 34 + 4) % 18
     const n = ix === 4 && i !== 34 ? t('demo.storePortal') : localNames[ix]
     const s = mapping({ name: n, id: String(i + 1) } as Observation, lang)
     return {
       ...s,
-      site: site(i),
+      site: sites[i < 16 ? 0 : i < 34 ? 1 : 2],
       customer: i < 34 ? 'Fjord' : 'Lumen',
       priority: i === 34 ? 1 : i === 17 ? 3 : 2,
       dependencies: i === 17 ? ['17'] : [],
@@ -123,7 +122,7 @@ export function scenarioEvent(m: Model, second: number, branch: Branch): Event {
 }
 export function replay(
   second: number,
-  lang: Lang = 'sv',
+  lang: Lang = 'en',
   branch: Branch = 'normal',
   scope: Profile['id'] = 'main',
 ) {

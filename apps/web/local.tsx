@@ -4,7 +4,8 @@ import { LockKeyhole, Settings } from 'lucide-preact'
 import '../../packages/views/common.css'
 import { active, empty } from '../../packages/core/engine.ts'
 import { modelSchema, type Model, type Command, type Lang } from '../../packages/contracts/model.ts'
-import { Wall, Language, Mark } from '../../packages/views/Wall.tsx'
+import { Wall, Mark } from '../../packages/views/Wall.tsx'
+import { Language } from '../../packages/views/Language.tsx'
 import { tx } from '../../packages/views/format.ts'
 import { brand } from '../../brand.ts'
 import { Operator } from './Operator.tsx'
@@ -35,12 +36,13 @@ function Local() {
   const [now, tick] = useState(Date.now())
   const [lost, disconnect] = useState(true)
   const [pair, prompt] = useState(false)
-  const [lang, language] = useState<Lang>('sv')
+  const [pairLanguage, language] = useState<Lang | null>(null)
   const [error, warn] = useState(false)
   const [session, assign] = useState<Session | null>(null)
   const current = useRef(session),
     stamp = useRef(0),
     generation = useRef(0)
+  const lang = session ? active(session.model).lang : pair && pairLanguage ? pairLanguage : active(model).lang
   const t = tx(lang)
   function set(s: Session | null) {
     current.current = s
@@ -50,6 +52,7 @@ function Local() {
     generation.current++
     const s = current.current
     set(null)
+    language(null)
     prompt(false)
     warn(false)
     revoke()
@@ -82,7 +85,6 @@ function Local() {
           revision = next.revision
           stamp.current = performance.now()
           show(next)
-          language(active(next).lang)
           disconnect(false)
           tick(Date.now())
           if (current.current && current.current.model.revision !== next.revision) void operator()
