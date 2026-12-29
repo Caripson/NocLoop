@@ -56,6 +56,7 @@ export async function start(options: Options) {
   const journal = new Journal(directory)
   const state = journal.state
   let m: Model = { ...state.model, error: 'cold' }
+  let lastOperationalEdit = m.revision
   const control = new AbortController()
   const mask = rand()
   let broken = false,
@@ -130,6 +131,13 @@ export async function start(options: Options) {
     publish()
     if (changed) setImmediate(images)
   }
+  // Only an appearance change can be merged with a poll. Every operator
+  // write still compares the exact server revision before being accepted.
+  function fromPoll(base: Model, result: Model) {
+    if (base === m) return result
+    const cutoff = Date.now() - defaults.retention
+    return { ...result, config: m.config, audit: m.audit.filter((entry) => entry.at >= cutoff) }
+  }
   async function refresh() {
     if (broken || running || control.signal.aborted || Date.now() < scheduler.due) return
     running = true
@@ -137,17 +145,16 @@ export async function start(options: Options) {
       const before = m
       const next = await scheduler.poll(before, control.signal)
       if (control.signal.aborted) return
-      // A paired edit while requests were in flight wins. Reconcile from the new revision.
-      if (before !== m) {
+      if (lastOperationalEdit > before.revision) {
         scheduler.due = 0
         return
       }
-      if (next !== before) store(next)
+      if (next !== before) store(fromPoll(before, next))
       if (!m.error) {
         const base = m
         const updated = await scheduler.enrich(base, control.signal)
         if (control.signal.aborted) return
-        if (m === base && updated !== base) store(updated)
+        if (lastOperationalEdit <= base.revision && updated !== base) store(fromPoll(base, updated))
         else if (budget.denied)
           store(reduce(m, { type: 'failure', error: 'auth' }, defaults, Date.now()).next)
       }
@@ -183,7 +190,10 @@ export async function start(options: Options) {
     if (result.error === 'clock') throw Error('clock')
     allocate(budget, result.config.budget)
     store(result, id)
-    if (result.error === 'cold') scheduler.due = 0
+    if (cmd.type !== 'theme') {
+      lastOperationalEdit = m.revision
+      if (result.error === 'cold') scheduler.due = 0
+    }
   }
   const servers: ReturnType<typeof createServer>[] = []
   async function listen(port: number, profile?: string) {

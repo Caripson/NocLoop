@@ -293,10 +293,18 @@ export class Session {
   async verify(phrase: string) {
     await this.store.verify(phrase)
   }
-  async dispatch(cmd: Command, expected: number) {
+  async dispatch(cmd: Command, expected: Model) {
     this.writable()
     await this.queue(async () => {
-      if (this.data.model.revision !== expected) throw Error('conflict')
+      // The serialized poll may advance telemetry while a theme is in the
+      // queue. Only a scoped theme edit can survive a new measurement, and
+      // only if the exact configuration the operator reviewed is still current.
+      const latest = this.data.model
+      if (
+        latest.revision !== expected.revision &&
+        !(cmd.type === 'theme' && latest.config === expected.config)
+      )
+        throw Error('conflict')
       const previousBudget = this.data.model.config.budget
       const next = reduce(this.data.model, cmd, defaults, Date.now()).next
       if (next.error === 'clock') throw Error('clock')

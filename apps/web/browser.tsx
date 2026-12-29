@@ -108,7 +108,7 @@ function Browser() {
       <Operator
         api={{
           model: m,
-          dispatch: (e) => s.dispatch(e, m.revision),
+          dispatch: (e) => s.dispatch(e, m),
           leave: () => mode('screen'),
           lock: () => s.lock(),
           browser: {

@@ -213,6 +213,15 @@ export function reduce(previous: Model, event: Event, policy: Policy, now: numbe
             },
           ]
         }
+    } else if (e.type === 'theme') {
+      const profiles = previous.config.profiles.slice()
+      const index = profiles.findIndex((p) => p.id === e.target)
+      if (index < 0) throw Error('missing')
+      const profile = { ...profiles[index] }
+      if (e.theme) profile.theme = e.theme
+      else delete profile.theme
+      profiles[index] = profile
+      next.config = { ...previous.config, profiles }
     } else if (e.type === 'delete') {
       if (!next.reports.some((r) => r.key === e.target)) throw Error('missing')
       next.reports = next.reports.filter((r) => r.key !== e.target)
@@ -228,7 +237,7 @@ export function reduce(previous: Model, event: Event, policy: Policy, now: numbe
       ...next.audit,
       {
         at: now,
-        action: e.type === 'configure' ? ('mapping' as const) : e.type,
+        action: e.type === 'configure' || e.type === 'theme' ? ('mapping' as const) : e.type,
         target: e.type === 'configure' ? e.config.active : e.target,
         until,
         by: e.by,

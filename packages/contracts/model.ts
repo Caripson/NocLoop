@@ -248,6 +248,13 @@ export const modelSchema = z.strictObject({
 })
 export type Model = z.infer<typeof modelSchema>
 export const command = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('theme'),
+    target: id,
+    theme: themeSchema.nullable(),
+    by: label,
+    note: label,
+  }),
   z.strictObject({ type: z.literal('configure'), config: configSchema, by: label, note: label }),
   z.strictObject({ type: z.enum(['ack', 'snooze', 'delete']), target: id, by: label, note: label }),
 ])

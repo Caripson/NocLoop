@@ -6,6 +6,33 @@ import { project } from '../packages/views/evidence.ts'
 import { themeSchema, modelSchema } from '../packages/contracts/model.ts'
 import { standardTheme, themeStyle, contrast } from '../packages/views/theme.ts'
 import { exportTheme, importTheme } from '../apps/web/logo.ts'
+import { defaults, reduce } from '../packages/core/engine.ts'
+
+test('a theme edit affects only its named profile and audit entry, even mid-incident', () => {
+  const { m, now } = replay(35)
+  const selected = m.config.profiles.find((item) => item.id === 'B')!
+  const change = {
+    type: 'theme' as const,
+    target: 'B',
+    by: 'Fixture',
+    note: 'Appearance',
+    theme: { ...standardTheme, title: 'Branch B' },
+  }
+  const { next, decisions } = reduce(m, change, defaults, now)
+  assert.deepEqual(decisions, [])
+  assert.equal(next.config.profiles.find((item) => item.id === 'B')?.theme?.title, 'Branch B')
+  assert.equal(selected.theme, undefined)
+  assert.equal(next.config.active, m.config.active)
+  assert.equal(next.config.services, m.config.services)
+  assert.equal(next.incidents, m.incidents)
+  assert.equal(next.reports, m.reports)
+  assert.equal(next.last, m.last)
+  assert.equal(next.error, m.error)
+  assert.equal(next.audit.at(-1)?.target, 'B')
+  assert.throws(() => reduce(m, { ...change, target: 'missing' }, defaults, now))
+  const reset = reduce(next, { ...change, theme: null }, defaults, now)
+  assert.deepEqual(reset.next.config, m.config)
+})
 
 test('theme transfers allow only bounded display settings', async () => {
   const values = { ...standardTheme, title: 'Public label' }

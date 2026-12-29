@@ -74,14 +74,17 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
         e.preventDefault()
         if (busy || !valid.success) return
         void run(async () => {
-          const config = structuredClone(api.model.config)
-          const p = config.profiles.find((v) => v.id === profile.id)!
           const saved = valid.data
-          if (JSON.stringify(saved) === JSON.stringify(standardTheme)) delete p.theme
-          else p.theme = saved
+          const reset =
+            !saved.logo &&
+            !saved.title &&
+            !saved.plate &&
+            saved.background.toLowerCase() === standardTheme.background &&
+            saved.accent.toLowerCase() === standardTheme.accent
           await api.dispatch({
-            type: 'configure',
-            config,
+            type: 'theme',
+            target: profile.id,
+            theme: reset ? null : saved,
             by: 'Operator',
             note: t('theme.displayTheme'),
           })

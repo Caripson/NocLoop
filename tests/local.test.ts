@@ -8,12 +8,77 @@ import { screen } from '../apps/companion/screens.ts'
 import { start, pairCode } from '../apps/companion/server.ts'
 import { png } from '../apps/companion/images.ts'
 import { replay } from '../fixtures/scenario.ts'
+import { configuredModel, pollingTime, sample } from '../fixtures/v3.ts'
+import { standardTheme } from '../packages/views/theme.ts'
 import { modelSchema } from '../packages/contracts/model.ts'
 import { queue, select, mapping } from '../packages/core/engine.ts'
 import { normalizeMonitor } from '../packages/core/provider.ts'
 import { setTimeout as delay } from 'node:timers/promises'
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'nocloop-'))
+test('paired theme edits preserve an in-flight incident without re-polling or accepting a stale command', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: pollingTime(35) })
+  const directory = tmp()
+  const seed = new Journal(directory)
+  seed.write({ ...seed.state, model: { ...configuredModel(), revision: 1 } })
+  seed.close()
+  let release!: () => void
+  const gate = new Promise<void>((ok) => {
+    release = ok
+  })
+  const paths: string[] = []
+  const service = await start({
+    directory,
+    port: 0,
+    token: 'FAKE-TEST-KEY',
+    fetch: async (url) => {
+      paths.push(new URL(String(url)).pathname)
+      await gate
+      const r = sample(35, String(url))
+      return Response.json(r.json ?? {}, { status: r.status })
+    },
+  })
+  try {
+    const origin = 'http://127.0.0.1:' + service.port
+    const post = (path: string, data: unknown, headers: Record<string, string> = {}) =>
+      fetch(origin + '/api/v1/' + path, {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify(data),
+      })
+    const pair = await post('pair', { code: pairCode(directory) })
+    const session = await pair.json()
+    const headers = { Cookie: pair.headers.get('set-cookie')!.split(';')[0], 'X-CSRF-Token': session.csrf }
+    const theme = { ...standardTheme, title: 'Studio B' }
+    const command = { type: 'theme', target: 'B', theme, by: 'Tester', note: 'Logo' }
+    const message = { command, revision: session.model.revision, id: crypto.randomUUID() }
+    assert.deepEqual(paths, ['/v3/monitors'])
+    assert.equal((await post('actions', message, headers)).status, 200)
+    assert.equal(
+      (
+        await post(
+          'actions',
+          { ...message, id: crypto.randomUUID(), command: { ...command, theme: null } },
+          headers,
+        )
+      ).status,
+      409,
+    )
+    release()
+    for (let i = 0; i < 100 && service.health().source === 'cold'; i++) await delay(10)
+    assert.equal(service.health().source, null)
+    const model = modelSchema.parse((await (await post('actions', message, headers)).json()).model)
+    assert.equal(model.reports.length, 3)
+    assert.equal(model.audit.filter((a) => a.target === 'B').length, 1)
+    assert.equal(model.config.profiles.find((p) => p.id === 'B')?.theme?.title, theme.title)
+    assert.equal(model.config.profiles[0].theme, undefined)
+    assert.equal(paths.filter((p) => p === '/v3/monitors').length, 1)
+  } finally {
+    release()
+    await service.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
 test('diagnostics distinguish an untested credential, denied access and a fresh successful read', async () => {
   for (const status of [200, 401, 503]) {
     const directory = tmp()

@@ -7,7 +7,13 @@ const token = 'only-TEST-KEY-012345',
   phrase = 'testing the vault for this device'
 const base = origin + brand.base
 async function fake(c: BrowserContext) {
-  const info = { calls: 0, state: 'UP', bad: false, violations: [] as string[] }
+  const info = {
+    calls: 0,
+    state: 'UP',
+    bad: false,
+    violations: [] as string[],
+    holdMonitor: undefined as Promise<void> | undefined,
+  }
   await c.route('**/*', async (r) => {
     const req = r.request(),
       u = new URL(req.url()),
@@ -34,6 +40,7 @@ async function fake(c: BrowserContext) {
       return r.abort()
     }
     info.calls++
+    if (u.pathname === '/v3/monitors' && info.holdMonitor) await info.holdMonitor
     const mon = {
       id: 123,
       status: info.state,
@@ -212,6 +219,45 @@ test('a saved theme cannot confirm a suspended source in either tab', async ({ p
   await expect(viewer.locator('.wall')).toHaveAttribute('data-mode', 'incident')
   await expect(viewer.locator('.wall-identity')).toHaveText('Dispatch')
   await expect(page.locator('.forms > .warning')).toHaveCount(0)
+  expect(f.violations).toEqual([])
+})
+test('a queued theme commit keeps a simultaneous provider confirmation and both survive reload', async ({
+  page,
+  context,
+}) => {
+  const f = await fake(context)
+  await create(page)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await unlock(page)
+  await page.getByRole('button', { name: 'Theme', exact: true }).click()
+  await page.locator('[name=displayTitle]').fill('Gate operations')
+  let release!: () => void
+  const gate = new Promise<void>((ok) => {
+    release = ok
+  })
+  const pending = page.waitForRequest((req) =>
+    req.url().startsWith('https://api.uptimerobot.com/v3/monitors?'),
+  )
+  f.holdMonitor = gate
+  f.state = 'DOWN'
+  try {
+    await page.evaluate(() => document.dispatchEvent(new Event('resume')))
+    await pending
+    await page.getByRole('button', { name: 'Save theme' }).click()
+    await expect(page.getByRole('button', { name: 'Save theme' })).toBeDisabled()
+  } finally {
+    release()
+  }
+  await expect(page.locator('.notice')).toHaveText('Done')
+  await page.getByRole('button', { name: 'Wallboard', exact: true }).click()
+  const confirm = async () => {
+    await expect(page.locator('.wall')).toHaveAttribute('data-mode', 'incident')
+    await expect(page.locator('.wall-identity')).toHaveText('Gate operations')
+  }
+  await confirm()
+  await page.reload()
+  await unlock(page)
+  await confirm()
   expect(f.violations).toEqual([])
 })
 test('a clock rollback does not acknowledge a discarded theme', async ({ page, context }) => {
