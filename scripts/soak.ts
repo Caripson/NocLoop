@@ -12,6 +12,7 @@ import { active, empty, select, mapping } from '../packages/core/engine.ts'
 import type { Model } from '../packages/contracts/model.ts'
 import { normalizeMonitor } from '../packages/core/provider.ts'
 import { serve } from './server.ts'
+import { checkLocalImages, checkWebImages } from './soak-images.ts'
 import { brand } from '../brand.ts'
 
 const value = (arg: string, defaultValue: string) =>
@@ -59,7 +60,7 @@ async function readVault(page: Page) {
   )
   const { vault, data } = await Vault.unlock(raw, phrase)
   vault.close()
-  return data.model
+  return data
 }
 const monitors = Array.from({ length: 50 }, (_, i) => ({
   id: i + 1,
@@ -135,22 +136,39 @@ async function run(kind: 'local' | 'web') {
     sourceReady = 0,
     drawn = 0,
     benchmarkStep = 0
-  const observed = new Set<number>()
-  await page.exposeFunction('drawnIncident', (paint: number) => {
-    if (!sourceReady || observed.has(sourceReady)) return
-    observed.add(sourceReady)
-    log({ draw: ++drawn, sourceToFrameMs: paint - sourceReady, firstObservationToFrameMs: paint - eventAt })
+  const confirmations = new Map<number, number>()
+  await page.exposeFunction('drawnIncident', (accepted: number, dom: number, paint: number) => {
+    if (!sourceReady || confirmations.has(eventAt)) return
+    // The source strip exposes the acceptance instant for the confirming
+    // poll. Match it against the durable confirmation after the run.
+    confirmations.set(eventAt, accepted)
+    if (!Number.isSafeInteger(accepted) || accepted < sourceReady || dom < accepted || paint < dom) issues++
+    log({
+      draw: ++drawn,
+      sourceToFrameMs: paint - sourceReady,
+      firstObservationToFrameMs: paint - eventAt,
+      monitorToSourceMs: sourceReady - eventAt,
+      sourceToConfirmationMs: accepted - sourceReady,
+      confirmationToDOMMs: dom - accepted,
+      domToFrameMs: paint - dom,
+      confirmationToFrameMs: paint - accepted,
+    })
   })
   await page.addInitScript(() => {
     let seen = false
     const observer = new MutationObserver(() => {
       const visible = !!document.querySelector('[data-mode=incident]')
-      if (visible && !seen)
+      if (visible && !seen) {
+        const dom = Date.now()
+        const accepted = Date.parse(document.querySelector<HTMLTimeElement>('.source time')?.title ?? '')
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
-            ;(window as unknown as { drawnIncident: (t: number) => void }).drawnIncident(Date.now())
+            ;(
+              window as unknown as { drawnIncident: (accepted: number, dom: number, t: number) => void }
+            ).drawnIncident(accepted, dom, Date.now())
           }),
         )
+      }
       seen = visible
     })
     observer.observe(document, { subtree: true, childList: true, attributeFilter: ['data-mode'] })
@@ -444,21 +462,42 @@ async function run(kind: 'local' | 'web') {
     // Freeze the source, then let a final in-flight poll finish if the
     // requested duration cuts across an incident or a pending recovery.
     const remaining = lastSync + 5000 - Date.now()
-    if (!benchmark && remaining > 0) await delay(remaining)
-    let verified: { episodes: number; reports: number; mismatches: number }
+    if (remaining > 0) await delay(remaining)
+    let verified: {
+      episodes: number
+      reports: number
+      mismatches: number
+      images: number
+      invalidImages: number
+      confirmations: number
+    }
     {
       let model: Model
+      let images: ReturnType<typeof checkWebImages>
       if (companion) {
         await companion.close()
         companion = undefined
         const check = new Journal(directory)
         try {
           model = check.state.model
+          images = checkLocalImages(directory, model)
         } finally {
           check.close()
         }
-      } else model = await readVault(page)
-      let mismatches = 0
+      } else {
+        const data = await readVault(page)
+        model = data.model
+        images = checkWebImages(data)
+      }
+      let mismatches = images.invalidImages
+      for (const [at, accepted] of confirmations) {
+        if (
+          !model.incidents.some(
+            (event) => event.monitor === '1' && event.start === at - 1000 && event.confirmed === accepted,
+          )
+        )
+          mismatches++
+      }
       const artwork = active(model).theme
       if (branded && (!artwork?.logo || artwork.title !== displayTitle || artwork.background !== '#09243c'))
         mismatches++
@@ -490,7 +529,13 @@ async function run(kind: 'local' | 'web') {
         (history.size !== target || completed !== target || drawn !== target || recoveries !== target)
       )
         mismatches++
-      verified = { episodes: model.incidents.length, reports: model.reports.length, mismatches }
+      verified = {
+        episodes: model.incidents.length,
+        reports: model.reports.length,
+        mismatches,
+        confirmations: confirmations.size,
+        ...images,
+      }
       issues += mismatches
     }
     log({

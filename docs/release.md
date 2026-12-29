@@ -17,7 +17,11 @@ After building, `npm run test:soak -- --hours 3.65 --transitions --branded` adds
 
 Without `--transitions` the real-time endurance run also checks all generated incident IDs and their reports at shutdown. The source stops advancing before that read. A still-open event has one report, a resolved event has two. Concurrent incidents share one visible takeover. An absent verification block in older logs means the readback did not run.
 
+The clock starts at the simulated monitor response. `sourceToFrameMs` runs from the open incident list becoming available to a second animation callback. `confirmationToFrameMs` starts at the timestamp accepted by the application, which the harness reads from the source strip and checks against the saved incident. Results split the delay at list readiness, confirmation and DOM change. The half-second observer is independent. Reopening also checks the latest 64 browser images and the local image index within the storage limit. It compares identifiers, phase and time and checks the 1600 × 900 PNG header and end marker. Inspect the visual contents separately. Missing fields in prior runs mean the measurement was unavailable.
+
 Välj `--branded` för att kontrollera en skärm med fiktiv logotyp, namn och egna färger. Testet läser tillbaka incidenter och rapporter från valvet respektive journalen. Även det vanliga långtestet kontrollerar att varje öppen incident har en rapport och att varje avslutad har två. Flera samtidiga incidenter kan synas i samma vy. Kontrollera antalet visade avbrott, återställningar och sparade rapporter samt att `verified.mismatches` är noll. I äldre loggar betyder `verified: null` att någon separat återläsning saknas.
+
+`confirmationToFrameMs` mäter från den bekräftelsetid som visas och sparas till webbläsarens andra bildcallback efter vybytet. `sourceToFrameMs` utgår från när listan med öppna incidenter blev tillgänglig. Den verkliga detektionstiden och fördröjningen på en fysisk TV kräver egna prov. Vid återläsning kontrolleras även kopplingen mellan rapporter och PNG-filer, bildmått samt filslut. Granska motivet separat. Webbläsaren behåller som mest de 64 senaste rapportbilderna.
 
 ## Svensk checklista
 

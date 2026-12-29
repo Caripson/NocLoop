@@ -18,6 +18,11 @@ type RecordLine = {
   issues?: number
   unexpected?: number
   sourceToFrameMs?: number
+  monitorToSourceMs?: number
+  sourceToConfirmationMs?: number
+  confirmationToDOMMs?: number
+  domToFrameMs?: number
+  confirmationToFrameMs?: number
   sourceToObservationMs?: number
   storage?: number
   driftMs?: number
@@ -55,6 +60,15 @@ function analyze(path: string) {
   const first = steady.filter((v) => v.minute! < 120)
   const last = steady.slice(-60)
   const frames = rows.flatMap((v) => (v.sourceToFrameMs === undefined ? [] : [v.sourceToFrameMs]))
+  const timings = (
+    field:
+      | 'monitorToSourceMs'
+      | 'sourceToConfirmationMs'
+      | 'confirmationToDOMMs'
+      | 'domToFrameMs'
+      | 'confirmationToFrameMs',
+  ) => rows.flatMap((row) => (Number.isFinite(row[field]) ? [row[field]!] : []))
+  const confirmed = timings('confirmationToFrameMs')
   const fromMonitor = rows.flatMap((v) =>
     v.firstObservationToFrameMs === undefined ? [] : [v.firstObservationToFrameMs],
   )
@@ -95,6 +109,13 @@ function analyze(path: string) {
     recoveries: status.recoveries ?? null,
     verified: status.verified ?? null,
     frames: frames.length,
+    measuredConfirmations: confirmed.length,
+    p95MonitorToSourceMs: quantile(timings('monitorToSourceMs'), 0.95),
+    p95SourceToConfirmationMs: quantile(timings('sourceToConfirmationMs'), 0.95),
+    p95ConfirmationToDOMMs: quantile(timings('confirmationToDOMMs'), 0.95),
+    p95DOMToFrameMs: quantile(timings('domToFrameMs'), 0.95),
+    p95ConfirmationToFrameMs: quantile(confirmed, 0.95),
+    maxConfirmationToFrameMs: quantile(confirmed, 1),
     p95FrameMs: quantile(frames, 0.95),
     maxFrameMs: quantile(frames, 1),
     p95MonitorToFrameMs: quantile(fromMonitor, 0.95),
