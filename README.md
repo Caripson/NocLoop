@@ -93,7 +93,7 @@ Enter your read-only token at the hidden setup prompt. Run `npm run pair` in a s
 |`npm run diagnostics`|Check local readiness without printing account data|
 |`npm run benchmark:vault`|Measure unlock and theme saves with 0 and 64 synthetic images|
 |`npm run test:restarts`|Exercise process restarts in three browser engines and the companion|
-|`npm run test:soak -- --hours 24`|Exercise both editions in real time. [Choose a browser engine and inspect the results](docs/operations.md#rehearse-a-restart-or-change-of-display-colours)|
+|`npm run test:soak`|Exercise both editions for six minutes. Set `--hours` for a different duration, up to 12 hours. [Choose a browser engine and inspect the results](docs/operations.md#rehearse-a-restart-or-change-of-display-colours)|
 |`npm run package:preview`|Generate archives, an SBOM and checksums from a clean committed build|
 
 The build and ordinary tests require no credentials. See [Contributing](CONTRIBUTING.md) and [the operating model](docs/architecture.md). Milestones 03–05, including EmailJS, direct SMTP, signed webhooks and Teams, have separate approval and test requirements.

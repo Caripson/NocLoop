@@ -26,7 +26,7 @@ function isPanel(bytes: Buffer) {
   )
 }
 
-// Synthetic runs last at most 72 hours, inside the seven-day image retention
+// Synthetic runs last at most 12 hours, inside the seven-day image retention
 // period. Never log file names, event identifiers, headers or pixel contents.
 export function checkWebImages(data: Data) {
   const expected = new Set(data.model.reports.slice(-64).map(keyOf))

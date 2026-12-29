@@ -114,12 +114,14 @@ För en skärm med grafiskt skrivbord kan du i stället välja `npm run kiosk`. 
 
 Build first with `npm run build` and install the matching Playwright browsers. All commands below use temporary profiles, a simulated provider and a dedicated local data directory. They do not read the installation or its credential.
 
+`npm run test:soak` uses six minutes by default. Fractional hours are accepted. `--transitions` uses a 3.65-hour time limit by default and stops once the requested cycles are complete. All runs are capped at 12 hours. Use the shortest duration that covers the question you need to answer.
+
 |Command|What it exercises|
 |---|---|
-|`npm run test:soak -- --hours 24 --branded --cycle-appearance --low-refresh`|Check both editions with a saved company theme, five-second clock updates and an operating system that switches colours every three minutes. The test verifies the saved profile on readback.|
+|`npm run test:soak -- --hours 1 --branded --cycle-appearance --low-refresh`|Check both editions with a saved company theme, five-second clock updates and an operating system that switches colours every three minutes. The test verifies the saved profile on readback.|
 |`npm run test:restarts`|Confirm an English first run even on a simulated Swedish device. Restart three browser processes and the local service through an outage, a rate limit and recovery. Verify that manually selected light and dark modes survive process exits and that a saved company palette stays fixed.|
 |`npm run test:restarts -- --unbranded`|Repeat without a company theme. The browser wallboard must follow the saved choice. The anonymous local display must follow the simulated operating system.|
-|`npm run test:soak -- --hours 24 --cycle-appearance`|Use two opposite colour schemes, switching every three minutes. Check the header, wallboard colour, language and source visibility while simulated incidents, partitions and restarts occur. Add `--branded` to hold company colours fixed.|
+|`npm run test:soak -- --hours 1 --cycle-appearance`|Use two opposite colour schemes, switching every three minutes. Check the header, wallboard colour, language and source visibility while simulated incidents, partitions and restarts occur. Add `--branded` to hold company colours fixed.|
 |`npm run test:soak -- --engine firefox --hours 3.65 --transitions --cycle-appearance`|Measure 100 synthetic takeovers and their recoveries with a real polling interval. Select `chromium` (default), `firefox` or `webkit`.|
 |`npm run results -- artifacts/soak-RUN`|Replace RUN with the generated number. Read the completion state, sample counts, timings, image checks and resource usage. When testing just one edition, put the same `--mode web` or `--mode local` before the folder.|
 
@@ -127,15 +129,15 @@ For a browser run, `peakStorageMiB` is the highest available storage estimate fo
 
 The timing log identifies the engine and version. `blankMiB` samples the harness and an empty tab once before navigation. The full process tree is still counted after the one-hour warm-up. `connected` counts nodes attached to the document. Chromium also exposes heap, total DOM nodes and event listeners via CDP. Missing measurements are unknown. They stay null in the summary. Process-tree RSS sums resident pages, can count shared pages more than once and may omit helpers outside that tree. Measure on the target machine before sizing a kiosk.
 
-Use `finished` to check that the run ended and `failed` to check for errors. The summary exits unsuccessfully on a recorded failure, unexpected request, crash, failed readback or a rate over the fixture budget. Check missing samples, resource drift and latency separately. A short timing run is distinct from a 24-hour soak.
+Use `finished` to check that the run ended and `failed` to check for errors. The summary exits unsuccessfully on a recorded failure, unexpected request, crash, failed readback or a rate over the fixture budget. Check missing samples, resource drift and latency separately. Treat an interrupted run as partial evidence. A short timing run alone cannot establish sustained stability.
 
 The restart drill uses 13 rounds about one minute apart. The first six use the dark setting. The next seven use the light setting. Browser automation measures rendered styles and process state. Physical display, power, contrast at a distance and autostart still need a separate trial.
 
-Testerna använder fiktiva mätvärden och separata profiler. Med `--unbranded` följer skärmen det valda utseendet. Med `--cycle-appearance` växlar den simulerade enheten mellan ljust och mörkt var tredje minut. Testa också på den riktiga skärmen.
+Testerna använder fiktiva mätvärden och separata profiler. Ett vanligt test tar sex minuter. `--transitions` har som standard en tidsgräns på 3,65 timmar och avslutas när cyklerna är klara. Övre gränsen för varje körning är 12 timmar. Med `--unbranded` följer skärmen det valda utseendet. Med `--cycle-appearance` växlar den simulerade enheten mellan ljust och mörkt var tredje minut. Testa också på den riktiga skärmen.
 
 ### Device measurements
 
-Run the two editions separately on the reference display. Start with `npm run test:soak -- --mode web --hours 24` and repeat with `--mode local`. For a rehearsal use a short duration first. Check that the host provides process and temperature data before leaving it unattended. Keep a separate record of the board model, RAM, OS image, power supply, cooling, screen and viewing distance.
+Run the two editions separately on the reference display. Start with `npm run test:soak -- --mode web` and repeat with `--mode local`. If comparing the first and last hours after warm-up, allow at least three hours in total per run. Check that the host provides process and temperature data before leaving it unattended. Keep a separate record of the board model, RAM, OS image, power supply, cooling, screen and viewing distance.
 
 On Raspberry Pi OS the harness can use the installed `vcgencmd` in `/usr/bin` or `/opt/vc/bin`. It reads `measure_temp` and `get_throttled` once per minute. The temperature is the [SoC reading](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#measure-temperatures). For the [firmware flags](https://www.raspberrypi.com/documentation/computers/os.html#get_throttled), the summary counts samples showing active limits or undervoltage. The two history fields are bit masks from the first and last readings. They may reflect events before the run. Compare them with the minute samples. A sample count is not a count of separate episodes.
 

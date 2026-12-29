@@ -2,6 +2,7 @@
 
 ## 0.2.0-dev · Unreleased
 
+* The standard endurance rehearsal lasts six minutes. All test durations are capped at 12 hours.
 * English is the default across the website, new profiles and offline tools. The language menu shows the current language. The Swedish site lives at `/sv/`. Existing display profiles keep their saved language.
 * NocLoop includes a credential-free demo, an encrypted browser vault, a read-only UptimeRobot v3 connection and an optional local service.
 * When searching for monitors, bulk actions apply only to the matching rows. The list shows earlier selections outside the search and prevents silent truncation above 200 services.
@@ -17,6 +18,7 @@
 
 ### 0.2.0-dev · Ej utgiven
 
+* Det vanliga uthållighetstestet tar sex minuter. Varje testkörning får ta högst 12 timmar.
 * Engelska är förvalt på webbplatsen, i nya profiler och i offlineverktygen. Språkmenyn visar det aktiva språket. Den svenska webbplatsen finns på `/sv/`. Befintliga skärmprofiler behåller sina språkval.
 * NocLoop innehåller en demo utan inloggning, ett krypterat valv i webbläsaren, en skrivskyddad anslutning till UptimeRobot v3 och en valfri lokal tjänst.
 * Vid sökning kan du välja eller avmarkera alla träffar utan att ändra tidigare val utanför sökningen. Antalet valda tjänster visas och du får en varning om gränsen på 200 skulle överskridas.

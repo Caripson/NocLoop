@@ -5,11 +5,28 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { analyze } from '../scripts/results.ts'
+import { soakHours } from '../scripts/soak-duration.ts'
 import { macThermalStatus, readPiSample } from '../scripts/thermal.ts'
 import { Pictures, png } from '../apps/companion/images.ts'
 import { blank } from '../apps/web/vault.ts'
 import { replay } from '../fixtures/scenario.ts'
 import { checkLocalImages, checkWebImages, isLocalImage } from '../scripts/soak-images.ts'
+
+test('ordinary rehearsals default to six minutes and every mode caps the duration at twelve hours', () => {
+  assert.equal(soakHours([]), 0.1)
+  assert.equal(soakHours(['--transitions']), 3.65)
+  assert.equal(soakHours(['--hours', '0.01']), 0.01)
+  assert.equal(soakHours(['--hours=12']), 12)
+  for (const mode of ['web', 'local', 'both']) {
+    assert.equal(soakHours(['--mode', mode, '--hours', '12']), 12)
+    for (const value of ['0', '-1', '12.001', '24', '72', 'NaN', 'Infinity', '']) {
+      assert.throws(() => soakHours(['--mode', mode, '--hours', value]))
+      assert.throws(() => soakHours(['--transitions', '--hours=' + value]))
+    }
+  }
+  assert.throws(() => soakHours(['--hours']))
+  assert.throws(() => soakHours(['--hours', '1', '--hours=13']))
+})
 
 test('device evidence keeps instantaneous temperature, active flags and past Pi events distinct', () => {
   const dir = mkdtempSync(join(tmpdir(), 'nocloop-thermal-'))

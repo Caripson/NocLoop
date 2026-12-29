@@ -15,12 +15,11 @@ import { serve } from './server.ts'
 import { checkLocalImages, checkWebImages, isLocalImage } from './soak-images.ts'
 import { brand } from '../brand.ts'
 import { thermalSample } from './thermal.ts'
+import { maxSoakHours, soakHours } from './soak-duration.ts'
 
 const value = (arg: string, defaultValue: string) =>
   process.argv.includes(arg) ? process.argv[process.argv.indexOf(arg) + 1] : defaultValue
-const hours = Number(value('--hours', '24'))
-if (!Number.isFinite(hours) || hours <= 0 || hours > 72)
-  throw Error('Use --hours 24 or 72 (positive fractions for diagnostics)')
+const hours = soakHours(process.argv.slice(2))
 const mode = value('--mode', 'both')
 const engine = value('--engine', 'chromium')
 if (engine !== 'chromium' && engine !== 'firefox' && engine !== 'webkit')
@@ -355,8 +354,9 @@ async function run(kind: 'local' | 'web') {
       browser: browser.version(),
       viewport: '1920x1080',
     })
-    const started = Date.now(),
-      end = started + hours * 3600000
+    const started = Date.now()
+    // Keep an independent monotonic limit if the system clock moves backwards.
+    const end = Math.min(performance.now() + hours * 3600000, maxSoakHours * 3600000)
     first = started
     let minute = -1,
       prev = started,
@@ -369,7 +369,7 @@ async function run(kind: 'local' | 'web') {
     let appearance: 'light' | 'dark' | undefined
     let switches = 0,
       clippedAt: number | undefined
-    while (Date.now() < end && (!benchmark || drawn < target || recoveries < target)) {
+    while (performance.now() < end && (!benchmark || drawn < target || recoveries < target)) {
       const now = Date.now(),
         n = Math.floor((now - started) / 60000)
       drift = Math.max(drift, now - prev - 500)
