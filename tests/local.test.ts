@@ -14,6 +14,41 @@ import { normalizeMonitor } from '../packages/core/provider.ts'
 import { setTimeout as delay } from 'node:timers/promises'
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'nocloop-'))
+test('diagnostics distinguish an untested credential, denied access and a fresh successful read', async () => {
+  for (const status of [200, 401, 503]) {
+    const directory = tmp()
+    let release!: () => void
+    const gate = new Promise<void>((ok) => {
+      release = ok
+    })
+    const service = await start({
+      directory,
+      port: 0,
+      token: 'FAKE-TEST-KEY',
+      fetch: async () => {
+        await gate
+        return status === 200 ? Response.json({ data: [], nextLink: null }) : new Response(null, { status })
+      },
+    })
+    try {
+      assert.equal(service.health().hasGrant, null)
+      assert.equal(service.health().ok, false)
+      release()
+      for (let n = 0; n < 100 && service.health().source === 'cold'; n++) await delay(10)
+      const answer = await fetch('http://127.0.0.1:' + service.port + '/healthz')
+      assert.equal(answer.status, 200)
+      const summary = await answer.json()
+      assert.equal(summary.ok, status === 200)
+      assert.equal(summary.hasGrant, status === 200 ? true : status === 401 ? false : null)
+      assert.equal(summary.source, status === 200 ? null : status === 401 ? 'auth' : 'server')
+      assert.doesNotMatch(JSON.stringify(summary), /FAKE|bearer/i)
+    } finally {
+      release()
+      await service.close()
+      rmSync(directory, { recursive: true, force: true })
+    }
+  }
+})
 test('writer, torn tail, ten restarts, compaction, interior damage', () => {
   const directory = tmp()
   try {

@@ -1,6 +1,6 @@
 import type { Model, MonitoringProviderV1, Observation, Outage, Page, Stats } from '../contracts/model.ts'
 import { defaults, reduce, type Sync } from './engine.ts'
-import { SourceError, category } from './provider.ts'
+import { AccountDenied, SourceError, category } from './provider.ts'
 
 class Pages<T extends { id: string }> {
   cursor: string | null = null
@@ -199,6 +199,13 @@ export class Scheduler {
       }
     } catch (err) {
       const error = category(err)
+      if (err instanceof AccountDenied) {
+        this.due = Infinity
+        this.backfill = undefined
+        next = reduce(next, { type: 'failure', error }, defaults, this.clock()).next
+        next.remaining = 0
+        return next
+      }
       if (error === 'auth') {
         if (operation === 'stats') this.statsBlocked = true
         else this.historyBlocked = true

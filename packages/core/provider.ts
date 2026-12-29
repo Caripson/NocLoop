@@ -31,6 +31,11 @@ export class SourceError extends Error {
     super(code)
   }
 }
+export class AccountDenied extends SourceError {
+  constructor() {
+    super('auth')
+  }
+}
 export const category = (e: unknown) => (e instanceof SourceError ? e.code : 'network')
 function invalid(): never {
   throw new SourceError('format')
@@ -189,7 +194,7 @@ export class UptimeRobot implements MonitoringProviderV1 {
   private async read(url: URL, ctx: Context, optional = false) {
     const now = this.clock(),
       q = this.budget
-    if (q.denied) throw new SourceError('auth')
+    if (q.denied) throw new AccountDenied()
     if (!this.remaining())
       throw new SourceError(
         'rate',
@@ -250,7 +255,10 @@ export class UptimeRobot implements MonitoringProviderV1 {
         await res.body?.cancel()
         if (res.status === 429) throw new SourceError('rate', q.until)
         if ([401, 403].includes(res.status)) {
-          if (!optional || res.status === 401) q.denied = true
+          if (!optional || res.status === 401) {
+            q.denied = true
+            throw new AccountDenied()
+          }
           throw new SourceError('auth')
         }
         throw new SourceError(res.status >= 500 ? 'server' : 'format')

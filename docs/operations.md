@@ -35,6 +35,10 @@ npm run diagnostics
 npm run pair
 ```
 
+In diagnostics, `ok` means the service has a current complete sync and working storage. `hasGrant` is true for a successful current read, false for denied access and null while access is unknown. A successful read does not establish that the credential is read-only. Check its permissions in your own account. `age` counts seconds since the last complete sync and is null if there is no usable timestamp.
+
+I diagnosen betyder `ok` att tjänsten har en aktuell hämtning och fungerande lagring. `hasGrant` är sant om en aktuell läsning lyckades, falskt om åtkomst nekades och `null` om behörigheten är okänd. Kontrollera själv att nyckeln är skrivskyddad i ditt konto. `age` anger sekunder sedan den senaste fullständiga hämtningen. Vid okänd tid visas `null`.
+
 1. Open a separate operator profile on the loopback address. Choose Pair and type the one-use code within 120 seconds. Session expires after 15 minutes. A new code invalidates the previous unused one. Five attempts per minute. Open the public TV view in another browser profile.
 2. Select monitors and review aliases, service owners, customer boundaries, dependencies, next steps and display membership on a private screen. Set a conservative quota across all devices. The anonymous screen receives the active scope. Optional extra listeners can be declared while stopped under `displays` in config.json, for instance `[{"port":4179,"profile":"main"}]`. Use a valid profile ID from the private configuration. Each additional port has a fixed read-only profile. All OS users with local network access may still reach these displays. Only activate scopes safe to share on that device.
 3. Close the operator window, then reopen the display and verify a fresh sync. Confirm the provider still alerts independently. Restart the process and check pending incidents. TV never needs the API token or pairing code. Disconnection overlays uncertainty within 15 seconds of the last heartbeat.

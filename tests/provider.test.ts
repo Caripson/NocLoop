@@ -208,6 +208,30 @@ test('slow durable reservation starts the sliding window at dispatch, with a con
   allocate(q, 6)
   assert.equal(api.remaining(), 3)
 })
+test('a 401 during history or charts immediately stops the account without losing an open incident', async () => {
+  for (const history of [true, false]) {
+    const h = harness(list(mon), list(raw), ...(history ? [] : [list()]), new Response(null, { status: 401 }))
+    const m = await h.scheduler.poll(h.m, h.signal)
+    assert.equal(m.error, null)
+    assert.equal(queue(m).all.length, 1)
+    const next = await h.scheduler.enrich(m, h.signal)
+    assert.equal(next.error, 'auth')
+    assert.equal(next.remaining, 0)
+    assert.equal(next.retry, null)
+    assert.equal(h.scheduler.due, Infinity)
+    assert.equal(queue(next).all.length, 1)
+    const before = h.calls.length
+    h.advance(3600000)
+    await h.scheduler.poll(next, h.signal)
+    assert.equal(h.calls.length, before)
+  }
+  const limited = harness(list(mon), list(raw), new Response(null, { status: 403 }))
+  const model = await limited.scheduler.poll(limited.m, limited.signal)
+  const next = await limited.scheduler.enrich(model, limited.signal)
+  assert.equal(next.error, null)
+  assert.equal(next.optional, 'auth')
+  assert.ok(Number.isFinite(limited.scheduler.due))
+})
 test('optional history 403 is isolated, while 401 stops the account', async () => {
   const h = harness(new Response(null, { status: 403 }), list(mon), new Response(null, { status: 401 }))
   await assert.rejects(h.api.listIncidents({ after: start }, null, h.ctx), { code: 'auth' })

@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path'
 import { z } from 'zod'
 import password from '@inquirer/password'
 import { credential } from '../../packages/core/provider.ts'
+import { fault } from '../../packages/contracts/model.ts'
 import { atomic, dir, secret, secure, Journal } from './storage.ts'
 import { start, pairCode } from './server.ts'
 import { brand } from '../../brand.ts'
@@ -37,10 +38,10 @@ async function run() {
         ok: z.boolean(),
         mode: z.literal('local'),
         revision: z.int(),
-        source: z.string().max(20).nullable(),
-        hasGrant: z.boolean(),
+        source: fault.nullable(),
+        hasGrant: z.boolean().nullable(),
         freeMiB: z.int(),
-        age: z.int().nullable(),
+        age: z.int().nonnegative().nullable(),
         outbox: z.literal(0),
         clock: z.enum(['unchecked', 'warning']),
         repaired: z.boolean(),

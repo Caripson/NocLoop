@@ -7,7 +7,7 @@ import { atomic, Journal, digest, secret, secure, freeSpace } from './storage.ts
 import { Pictures } from './images.ts'
 import { screen } from './screens.ts'
 import { command, type Model, type Command } from '../../packages/contracts/model.ts'
-import { defaults, reduce } from '../../packages/core/engine.ts'
+import { defaults, reduce, reliable } from '../../packages/core/engine.ts'
 import { allocate, UptimeRobot } from '../../packages/core/provider.ts'
 import { Scheduler } from '../../packages/core/scheduler.ts'
 import { mime } from '../../scripts/server.ts'
@@ -146,7 +146,10 @@ export async function start(options: Options) {
       if (!m.error) {
         const base = m
         const updated = await scheduler.enrich(base, control.signal)
-        if (!control.signal.aborted && m === base && updated !== base) store(updated)
+        if (control.signal.aborted) return
+        if (m === base && updated !== base) store(updated)
+        else if (budget.denied)
+          store(reduce(m, { type: 'failure', error: 'auth' }, defaults, Date.now()).next)
       }
     } catch {
       if (!broken && !control.signal.aborted) {
@@ -158,16 +161,19 @@ export async function start(options: Options) {
     }
   }
   function health() {
+    const now = Date.now()
+    const denied = budget.denied || m.error === 'auth'
+    const ok = !broken && !denied && reliable(m, now)
     return {
-      ok: !broken && !m.error && m.last !== null && Date.now() >= m.last && Date.now() - m.last < 135000,
+      ok,
       mode: 'local',
       revision: m.revision,
       source: m.error,
-      hasGrant: !budget.denied,
+      hasGrant: denied ? false : ok ? true : null,
       freeMiB: Math.floor(freeSpace(directory) / 1048576),
-      age: m.last === null ? null : Math.floor((Date.now() - m.last) / 1000),
+      age: m.last === null || now < m.last ? null : Math.floor((now - m.last) / 1000),
       outbox: 0,
-      clock: m.error === 'clock' || (m.last !== null && Date.now() < m.last) ? 'warning' : 'unchecked',
+      clock: m.error === 'clock' || (m.last !== null && now < m.last) ? 'warning' : 'unchecked',
       repaired: journal.repaired,
       textOnly: renderError,
     }
