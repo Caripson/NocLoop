@@ -26,6 +26,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      - name: Trust only this runner checkout inside the browser container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: npm install --global npm@11.21.3
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=high

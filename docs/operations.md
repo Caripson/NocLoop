@@ -8,7 +8,7 @@
 |Chromium, Firefox, WebKit|Automated headless checks. A viewport does not establish real TV performance.|
 |Linux x64 / Windows x64|Installation instructions only. Verify permissions, clock, browser, native renderer and restart before use.|
 |Raspberry Pi OS 64-bit, Pi 4 or 5|Proposed. No physical device or distance test. Pi 3 remains experimental.|
-|Docker|Compose syntax checked. Container runtime unverified.|
+|Docker|Linux ARM64 container tested with synthetic data, network disabled and a read-only root. Check the real token mount and host permissions separately.|
 
 Säkerställ att bara avsett konto har åtkomst till datorn. Kör inte som administratör. Öppna aldrig värdporten mot internet eller det lokala nätet. Ingen fysisk TV eller Raspberry Pi har verifierats. Plattformar märkta som oprövade måste kontrolleras lokalt.
 

@@ -27,6 +27,12 @@ An ephemeral local Chromium profile on the project path exercised the read-only 
 
 One provider series had a 66-minute separation between consecutive timestamps. The cause was unknown. The graph leaves that interval blank and explains missing samples below the time axis. Synthetic tests cover gaps, fractional averages, overlapping outages, priority preemption, manual chart navigation and recovery. The [four-service demo](https://caripson.github.io/NocLoop/demo/?tour=1#en) uses entirely fictional data.
 
+## Public preview checks · 2026-12-29 UTC
+
+The local build at `d171b94` passed 65 Node tests and 216 browser checks on macOS, with Chromium, Firefox and WebKit. Clean source extraction reproduced the site, companion and offline HTML files byte for byte. Static checks use JavaScript-disabled browsers for canonical and language links, sitemap entries, heading structure, descriptions, link previews, icon contents and indexing exclusions. A separate check monitors policy violations while opening each tool. Zod runs with dynamic code generation disabled.
+
+The same revision built from a tracked source archive on Docker Desktop for Linux ARM64. A disposable unprivileged container with a read-only root, no external network, no extra capabilities and private temporary storage ran the companion with synthetic provider responses. On initial start and process restart, the diagnostic reported healthy, the five local asset requests succeeded and the unpaired operator request returned HTTP 401. The anonymous snapshot contained neither the fake key nor the private fixture name. A live Docker token mount and automatic host startup remain unverified.
+
 ## NL-01 trial / Användartest
 
 [Facilitator guide, answer key and fillable forms](trial/README.md). No participants have been tested.

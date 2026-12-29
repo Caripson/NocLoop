@@ -11,8 +11,8 @@ export function Support({ lang }: { lang: Lang }) {
           [
             'Chromium · Firefox · WebKit',
             t(
-              'Automatiska tester i tre webbläsarmotorer på Mac. En skrivskyddad nyckel har fungerat från den lokala testadressen. Test på den slutliga HTTPS-adressen återstår.',
-              'Automated checks in three browser engines on a Mac. A read-only key worked on the local test origin. The final HTTPS origin still needs testing.',
+              'Automatiska tester i tre webbläsarmotorer på Mac. En skrivskyddad nyckel har fungerat från den lokala testadressen. Verifiering med konto på en dedikerad HTTPS-värd återstår.',
+              'Automated checks in three browser engines on a Mac. A read-only key worked on the local test origin. Live account verification on a dedicated HTTPS host remains open.',
             ),
           ],
           [
@@ -32,8 +32,8 @@ export function Support({ lang }: { lang: Lang }) {
           [
             'Docker',
             t(
-              'Compose-filen är kontrollerad. Körning i container återstår.',
-              'Compose configuration checked. Running the container remains unverified.',
+              'Start och omstart har testats med fiktiva data i en isolerad Linux-container på ARM64. Kontrollera filrättigheter på din värd.',
+              'Startup and restart tested with fictional data in an isolated Linux ARM64 container. Check file permissions on your host.',
             ),
           ],
         ].map(([label, info]) => (
