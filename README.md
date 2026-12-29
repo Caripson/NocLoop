@@ -31,6 +31,12 @@ Open [the local site](http://127.0.0.1:4173/), [English](http://127.0.0.1:4173/e
 
 Öppna länkarna ovan medan kommandot körs. För en fristående demo utan server, kör `npm run build:demo` och öppna `artifacts/NocLoop-demo.html`. I demon väljer du **Patrull → P2 → P1 → Återställning** eller låter den spela i 2×. At virtual 09:00:18 a confirmed P2 interrupts B. At 09:00:35 a P1 takes focus. The remaining terminal recovers at 09:02:30, and C resumes at 09:03:00. Choose the interruption branch to see a new P1 cancel recovery.
 
+### Branding and translations / Tema och språk
+
+Open **Settings → Theme** to add a logo and choose colours per screen. The browser vault or the local service stores the theme. **Help translate** opens a separate [translation editor](http://127.0.0.1:4173/translate/#en) during preview. A single phrase is welcome. [Read the contribution guide](locales/README.md).
+
+Välj **Inställningar → Tema** för att anpassa färger och logotyp per skärmprofil. Temat sparas i det krypterade valvet eller hos den lokala tjänsten. Under **Hjälp till att översätta** kan du [föreslå en enda rad](http://127.0.0.1:4173/translate/#sv) när förhandsvisningen körs. [Så här bidrar du](locales/README.md).
+
 ### Optional companion / Lokal tjänst
 
 ```sh
@@ -49,7 +55,7 @@ Kör `npm run pair` i en andra terminal och öppna [tjänsten](http://127.0.0.1:
 |`npm run dev:demo`|Build and serve the synthetic tour / Bygg och starta demon|
 |`npm run build:pages` · `npm run preview:pages`|Static site, app and demo at / and /NocLoop/ · Endast statiska filer|
 |`npm run build`|Both editions, demo file, JSON Schemas and artifact scan / Båda lägena och filkontroll|
-|`npm run check`|Types, lint, formatting / Typer och kodstil|
+|`npm run check`|Types, lint, formatting and translations / Typer, kodstil och språkfiler|
 |`npm test` · `npm run test:contracts`|Synthetic tests / Syntetiska testfall|
 |`npx playwright install`|Install browser binaries once / Installera testwebbläsare|
 |`npm run test:e2e` · `npm run test:pages`|Run after build / Kör efter byggsteget|

@@ -14,9 +14,9 @@ import {
   FolderLock,
 } from 'lucide-preact'
 import { brand as b } from '../brand.ts'
-import { tx } from '../packages/views/format.ts'
 import type { Lang } from '../packages/contracts/model.ts'
 const git = 'https://github.com/' + b.repo
+const tx = (lang: Lang) => (sv: string, en: string) => (lang === 'sv' ? sv : en)
 const base = process.env.SITE_URL ?? 'https://' + b.repo.split('/')[0].toLowerCase() + '.github.io' + b.base
 if (!/^https:\/\/[a-zA-Z0-9._/-]+\/$/.test(base)) throw Error('SITE_URL')
 function site(lang: Lang, page: string) {
@@ -356,6 +356,18 @@ function site(lang: Lang, page: string) {
                   )}
                 </p>
                 <p>{privacyText}</p>
+                <h2>{t('Saknar du ditt språk?', 'Missing your language?')}</h2>
+                <p>
+                  {t(
+                    'Föreslå en bättre knapptext eller översätt hela TV-vyn. Du kan spara ett utkast på datorn och fortsätta senare.',
+                    'Suggest a clearer button label or translate the entire wallboard. You can save a draft on your device and continue later.',
+                  )}
+                </p>
+                <p>
+                  <a class="btn" href={root + 'translate/#' + lang}>
+                    {t('Öppna översättningsverktyget', 'Open the translation editor')}
+                  </a>
+                </p>
                 <p>
                   <a href={git + '/blob/main/CHANGELOG.md'}>{t('Versionshistorik', 'Release notes')}</a> ·{' '}
                   <a href={git + '/blob/main/CONTRIBUTING.md'}>{t('Bidra', 'Contribute')}</a> ·{' '}
@@ -374,6 +386,7 @@ function site(lang: Lang, page: string) {
         <a href={home + '#compare'}>{modes}</a>
         <a href={home + '#privacy'}>{privacy}</a>
         <a href={home + 'about/'}>{t('Om', 'About')}</a>
+        <a href={root + 'translate/#' + lang}>{t('Hjälp till att översätta', 'Help translate')}</a>
       </footer>
     </>
   )
@@ -382,7 +395,7 @@ const pages = ['', 'guide/', 'about/', 'en/', 'en/guide/', 'en/about/']
 const mark =
   '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#fa552e"/><path d="M7 21h6l4-11 6 20 4-11h6" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 writeFileSync('mark.svg', mark)
-for (const route of [...pages, 'app/', 'demo/', 'local/']) {
+for (const route of [...pages, 'app/', 'demo/', 'translate/', 'local/']) {
   const isSite = pages.includes(route),
     lang = route.startsWith('en/') ? 'en' : 'sv',
     t = tx(lang)
@@ -397,7 +410,9 @@ for (const route of [...pages, 'app/', 'demo/', 'local/']) {
         ? t('Om projektet', 'About')
         : isSite
           ? t('Driftövervakning på en skärm', 'Operations wallboard')
-          : entry)
+          : entry === 'translate'
+            ? t('Översätt', 'Translate')
+            : entry)
   const connect =
     entry === 'browser' ? 'https://api.uptimerobot.com' : entry === 'local' ? "'self'" : "'none'"
   const csp =

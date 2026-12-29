@@ -1,3 +1,4 @@
+import { tx } from '../packages/contracts/language.ts'
 import type { Lang, Model, Observation, Outage, Profile } from '../packages/contracts/model.ts'
 import { defaults, empty, mapping, reduce, select, type Event } from '../packages/core/engine.ts'
 import { rotation, type Position } from '../packages/core/rotation.ts'
@@ -8,53 +9,35 @@ export type Branch = (typeof branches)[number]
 const sites = ['A · Stockholm', 'B · Göteborg', 'C · Malmö']
 const site = (i: number) => sites[i < 16 ? 0 : i < 34 ? 1 : 2]
 function names(l: Lang) {
-  return l === 'sv'
-    ? [
-        'Kassasystem',
-        'Betalväxel',
-        'Kortterminal',
-        'Orderflöde',
-        'Kundportal',
-        'API-gateway',
-        'Butiksnät',
-        'Lagersaldo',
-        'Bokning',
-        'Webbutik',
-        'Sökindex',
-        'Inloggning',
-        'Bildarkiv',
-        'Åtkomst',
-        'Skrivarkö',
-        'Kontorsnät',
-        'Kundtjänst',
-        'Leverans',
-      ]
-    : [
-        'Point of sale',
-        'Payment gateway',
-        'Card terminal',
-        'Order flow',
-        'Customer portal',
-        'API gateway',
-        'Store network',
-        'Inventory',
-        'Bookings',
-        'Web shop',
-        'Search index',
-        'Sign-in',
-        'Image archive',
-        'Access',
-        'Print queue',
-        'Office network',
-        'Customer desk',
-        'Dispatch',
-      ]
+  const t = tx(l)
+  return [
+    t('sample.pointOfSale'),
+    t('sample.paymentGateway'),
+    t('sample.cardTerminal'),
+    t('sample.orderFlow'),
+    t('sample.customerPortal'),
+    t('sample.apiGateway'),
+    t('sample.storeNetwork'),
+    t('sample.inventory'),
+    t('sample.bookings'),
+    t('sample.webShop'),
+    t('sample.searchIndex'),
+    t('sample.signIn'),
+    t('sample.imageArchive'),
+    t('sample.access'),
+    t('sample.printQueue'),
+    t('sample.officeNetwork'),
+    t('sample.customerDesk'),
+    t('sample.dispatch'),
+  ]
 }
 function initial(lang: Lang) {
-  const m = empty(lang)
+  const m = empty(lang),
+    t = tx(lang),
+    localNames = names(lang)
   const services = Array.from({ length: 50 }, (_, i) => {
     const ix = i < 16 ? (i * 5) % 18 : i < 34 ? (i - 16 + 1) % 18 : (i - 34 + 4) % 18
-    const n = ix === 4 && i !== 34 ? (lang === 'sv' ? 'Butiksportal' : 'Store portal') : names(lang)[ix]
+    const n = ix === 4 && i !== 34 ? t('demo.storePortal') : localNames[ix]
     const s = mapping({ name: n, id: String(i + 1) } as Observation, lang)
     return {
       ...s,
@@ -63,22 +46,8 @@ function initial(lang: Lang) {
       priority: i === 34 ? 1 : i === 17 ? 3 : 2,
       dependencies: i === 17 ? ['17'] : [],
       supplier: i === 34 ? 'Atlas Cloud' : 'Nordlink',
-      owner:
-        i === 34
-          ? lang === 'sv'
-            ? 'Plattformsteam'
-            : 'Platform team'
-          : lang === 'sv'
-            ? 'Nätjour'
-            : 'Network on-call',
-      next:
-        i === 34
-          ? lang === 'sv'
-            ? 'Kontrollera API-loggen'
-            : 'Review the API log'
-          : lang === 'sv'
-            ? 'Kontrollera reservlänken'
-            : 'Check the backup link',
+      owner: i === 34 ? t('demo.platform') : t('demo.onCall'),
+      next: i === 34 ? t('demo.apiLog') : t('demo.backupLink'),
       approved: true,
     }
   })

@@ -36,9 +36,17 @@ The first selection fills your first screen. Later additions only change the dir
 
 ## Display branding
 
+[Preview the editor with a fictional logo](screens/theme-en.webp)
+
 Open **Settings → Theme** in the browser or **Theme** as a paired local operator. Pick a profile and palette or enter background and accent colors with the picker or hex codes. The preview indicates any adjustments for readability. Incident and recovery status colors remain distinct. Add a public company name and a logo you have permission to display. Use the white backing for dark logos. Choose **Save theme**. To remove the customization, choose **Restore default** and save.
 
 Use a PNG, JPEG or WebP up to 4 MiB and 16 megapixels. Your device creates a fresh PNG up to 480 × 128 pixels and 24 KiB. It stays in the encrypted IndexedDB vault or in the companion's private data directory. It travels with configuration backups and is visible on screens for that profile. The original, filename and metadata are discarded. Reports exclude the logo. New profiles start without branding.
+
+## Help translate
+
+[Preview the translation editor](screens/translate-en.webp)
+
+Choose **Help translate** on the site, in the web demo or at the vault. Enter your language and suggest one or more lines. **Save JSON file** keeps a draft on your device. **Open draft** lets you continue later. Review the text and copy it to a GitHub issue when you want to share it. The form requires repository access. The editor reads no monitoring data and submits nothing automatically. [Guide and example](../locales/README.md).
 
 ## Triage and reporting
 

@@ -10,6 +10,8 @@
 !apps/**
 !packages/
 !packages/**
+!locales/
+!locales/**
 !scripts/
 !scripts/**
 !site/

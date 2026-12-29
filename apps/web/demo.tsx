@@ -29,7 +29,7 @@ function Demo() {
   }, [selected, custom])
   useEffect(() => {
     document.documentElement.lang = l
-    document.title = brand.name + ' · ' + t('Simulering', 'Simulation')
+    document.title = brand.name + ' · ' + t('demo.simulation')
   }, [l])
   useEffect(() => {
     if (!playing) return
@@ -74,13 +74,13 @@ function Demo() {
         </a>
         <span class="tag">
           <FlaskConical />
-          {t('Simulering', 'Simulation')}
+          {t('demo.simulation')}
         </span>
         <div class="end flex">
           <Language lang={l} set={language} />
           {!offline && (
             <a class="btn primary" href={'../app/#' + l}>
-              {t('Öppna appen', 'Open app')}
+              {t('demo.openApp')}
             </a>
           )}
         </div>
@@ -90,7 +90,7 @@ function Demo() {
         <div class="flex">
           <button
             class="primary"
-            aria-label={playing ? t('Pausa', 'Pause') : t('Spela', 'Play')}
+            aria-label={playing ? t('demo.pause') : t('demo.play')}
             onClick={() => {
               if (second === 200) {
                 set(undefined)
@@ -101,14 +101,11 @@ function Demo() {
           >
             {playing ? <Pause /> : <Play />}
           </button>
-          <button
-            aria-label={t('Nästa händelse', 'Next event')}
-            onClick={() => jump(moments.find((n) => n > second) ?? 0)}
-          >
+          <button aria-label={t('demo.nextEvent')} onClick={() => jump(moments.find((n) => n > second) ?? 0)}>
             <StepForward />
           </button>
           <button
-            aria-label={t('Börja om', 'Reset')}
+            aria-label={t('demo.reset')}
             onClick={() => {
               jump(0)
               inject('normal')
@@ -124,11 +121,11 @@ function Demo() {
             min="0"
             max="200"
             value={second}
-            aria-label={t('Virtuell tid', 'Virtual time')}
+            aria-label={t('demo.virtualTime')}
             onInput={(e) => jump(e.currentTarget.valueAsNumber)}
           />
           <select
-            aria-label={t('Hastighet', 'Speed')}
+            aria-label={t('demo.speed')}
             value={speed}
             onChange={(e) => rate(Number(e.currentTarget.value))}
           >
@@ -138,16 +135,16 @@ function Demo() {
           </select>
           <label>
             <input type="checkbox" checked={repeat} onChange={() => loop(!repeat)} />
-            {t('Upprepa', 'Repeat')}
+            {t('demo.repeat')}
           </label>
         </div>
         <div class="flex">
-          <button onClick={() => jump(0)}>{t('Patrull', 'Patrol')}</button>
-          <button onClick={() => jump(25)}>P2 · {t('Avbrott', 'Outage')}</button>
-          <button onClick={() => jump(35)}>P1 · {t('Övertagande', 'Takeover')}</button>
-          <button onClick={() => jump(150)}>{t('Återställning', 'Recovery')}</button>
+          <button onClick={() => jump(0)}>{t('demo.patrol')}</button>
+          <button onClick={() => jump(25)}>P2 · {t('demo.outage')}</button>
+          <button onClick={() => jump(35)}>P1 · {t('demo.takeover')}</button>
+          <button onClick={() => jump(150)}>{t('demo.recovery')}</button>
           <select
-            aria-label={t('Feltest', 'Fault injection')}
+            aria-label={t('demo.faultInjection')}
             value={branch}
             onChange={(e) => {
               const b = e.currentTarget.value as Branch
@@ -158,25 +155,15 @@ function Demo() {
             {branches.map((b, i) => (
               <option value={b}>
                 {
-                  (l === 'sv'
-                    ? [
-                        'Standardförlopp',
-                        'Nytt avbrott',
-                        'Historiskt glapp',
-                        'Motstridiga data',
-                        'Okänd mättid',
-                        'Metadata saknas',
-                        'Klockfel',
-                      ]
-                    : [
-                        'Default timeline',
-                        'New outage',
-                        'History gap',
-                        'Conflict',
-                        'Unknown probe time',
-                        'Missing metadata',
-                        'Clock drift',
-                      ])[i]
+                  [
+                    t('demo.timeline'),
+                    t('demo.newOutage'),
+                    t('demo.history'),
+                    t('demo.conflict'),
+                    t('demo.unknown'),
+                    t('demo.metadata'),
+                    t('demo.skew'),
+                  ][i]
                 }
               </option>
             ))}
@@ -190,7 +177,7 @@ function Demo() {
                 set(undefined)
               }}
             />
-            {t('Bara B', 'Only B')}
+            {t('demo.onlyB')}
           </label>
           <button
             onClick={() => {
@@ -198,14 +185,12 @@ function Demo() {
               jump(60)
             }}
           >
-            {t('Koppla ned skärm', 'Disconnect screen')}
+            {t('demo.disconnectScreen')}
           </button>
         </div>
         <p>
-          {t(
-            'Fiktiva data · 50 mätpunkter · 2 kunder · 3 platser. Klockan visar simulerad tid.',
-            'Fictional data · 50 monitors · 2 customers · 3 sites. The clock shows simulated time.',
-          )}
+          {t('demo.fictionalData')}{' '}
+          {!offline && <a href={'../translate/#' + (l === 'sv' ? 'sv' : 'en')}>{t('demo.translate')}</a>}
         </p>
       </div>
     </main>

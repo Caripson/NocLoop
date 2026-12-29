@@ -1,3 +1,5 @@
+import { uploadLogo } from '../tests/theme.fixture.ts'
+import { tx } from '../packages/contracts/language.ts'
 import { chromium } from 'playwright'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { serve } from './server.ts'
@@ -15,6 +17,24 @@ try {
       : r.abort(),
   )
   const canvas = await browser.newPage()
+  async function save(target: string, fullPage = false, source = page) {
+    await source.evaluate(() => document.fonts.ready)
+    const png = await source.screenshot({ fullPage })
+    const webp = await canvas.evaluate(
+      async (url) => {
+        const im = new Image()
+        im.src = url
+        await im.decode()
+        const c = document.createElement('canvas')
+        c.width = im.width
+        c.height = im.height
+        c.getContext('2d')!.drawImage(im, 0, 0)
+        return c.toDataURL('image/webp', 0.94).split(',')[1]
+      },
+      'data:image/png;base64,' + png.toString('base64'),
+    )
+    writeFileSync(target, Buffer.from(webp, 'base64'))
+  }
   mkdirSync('screens', { recursive: true })
   for (const l of ['sv', 'en'])
     for (const [mode, frame] of [
@@ -24,24 +44,46 @@ try {
     ]) {
       await page.goto(origin + '/demo/?frame=' + frame + '#' + l)
       await page.locator('[data-mode="' + mode + '"]').waitFor({ timeout: 5000 })
-      await page.evaluate(() => document.fonts.ready)
-      const png = await page.screenshot()
-      const webp = await canvas.evaluate(
-        async (url) => {
-          const im = new Image()
-          im.src = url
-          await im.decode()
-          const c = document.createElement('canvas')
-          c.width = im.width
-          c.height = im.height
-          c.getContext('2d')!.drawImage(im, 0, 0)
-          return c.toDataURL('image/webp', 0.94).split(',')[1]
-        },
-        'data:image/png;base64,' + png.toString('base64'),
-      )
-      writeFileSync('screens/' + mode + '-' + l + '.webp', Buffer.from(webp, 'base64'))
+      await save('screens/' + mode + '-' + l + '.webp')
       console.log(l, mode, await page.locator('.wall').evaluate((el) => [el.scrollHeight, el.clientHeight]))
     }
+
+  mkdirSync('docs/screens', { recursive: true })
+  await page.setViewportSize({ width: 1420, height: 1010 })
+  for (const l of ['sv', 'en'] as const) {
+    const t = tx(l)
+    await page.goto(origin + '/translate/#' + l)
+    await page.fill('input[name=language]', 'fi')
+    await page.fill('[name="wall.patrol"]', 'Kierros')
+    await page.fill('[name="wall.confirmedOutage"]', 'Vahvistettu häiriö')
+    await page.fill('[name="wall.recovered"]', 'Palautunut')
+    await page.locator('h1').click()
+    await save('docs/screens/translate-' + l + '.webp')
+    // Use a clean, synthetic vault per locale. Never open a persistent profile.
+    const demo = await browser.newPage({ viewport: { width: 1420, height: 1030 } })
+    try {
+      await demo.route('**/*', (r) =>
+        r
+          .request()
+          .url()
+          .startsWith(origin + '/')
+          ? r.continue()
+          : r.abort(),
+      )
+      await demo.goto(origin + '/app/#' + l)
+      await demo.fill('[name=phrase]', 'fictional preview password')
+      await demo.fill('[name=repeat]', 'fictional preview password')
+      await demo.locator('.login form button').click()
+      await demo.getByRole('button', { name: t('operator.theme'), exact: true }).click()
+      await demo.getByRole('button', { name: t('theme.ocean'), exact: true }).click()
+      await demo.fill('[name=displayTitle]', l === 'sv' ? 'Fjord Drift' : 'Fjord Operations')
+      await uploadLogo(demo)
+      await demo.locator('.theme-preview').click()
+      await save('docs/screens/theme-' + l + '.webp', true, demo)
+    } finally {
+      await demo.close()
+    }
+  }
 } finally {
   await browser.close()
   server.close()

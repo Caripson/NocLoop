@@ -1,12 +1,27 @@
 import { build } from 'vite'
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { brand } from '../brand.ts'
 import { licenses } from './notices.ts'
 const result = await build({
   configFile: false,
   envDir: false,
   publicDir: false,
+  plugins: [
+    {
+      name: 'simulation-messages-only',
+      enforce: 'pre',
+      load(id) {
+        if (!id.endsWith('.json') || resolve(dirname(id)) !== resolve('locales')) return null
+        const pack = JSON.parse(readFileSync(id, 'utf8'))
+        pack.messages = Object.fromEntries(
+          Object.entries(pack.messages).filter(([key]) => /^(wall|fault|sample|demo|defaults)\./.test(key)),
+        )
+        return JSON.stringify(pack)
+      },
+    },
+  ],
   build: {
     write: false,
     target: 'es2022',

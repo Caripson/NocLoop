@@ -50,7 +50,7 @@ function Browser() {
   }, [])
   useEffect(() => {
     document.documentElement.lang = l
-    document.title = brand.name + ' · ' + t('Webbläsare', 'Browser')
+    document.title = brand.name + ' · ' + t('vault.browser')
   }, [l])
   useEffect(() => {
     if (s) return ticker(tick, p?.slow ? 5 : 1)
@@ -94,25 +94,15 @@ function Browser() {
       .catch((err) =>
         fail(
           err instanceof Error && err.message === 'phrase'
-            ? t(
-                'Lösenfraserna måste vara lika och ha minst 12 tecken.',
-                'Use matching passphrases of at least 12 characters.',
-              )
+            ? t('vault.useMatchingPassphrasesOfAtLeast12')
             : state === 'new'
-              ? t(
-                  'Kunde inte spara. Kontrollera ledigt utrymme och webbläsarens lagringsskydd.',
-                  'Could not save. Check free space and storage permissions.',
-                )
-              : t(
-                  'Upplåsningen misslyckades. Kontrollera lösenfrasen, formatet och att uppgifterna är oskadade.',
-                  'Could not unlock. Check passphrase, format and data integrity.',
-                ),
+              ? t('vault.couldNotSaveCheckFreeSpaceAnd')
+              : t('vault.couldNotUnlockCheckPassphraseFormatAnd'),
         ),
       )
       .finally(() => wait(false))
   }
-  if (state === 'wait')
-    return <main class="pending">{t('Läser lokal lagring…', 'Reading local storage…')}</main>
+  if (state === 'wait') return <main class="pending">{t('vault.readingLocalStorage')}</main>
   if (s && m && state === 'admin' && s.leader)
     return (
       <Operator
@@ -138,21 +128,19 @@ function Browser() {
       <main class="presentation">
         <header class="tv-bar">
           <span>
-            {t('Webbläsare', 'Browser')} · {p?.name}
+            {t('vault.browser')} · {p?.name}
           </span>
-          {!s.leader && (
-            <span>{t('Läsvy · inställningar i aktiv flik', 'Viewer · use primary tab for settings')}</span>
-          )}
+          {!s.leader && <span>{t('vault.viewerUsePrimaryTabForSettings')}</span>}
           <div class="end flex">
             {s.leader && (
               <button onClick={() => mode('verify')}>
                 <Settings />
-                {t('Inställningar', 'Settings')}
+                {t('vault.settings')}
               </button>
             )}
             <button onClick={() => s.lock()}>
               <LockKeyhole />
-              {t('Lås', 'Lock')}
+              {t('vault.lock')}
             </button>
           </div>
         </header>
@@ -162,14 +150,14 @@ function Browser() {
   const create = state === 'new' || state === 'restore'
   const title =
     state === 'new'
-      ? t('Skapa ditt valv', 'Create your vault')
+      ? t('vault.createYourVault')
       : state === 'restore'
-        ? t('Återläs säkerhetskopia', 'Restore backup')
+        ? t('vault.restoreBackup')
         : state === 'unsupported'
-          ? t('Säker lagring saknas', 'Secure storage unavailable')
+          ? t('vault.secureStorageUnavailable')
           : state === 'verify'
-            ? t('Öppna inställningar', 'Open settings')
-            : t('Lås upp ditt valv', 'Unlock your vault')
+            ? t('vault.openSettings')
+            : t('vault.unlockYourVault')
   return (
     <div class="gate">
       <header class="top">
@@ -177,41 +165,26 @@ function Browser() {
           <Mark />
           {brand.name}
         </a>
-        <span class="badge">{t('Webbläsare', 'Browser')}</span>
+        <span class="badge">{t('vault.browser')}</span>
         <div class="end flex">
           <Language lang={l} set={set} />
         </div>
       </header>
       <main class="gate-main">
         <div class="gate-intro">
-          <span class="eyebrow">{t('Lokal lagring', 'Local storage')}</span>
-          <h1>{t('Din driftvy i den här webbläsaren', 'Your wallboard in this browser')}</h1>
+          <span class="eyebrow">{t('vault.localStorage')}</span>
+          <h1>{t('vault.yourWallboardInThisBrowser')}</h1>
           <div>
             <Database />
-            <p>
-              {t(
-                'Nyckel, mätvärden och incidenter sparas krypterat i denna profil. Ingen telemetri.',
-                'Your key, readings and incidents are encrypted in this profile. No analytics.',
-              )}
-            </p>
+            <p>{t('vault.yourKeyReadingsAndIncidentsAreEncrypted')}</p>
           </div>
           <div>
             <ShieldCheck />
-            <p>
-              {t(
-                'Din läsnyckel går direkt till UptimeRobot. Lösenfrasen lämnar aldrig enheten.',
-                'Your read-only key goes directly to UptimeRobot. Your passphrase never leaves the device.',
-              )}
-            </p>
+            <p>{t('vault.yourReadOnlyKeyGoesDirectlyTo')}</p>
           </div>
           <div>
             <Monitor />
-            <p>
-              {t(
-                'Håll fliken öppen och upplåst. Vid vila kan uppdateringar utebli.',
-                'Keep the tab open and unlocked. Updates may stop during sleep.',
-              )}
-            </p>
+            <p>{t('vault.keepTheTabOpenAndUnlockedUpdates')}</p>
           </div>
         </div>
         <section class="box login">
@@ -221,13 +194,8 @@ function Browser() {
           <h2>{title}</h2>
           {state === 'unsupported' ? (
             <>
-              <p>
-                {t(
-                  'Använd HTTPS och en webbläsare med IndexedDB, Web Crypto och Web Locks. Kontrollera privat läge och lagringsbehörighet.',
-                  'Use HTTPS and a browser with IndexedDB, Web Crypto and Web Locks. Check private mode and storage permissions.',
-                )}
-              </p>
-              <button onClick={() => void init()}>{t('Försök igen', 'Retry')}</button>
+              <p>{t('vault.useHTTPSAndABrowserWithIndexedDB')}</p>
+              <button onClick={() => void init()}>{t('vault.retry')}</button>
             </>
           ) : (
             <form
@@ -246,24 +214,18 @@ function Browser() {
               {create && (
                 <p>
                   {state === 'new'
-                    ? t(
-                        'Välj minst 12 tecken. Lösenfrasen går inte att återställa. Om webbplatsdata rensas kan valvet försvinna.',
-                        'Use at least 12 characters. There is no passphrase reset. Clearing site data can remove your vault.',
-                      )
-                    : t(
-                        'Ange kopians lösenfras. Nyckeln måste anges separat efter återläsning.',
-                        'Use the backup passphrase. Re-enter your API token separately after restore.',
-                      )}
+                    ? t('vault.useAtLeast12CharactersThereIs')
+                    : t('vault.useTheBackupPassphraseReEnterYour')}
                 </p>
               )}
               {state === 'restore' && (
                 <label>
-                  {t('Krypterad kopia', 'Encrypted backup')}
+                  {t('vault.encryptedBackup')}
                   <input type="file" name="file" required />
                 </label>
               )}
               <label>
-                {t('Lösenfras', 'Passphrase')}
+                {t('vault.passphrase')}
                 <input
                   name="phrase"
                   type="password"
@@ -276,7 +238,7 @@ function Browser() {
               </label>
               {create && (
                 <label>
-                  {t('Bekräfta lösenfras', 'Confirm passphrase')}
+                  {t('vault.confirmPassphrase')}
                   <input
                     name="repeat"
                     type="password"
@@ -295,12 +257,12 @@ function Browser() {
               )}
               <button disabled={busy} class="primary">
                 {busy
-                  ? t('Arbetar…', 'Working…')
+                  ? t('vault.working')
                   : state === 'new'
-                    ? t('Skapa valv', 'Create vault')
+                    ? t('vault.createVault')
                     : state === 'restore'
-                      ? t('Återläs', 'Restore')
-                      : t('Lås upp', 'Unlock')}
+                      ? t('vault.restore')
+                      : t('vault.unlock')}
                 <ArrowRight />
               </button>
             </form>
@@ -315,9 +277,7 @@ function Browser() {
               }}
             >
               <FileUp />
-              {state === 'restore'
-                ? t('Skapa nytt valv', 'Create new vault')
-                : t('Återläs säkerhetskopia', 'Restore backup')}
+              {state === 'restore' ? t('vault.createNewVault') : t('vault.restoreBackup')}
             </button>
           )}
           {s && (
@@ -328,9 +288,9 @@ function Browser() {
                   mode('screen')
                 }}
               >
-                {t('Tillbaka', 'Back')}
+                {t('vault.back')}
               </button>
-              <button onClick={() => s.lock()}>{t('Lås', 'Lock')}</button>
+              <button onClick={() => s.lock()}>{t('vault.lock')}</button>
             </div>
           )}
         </section>
@@ -338,10 +298,11 @@ function Browser() {
       <footer class="gate-links">
         <a href={home}>
           <ArrowLeft />
-          {t('Startsida', 'Home')}
+          {t('vault.home')}
         </a>
-        <a href={'../demo/#' + l}>{t('Prova demo', 'Try demo')}</a>
-        <a href={home + 'guide/'}>{t('Installera lokalt', 'Install locally')}</a>
+        <a href={'../demo/#' + l}>{t('vault.tryDemo')}</a>
+        <a href={home + 'guide/'}>{t('vault.installLocally')}</a>
+        <a href={'../translate/#' + (l === 'sv' ? 'sv' : 'en')}>{t('demo.translate')}</a>
       </footer>
     </div>
   )

@@ -36,9 +36,15 @@ Första urvalet fyller den första skärmen. Därefter påverkar nya mätpunkter
 
 ## Eget skärmtema
 
+[Se redigeraren med en fiktiv logotyp](screens/theme-sv.webp)
+
 Öppna **Inställningar → Tema** i webbappen eller **Tema** som parkopplad lokal operatör. Välj profil och ett färgpar, eller ange bakgrund och accent med färgväljaren eller hexkod. Förhandsvisningen visar om kontrasten behöver justeras. Statusfärger för avbrott och återställning styrs av driftläget. Lägg till ett publikt företagsnamn och en logotyp som du har rätt att visa. Välj vit bakgrund om logotypen är mörk. Tryck **Spara tema**. **Återställ standard** följt av **Spara tema** tar bort anpassningen.
 
 Bilden läses på enheten. Använd PNG, JPEG eller WebP upp till 4 MiB och 16 megapixlar. En ny PNG på högst 480 × 128 pixlar och 24 KiB sparas i det krypterade IndexedDB-valvet eller i den lokala tjänstens privata datakatalog. Den ingår i konfigurationskopior och visas på just den profilens skärmar. Originalfil, metadata och filnamn sparas inte. Logotypen ingår aldrig i incidentrapporter. Nya profiler börjar utan företagsmärkning.
+
+## Bidra med ditt språk
+
+Välj **Hjälp till att översätta** på startsidan, i webbdemon eller vid valvet. Ange språk och skriv en eller flera rader. **Spara JSON-fil** sparar ett utkast på enheten. Välj **Öppna utkast** för att fortsätta senare. Granska texten och kopiera den till ett GitHub-ärende när du vill dela den. Du behöver tillgång till repot för att lämna ärendet. Verktyget läser inga driftdata och skickar inga förslag automatiskt. [Se redigeraren](screens/translate-sv.webp) · [Guide och exempel](../locales/README.md).
 
 ## Åtgärder och rapporter
 

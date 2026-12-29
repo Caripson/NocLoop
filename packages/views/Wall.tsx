@@ -29,6 +29,7 @@ import { rotation, playlist, type Position } from '../core/rotation.ts'
 import { stamp, tx, line, duration, reason } from './format.ts'
 import { Identity } from './Identity.tsx'
 import { themeStyle } from './theme.ts'
+import { languages, languageName } from '../contracts/language.ts'
 import './wall.css'
 
 export function Mark() {
@@ -46,9 +47,30 @@ export function Mark() {
     </svg>
   )
 }
-export const langFromURL = (): Lang =>
-  location.hash === '#en' ? 'en' : location.hash === '#sv' ? 'sv' : 'sv'
+export const langFromURL = (): Lang => languages.find((l) => location.hash === '#' + l) ?? 'sv'
+export function LanguageOptions() {
+  return (
+    <>
+      {languages.map((code) => (
+        <option key={code} value={code} lang={code}>
+          {languageName(code)}
+        </option>
+      ))}
+    </>
+  )
+}
 export function Language({ lang, set }: { lang: Lang; set: (l: Lang) => void }) {
+  if (languages.length > 2)
+    return (
+      <select
+        class="lang"
+        aria-label={tx(lang)('wall.language')}
+        value={lang}
+        onChange={(e) => set(e.currentTarget.value as Lang)}
+      >
+        <LanguageOptions />
+      </select>
+    )
   return (
     <button class="lang" onClick={() => set(lang === 'sv' ? 'en' : 'sv')} lang={lang === 'sv' ? 'en' : 'sv'}>
       {lang === 'sv' ? 'EN' : 'SV'}
@@ -58,15 +80,15 @@ export function Language({ lang, set }: { lang: Lang; set: (l: Lang) => void }) 
 export function labels(lang: Lang) {
   const t = tx(lang)
   return {
-    unknown: t('Okänd', 'Unknown'),
-    neutral: t('Uppe · mättid okänd eller äldre', 'Up · probe age unknown or stale'),
-    up: t('I drift', 'Healthy'),
-    down: t('Avbrott', 'Down'),
-    paused: t('Pausad', 'Paused'),
-    starting: t('Startar', 'Starting'),
-    suspect: t('Misstänkt fel', 'Suspected outage'),
-    maintenance: t('Underhåll', 'Maintenance'),
-    config: t('Konfigurationsfel', 'Configuration error'),
+    unknown: t('wall.unknown'),
+    neutral: t('wall.upProbeAgeUnknownOrStale'),
+    up: t('wall.healthy'),
+    down: t('wall.down'),
+    paused: t('wall.paused'),
+    starting: t('wall.starting'),
+    suspect: t('wall.suspectedOutage'),
+    maintenance: t('wall.maintenance'),
+    config: t('wall.configurationError'),
   }
 }
 export function Spark({ points }: { points: (number | null)[] }) {
@@ -180,7 +202,7 @@ export function Wall({
       warn('')
       if (root) sounded.current.add(root.id)
     } catch {
-      warn(t('Ljud blockerat', 'Audio blocked'))
+      warn(t('wall.audioBlocked'))
     }
   }
   useEffect(() => {
@@ -190,7 +212,7 @@ export function Wall({
         cue()
       } catch {
         sound(false)
-        warn(t('Ljud blockerat', 'Audio blocked'))
+        warn(t('wall.audioBlocked'))
       }
     }
   }, [audio, root?.id, root?.ack, root?.snooze, now])
@@ -252,7 +274,7 @@ export function Wall({
   const time = (at: number | null) => (
     <time title={at === null ? '' : new Date(at).toISOString()}>{stamp(at, zone)}</time>
   )
-  const name = (site: string) => (site === '*' ? t('Översikt', 'Overview') : site)
+  const name = (site: string) => (site === '*' ? t('wall.overview') : site)
   function row(s: Service) {
     const h = hmap.get(s.id)!,
       o = m.observations.find((v) => v.id === s.id),
@@ -290,7 +312,7 @@ export function Wall({
             )}
           </h1>
           <span>
-            {services.length} {t('tjänster', 'services')} · {unknown} {t('osäkra', 'uncertain')}
+            {services.length} {t('wall.services')} · {unknown} {t('wall.uncertainCount')}
           </span>
         </div>
         {!!suspects.length && (
@@ -301,21 +323,21 @@ export function Wall({
           </div>
         )}
         {!services.length ? (
-          <p>{t('Välj tjänster i inställningarna.', 'Choose services in settings.')}</p>
+          <p>{t('wall.chooseServicesInSettings')}</p>
         ) : (
           <div
             class={dense ? 'tables dense' : 'tables'}
             tabIndex={dense && size === 4 ? 0 : undefined}
             role="region"
-            aria-label={t('Tjänsternas status', 'Service status')}
+            aria-label={t('wall.serviceStatus')}
           >
             {(dense ? [view.items.slice(0, 9), view.items.slice(9)] : [view.items]).map((items, i) => (
               <div key={i}>
                 <div class="metric heading">
-                  <span>{t('Tjänst', 'Service')}</span>
-                  <span>Status</span>
-                  <span>{t('Senast OK', 'Last OK')}</span>
-                  <span>{mode === 'demo' ? 'ms' : t('24 h · snitt', '24 h · avg')}</span>
+                  <span>{t('wall.service')}</span>
+                  <span>{t('wall.status')}</span>
+                  <span>{t('wall.lastOK')}</span>
+                  <span>{mode === 'demo' ? 'ms' : t('wall.24HAvg')}</span>
                   <span>ms</span>
                 </div>
                 {items.map(row)}
@@ -326,11 +348,11 @@ export function Wall({
         <div class="past">
           {last && (
             <span>
-              {t('Senaste avbrott', 'Last outage')} · {get(last)?.alias} · {duration(last.end! - last.start)}
+              {t('wall.lastOutage')} · {get(last)?.alias} · {duration(last.end! - last.start)}
             </span>
           )}
           <span>
-            {t('Nästa', 'Next')} <ArrowRight /> {name(views[(pos.index + 1) % views.length].site)}
+            {t('wall.next')} <ArrowRight /> {name(views[(pos.index + 1) % views.length].site)}
           </span>
         </div>
       </div>
@@ -355,7 +377,7 @@ export function Wall({
             <h1>{s.alias}</h1>
           </div>
           <div class="elapsed">
-            <small>{resolved ? t('Avbrottstid', 'Duration') : t('Påverkan', 'Elapsed impact')}</small>
+            <small>{resolved ? t('wall.duration') : t('wall.elapsedImpact')}</small>
             <b>{duration(elapsed)}</b>
           </div>
         </div>
@@ -363,38 +385,38 @@ export function Wall({
           <div>
             <small>
               <UserRound />
-              {t('Ansvarig', 'Owner')}
+              {t('wall.owner')}
             </small>
             <strong>{s.owner}</strong>
           </div>
           <div>
             <small>
               <ArrowUpRight />
-              {t('Nästa åtgärd', 'Next action')}
+              {t('wall.nextAction')}
             </small>
-            <strong>{resolved ? t('Följ upp incidenten', 'Review the incident') : s.next}</strong>
+            <strong>{resolved ? t('wall.reviewTheIncident') : s.next}</strong>
           </div>
         </div>
         <div class="facts">
           <div>
-            <small>{t('Leverantör', 'Supplier')}</small>
+            <small>{t('wall.supplier')}</small>
             {s.supplier}
           </div>
           <div>
-            <small>{t('Senast OK', 'Last verified')}</small>
-            {i.success === null ? t('Okänd', 'Unknown') : time(i.success)}
+            <small>{t('wall.lastVerified')}</small>
+            {i.success === null ? t('wall.unknown') : time(i.success)}
           </div>
           <div>
-            <small>{t('Start enligt källan', 'Provider onset')}</small>
+            <small>{t('wall.providerOnset')}</small>
             {time(i.start)}
           </div>
           <div>
-            <small>{resolved ? t('Återställd', 'Restored') : t('Bekräftad', 'Confirmed')}</small>
+            <small>{resolved ? t('wall.restored') : t('wall.confirmed')}</small>
             {time(i.end ?? i.confirmed)}
           </div>
           {stats?.average != null && (
             <div>
-              <small>{t('Snitt · 24 h', 'Avg · 24 h')}</small>
+              <small>{t('wall.avg24H')}</small>
               {Math.round(stats.average)} ms
             </div>
           )}
@@ -403,31 +425,31 @@ export function Wall({
           {resolved && (
             <span>
               <Check />
-              {t('Rapport skapad · inget utskick', 'Report created · no delivery')}
+              {t('wall.reportCreatedNoDelivery')}
             </span>
           )}
           {i.ack !== null && (
             <span>
               <Check />
-              {t('Kvitterad', 'Acknowledged')} {time(i.ack)}
+              {t('wall.acknowledged')} {time(i.ack)}
             </span>
           )}
           {i.snooze !== null && i.snooze > now && (
             <span>
-              {t('Tyst till', 'Muted until')} {time(i.snooze)}
+              {t('wall.mutedUntil')} {time(i.snooze)}
             </span>
           )}
-          {maintained(s, now) && <span>{t('Underhåll', 'Maintenance')}</span>}
+          {maintained(s, now) && <span>{t('wall.maintenance')}</span>}
           {parent && (
             <button onClick={() => choose({ root: root.id, id: parent.id })}>
               <CornerDownRight />
-              {t('Möjligt beroende', 'Suspected dependency')} · P{parent.priority} · {get(parent).alias}
+              {t('wall.suspectedDependency')} · P{parent.priority} · {get(parent).alias}
             </button>
           )}
           {children.slice(0, 1).map((v) => (
             <button key={v.id} onClick={() => choose({ root: root.id, id: v.id })}>
               <CornerDownRight />
-              {t('Möjligt beroende', 'Suspected dependency')} · P{v.priority} · {get(v).alias}
+              {t('wall.suspectedDependency')} · P{v.priority} · {get(v).alias}
               {children.length > 1 && ' +' + (children.length - 1)}
             </button>
           ))}
@@ -441,7 +463,7 @@ export function Wall({
             <button
               onClick={() => choose({ root: root.id, id: w.all[(w.all.indexOf(i) + 1) % w.all.length].id })}
             >
-              {w.all.length} {t('öppna', 'open')} <ChevronRight />
+              {w.all.length} {t('wall.open')} <ChevronRight />
             </button>
           )}
         </div>
@@ -450,13 +472,13 @@ export function Wall({
   }
   const title =
     w.mode === 'patrol'
-      ? t('Patrull', 'Patrol')
+      ? t('wall.patrol')
       : w.mode === 'incident'
-        ? t('Bekräftat avbrott', 'Confirmed outage')
-        : t('Återställd', 'Recovered')
+        ? t('wall.confirmedOutage')
+        : t('wall.recovered')
   return (
     <section
-      aria-label={t('Driftvy', 'Wallboard')}
+      aria-label={t('wall.wallboard')}
       style={palette}
       data-mode={w.mode}
       class={'wall ' + w.mode + (bad ? ' uncertain' : '') + (p.portrait ? ' vertical' : '')}
@@ -480,7 +502,7 @@ export function Wall({
           <span>
             {pos.index + 1} / {views.length} ·{' '}
             {pos.paused !== null
-              ? t('Paus', 'Paused')
+              ? t('wall.rotationPaused')
               : Math.max(0, view.seconds - Math.floor((clock - pos.since) / 1000)) + ' s'}
           </span>
         )}
@@ -500,49 +522,46 @@ export function Wall({
       <footer class="source">
         <span>
           <Signal />
-          {mode === 'demo' ? t('Simulering', 'Simulation') : 'UptimeRobot'} ·{' '}
-          {bad ? t('Osäker', 'Uncertain') : t('Ansluten', 'Connected')}
+          {mode === 'demo' ? t('wall.simulation') : 'UptimeRobot'} ·{' '}
+          {bad ? t('wall.uncertain') : t('wall.connected')}
         </span>
         <span>
-          {t('Hämtat', 'Fetched')} {time(m.last)}
+          {t('wall.fetched')} {time(m.last)}
         </span>
         {w.mode !== 'patrol' && (
           <span>
-            {t('Underlag', 'Evidence')} {m.last === null ? '—' : duration(now - m.last)}
+            {t('wall.evidence')} {m.last === null ? '—' : duration(now - m.last)}
           </span>
         )}
         {!capture && (
           <div class="wall-tools">
             {w.mode === 'patrol' && (
               <>
-                <button aria-label={t('Föregående', 'Previous')} onClick={() => move('prev')}>
+                <button aria-label={t('wall.previous')} onClick={() => move('prev')}>
                   <ChevronLeft />
                 </button>
-                <button
-                  aria-label={t('Pausa eller återuppta', 'Pause or resume')}
-                  onClick={() => move('pause')}
-                >
+                <button aria-label={t('wall.pauseOrResume')} onClick={() => move('pause')}>
                   {pos.paused === null ? <Pause /> : <Play />}
                 </button>
-                <button aria-label={t('Nästa vy', 'Next view')} onClick={() => move('next')}>
+                <button aria-label={t('wall.nextView')} onClick={() => move('next')}>
                   <ChevronRight />
                 </button>
               </>
             )}
             {p.sound && (
-              <button aria-label={t('Testa ljud', 'Test sound')} aria-pressed={audio} onClick={enableSound}>
+              <button aria-label={t('wall.testSound')} aria-pressed={audio} onClick={enableSound}>
                 {audio ? <AudioLines /> : <VolumeX />}
               </button>
             )}
             <button
-              aria-label={t('Helskärm', 'Fullscreen')}
+              aria-label={t('wall.fullscreen')}
               onClick={async () => {
                 try {
                   if (full) await document.exitFullscreen()
                   else await document.querySelector('.wall')!.requestFullscreen()
                   warn('')
                 } catch {
-                  warn(t('Helskärm blockerad', 'Fullscreen blocked'))
+                  warn(t('wall.fullscreenBlocked'))
                 }
               }}
             >
@@ -551,9 +570,7 @@ export function Wall({
           </div>
         )}
       </footer>
-      {(warning || (full && !wake)) && (
-        <div class="message">{warning || t('Skärmen kan släckas', 'Display may sleep')}</div>
-      )}
+      {(warning || (full && !wake)) && <div class="message">{warning || t('wall.displayMaySleep')}</div>}
     </section>
   )
 }

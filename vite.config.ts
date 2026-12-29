@@ -2,7 +2,9 @@ import { defineConfig } from 'vite'
 import { resolve } from 'node:path'
 export default defineConfig(({ mode }) => {
   const local = mode === 'localapp'
-  const entries = local ? ['local'] : ['', 'en', 'app', 'demo', 'guide', 'en/guide', 'about', 'en/about']
+  const entries = local
+    ? ['local']
+    : ['', 'en', 'app', 'demo', 'translate', 'guide', 'en/guide', 'about', 'en/about']
   return {
     base: './',
     envDir: false,

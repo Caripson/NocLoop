@@ -27,7 +27,7 @@ import {
   type Service,
 } from '../../packages/contracts/model.ts'
 import { duration, reason, stamp, tx } from '../../packages/views/format.ts'
-import { Mark, labels, Spark } from '../../packages/views/Wall.tsx'
+import { Mark, labels, Spark, LanguageOptions } from '../../packages/views/Wall.tsx'
 import { project, htmlReport, textReport } from '../../packages/views/evidence.ts'
 import { brand } from '../../brand.ts'
 import { download, preview, url, release, raster } from './export.ts'
@@ -37,32 +37,32 @@ type Run = (task: () => Promise<void>, success?: string) => Promise<void>
 export type Props = { api: API; l: Lang; run: Run }
 const value = (form: HTMLFormElement, key: string) => String(new FormData(form).get(key) ?? '').trim()
 const fields = (t: ReturnType<typeof tx>) => ({
-  alias: t('Publikt tjänstenamn', 'Public service alias'),
-  site: t('Plats', 'Site'),
-  group: t('Publikt gruppnamn', 'Public group name'),
-  owner: t('Ansvarig roll', 'Owner role'),
-  next: t('Nästa åtgärd', 'Next action'),
-  supplier: t('Leverantörsalias', 'Supplier alias'),
-  customer: t('Kund', 'Customer'),
-  contract: t('Kundnummer', 'Account number'),
-  supplierId: t('Tjänste-ID', 'Service ID'),
-  contact: t('Mottagare', 'Recipient'),
-  route: t('Supportväg', 'Support channel'),
-  escalation: t('Eskalering', 'Escalation'),
+  alias: t('directory.publicServiceAlias'),
+  site: t('directory.site'),
+  group: t('directory.publicGroupName'),
+  owner: t('directory.ownerRole'),
+  next: t('directory.nextAction'),
+  supplier: t('directory.supplierAlias'),
+  customer: t('directory.customer'),
+  contract: t('directory.accountNumber'),
+  supplierId: t('directory.serviceID'),
+  contact: t('directory.recipient'),
+  route: t('directory.supportChannel'),
+  escalation: t('directory.escalation'),
   sla: 'SLA',
   slo: 'SLO',
-  window: t('Rapportperiod', 'Reporting window'),
+  window: t('directory.reportingWindow'),
 })
 function OperatorFields({ l }: { l: Lang }) {
   const t = tx(l)
   return (
     <div class="grid">
       <label>
-        {t('Operatör', 'Operator')}
+        {t('operatorfields.operator')}
         <input name="by" maxLength={80} required />
       </label>
       <label>
-        {t('Anledning eller notering', 'Reason or note')}
+        {t('operatorfields.reasonOrNote')}
         <input name="note" maxLength={80} required />
       </label>
     </div>
@@ -82,21 +82,7 @@ function Source({ api, l, run }: Props) {
         <h2>
           UptimeRobot <span class="tagline">v3 · GET</span>
         </h2>
-        <p>
-          {b
-            ? t(
-                'Din nyckel skickas direkt till UptimeRobot. Den sparas krypterad i valvet. ' +
-                  brand.name +
-                  ' kan inte kontrollera nyckelns behörighetsnivå. Använd bara en skrivskyddad nyckel för samma konto.',
-                'The token goes directly to UptimeRobot and is encrypted in your vault. ' +
-                  brand.name +
-                  ' cannot inspect its permissions. Only use a read-only key for the same account.',
-              )
-            : t(
-                'Nyckeln hanteras av den lokala tjänsten. Byt den med npm run setup:local när tjänsten är avstängd.',
-                'The companion manages credentials. Rotate using npm run setup:local with the service stopped.',
-              )}
-        </p>
+        <p>{b ? t('source.readOnlyKeyNotice') : t('source.theCompanionManagesCredentialsRotateUsingNpm')}</p>
         {b && (
           <form
             onSubmit={(e) => {
@@ -104,68 +90,52 @@ function Source({ api, l, run }: Props) {
               const f = e.currentTarget,
                 key = value(f, 'token')
               f.reset()
-              void run(() => b.connect(key), t('Hämtar mätpunkter…', 'Loading monitors…'))
+              void run(() => b.connect(key), t('source.loadingMonitors'))
             }}
           >
             <label>
-              {b.connected
-                ? t('Byt skrivskyddad nyckel', 'Rotate read-only token')
-                : t('Skrivskyddad API-nyckel', 'Read-only API key')}
+              {b.connected ? t('source.rotateReadOnlyToken') : t('source.readOnlyAPIKey')}
               <input type="password" autoComplete="off" name="token" minLength={8} maxLength={512} required />
             </label>
             <label class="check">
               <input type="checkbox" required />
-              {t('Jag har valt en skrivskyddad nyckel.', 'I selected a read-only key.')}
+              {t('source.iSelectedAReadOnlyKey')}
             </label>
             <button class="primary">
-              {t('Anslut', 'Connect')}
+              {t('source.connect')}
               <ArrowRight />
             </button>
           </form>
         )}
-        {!m.error && !m.observations.length && (
-          <p>{t('Inga mätpunkter hittades på det anslutna kontot.', 'No monitors found on this account.')}</p>
-        )}
+        {!m.error && !m.observations.length && <p>{t('source.noMonitorsFoundOnThisAccount')}</p>}
         <div class="info">
-          {t('Senaste hämtning', 'Last sync')} · {stamp(m.last, active(m).zone, true)} ·{' '}
-          {t('Kvar i lokal budget', 'Local budget left')} {m.remaining}/{m.config.budget}
+          {t('source.lastSync')} · {stamp(m.last, active(m).zone, true)} · {t('source.localBudgetLeft')}{' '}
+          {m.remaining}/{m.config.budget}
         </div>
         {m.optional && (
           <p>
-            {t('Kompletterande data', 'Optional data')} · {reason(m.optional, l)}
+            {t('source.optionalData')} · {reason(m.optional, l)}
           </p>
         )}
       </div>
       {m.observations.length > 0 && (
         <div class="box">
           <h2>
-            {t('Välj tjänster', 'Select services')} · {ids.length}
+            {t('source.selectServices')} · {ids.length}
           </h2>
-          <p>
-            {t(
-              'Mätpunkternas namn blir skärmens alias. Kontrollera namn och ansvariga i tjänstekatalogen innan du visar skärmen offentligt.',
-              'Monitor names become public aliases. Review names and owners in the directory before public display.',
-            )}
-          </p>
-          {!!configured.length && (
-            <p class="info">
-              {t(
-                'Nya tjänster visas först när du väljer dem under Skärmar.',
-                'To display new services, select them under Displays after saving.',
-              )}
-            </p>
-          )}
+          <p>{t('source.monitorNamesBecomePublicAliasesReviewNames')}</p>
+          {!!configured.length && <p class="info">{t('source.toDisplayNewServicesSelectThemUnder')}</p>}
           <div class="flex">
             <input
               type="search"
-              aria-label={t('Sök mätpunkt', 'Search monitors')}
-              placeholder={t('Sök mätpunkt', 'Search monitors')}
+              aria-label={t('source.searchMonitors')}
+              placeholder={t('source.searchMonitors')}
               onInput={(e) => filter(e.currentTarget.value)}
             />
             <button onClick={() => pick(m.observations.slice(0, 200).map((o) => o.id))}>
-              {t('Välj alla', 'Select all')}
+              {t('source.selectAll')}
             </button>
-            <button onClick={() => pick([])}>{t('Rensa urval', 'Clear selection')}</button>
+            <button onClick={() => pick([])}>{t('source.clearSelection')}</button>
           </div>
           <div class="checklist">
             {available.map((o) => (
@@ -194,7 +164,7 @@ function Source({ api, l, run }: Props) {
               })
             }
           >
-            {t('Starta driftvy', 'Start wallboard')}
+            {t('source.startWallboard')}
             <Monitor />
           </button>
         </div>
@@ -238,10 +208,10 @@ function Maintenance({
   }
   return (
     <>
-      <h3>{t('Underhåll', 'Maintenance')}</h3>
+      <h3>{t('maintenance.maintenance')}</h3>
       <div class="grid">
         <label>
-          {t('Tidszon för underhåll', 'Maintenance time zone')}
+          {t('maintenance.maintenanceTimeZone')}
           <select name="maintenanceZone" value={zone} onChange={(e) => setZone(e.currentTarget.value)}>
             {zones.map((z) => (
               <option key={z} value={z}>
@@ -252,7 +222,7 @@ function Maintenance({
         </label>
         {(['from', 'to'] as const).map((k) => (
           <label key={k}>
-            {k === 'from' ? t('Start', 'From') : t('Slut', 'Until')}
+            {k === 'from' ? t('maintenance.from') : t('maintenance.until')}
             <input
               name={k}
               type="datetime-local"
@@ -264,14 +234,7 @@ function Maintenance({
           </label>
         ))}
       </div>
-      {invalid && (
-        <p role="alert">
-          {t(
-            'Kontrollera tidsordningen. Om klockslaget saknas eller inträffar två gånger vid tidsomställning, ange tiderna i UTC.',
-            'Check the order. For skipped or repeated local times at a clock change, enter both times in UTC.',
-          )}
-        </p>
-      )}
+      {invalid && <p role="alert">{t('maintenance.checkTheOrderForSkippedOrRepeated')}</p>}
       {summary && (
         <p class="info" role="status">
           {summary}
@@ -285,14 +248,14 @@ function Directory({ api, l, run }: Props) {
     m = api.model
   const [key, set] = useState(m.config.services[0]?.id)
   const service = m.config.services.find((v) => v.id === key)
-  if (!service) return <p>{t('Välj mätpunkter under Källa.', 'Choose monitors under Source.')}</p>
+  if (!service) return <p>{t('directory.chooseMonitorsUnderSource')}</p>
   const s = service
   const st = m.stats.find((r) => r.id === s.id)
   const keys = fields(t)
   return (
     <div class="box">
-      <h2>{t('Tjänstekatalog', 'Service directory')}</h2>
-      <select aria-label={t('Tjänst', 'Service')} value={s.id} onChange={(e) => set(e.currentTarget.value)}>
+      <h2>{t('directory.serviceDirectory')}</h2>
+      <select aria-label={t('directory.service')} value={s.id} onChange={(e) => set(e.currentTarget.value)}>
         {m.config.services.map((v) => (
           <option value={v.id}>
             {v.site} · {v.alias}
@@ -300,22 +263,17 @@ function Directory({ api, l, run }: Props) {
         ))}
       </select>
       <div class="info">
-        {labels(l)[health(m, s, Date.now())]} · {t('Intervall', 'Interval')}{' '}
+        {labels(l)[health(m, s, Date.now())]} · {t('directory.interval')}{' '}
         {m.observations.find((o) => o.id === s.id)?.interval ?? '—'} s
       </div>
       {st && (
         <div class="info">
           UptimeRobot · {stamp(st.from, 'UTC', true)} — {stamp(st.to, 'UTC', true)} UTC · {st.uptime ?? '—'} %
-          · {st.average ?? '—'} ms · {t('Täckning okänd', 'Coverage unknown')}{' '}
+          · {st.average ?? '—'} ms · {t('directory.coverageUnknown')}{' '}
           <Spark points={st.points.map((v) => v[1])} />
         </div>
       )}
-      <p>
-        {t(
-          'Visa bara publika alias, roller och instruktioner. Kontaktuppgifter stannar i operatörsläget. Efter kundbyte väljer du skärmarna på nytt.',
-          'Use public aliases, roles and instructions. Contacts stay in operator mode. After a customer change, select displays again.',
-        )}
-      </p>
+      <p>{t('directory.usePublicAliasesRolesAndInstructionsContacts')}</p>
       <form
         key={key}
         onSubmit={(e) => {
@@ -378,7 +336,7 @@ function Directory({ api, l, run }: Props) {
             </label>
           ))}
           <label>
-            {t('Prioritet', 'Priority')}
+            {t('directory.priority')}
             <select name="priority" defaultValue={s.priority}>
               {[1, 2, 3, 4].map((v) => (
                 <option value={v}>P{v}</option>
@@ -386,23 +344,19 @@ function Directory({ api, l, run }: Props) {
             </select>
           </label>
           <label>
-            {t('Rapportspråk', 'Report language')}
+            {t('directory.reportLanguage')}
             <select name="language" defaultValue={s.language}>
-              <option value="sv">Svenska</option>
-              <option value="en">English</option>
+              <LanguageOptions />
             </select>
           </label>
         </div>
         <label class="check">
           <input type="checkbox" name="approved" defaultChecked={s.approved} />
-          {t(
-            'Godkänn extern förhandsvisning för angiven mottagare och supportväg. Inget skickas.',
-            'Allow external preview for the designated recipient and support channel. Nothing is sent.',
-          )}
+          {t('directory.allowExternalPreviewForTheDesignatedRecipient')}
         </label>
         <details>
           <summary>
-            {t('Beroenden', 'Dependencies')} ({s.dependencies.length})
+            {t('directory.dependencies')} ({s.dependencies.length})
           </summary>
           {m.config.services
             .filter((v) => v.id !== s.id && v.customer === s.customer)
@@ -420,7 +374,7 @@ function Directory({ api, l, run }: Props) {
         </details>
         <Maintenance l={l} current={s.maintenance} displayZone={active(m).zone} />
         <OperatorFields l={l} />
-        <button class="primary">{t('Spara tjänst', 'Save service')}</button>
+        <button class="primary">{t('directory.saveService')}</button>
       </form>
     </div>
   )
@@ -436,10 +390,10 @@ function Profiles({ api, l, run }: Props) {
   const sites = Array.from(new Set(c.services.filter((s) => p.scope.includes(s.id)).map((s) => s.site)))
   return (
     <div class="box">
-      <h2>{t('Skärmprofiler', 'Screen profiles')}</h2>
+      <h2>{t('profiles.screenProfiles')}</h2>
       <div class="flex">
         <select
-          aria-label={t('Profil', 'Profile')}
+          aria-label={t('profiles.profile')}
           value={index}
           onChange={(e) => show(Number(e.currentTarget.value))}
         >
@@ -470,7 +424,7 @@ function Profiles({ api, l, run }: Props) {
           }}
         >
           <Plus />
-          {t('Ny profil', 'New profile')}
+          {t('profiles.newProfile')}
         </button>
         {p.id !== c.active && (
           <button
@@ -480,7 +434,7 @@ function Profiles({ api, l, run }: Props) {
               update({ ...c, profiles })
             }}
           >
-            {t('Ta bort', 'Remove')}
+            {t('profiles.remove')}
           </button>
         )}
       </div>
@@ -502,10 +456,10 @@ function Profiles({ api, l, run }: Props) {
       >
         <div class="grid">
           <p class="info">
-            {t('Profil-ID', 'Profile ID')} · {p.id}
+            {t('profiles.profileID')} · {p.id}
           </p>
           <label>
-            {t('Namn', 'Name')}
+            {t('profiles.name')}
             <input
               required
               maxLength={80}
@@ -514,18 +468,17 @@ function Profiles({ api, l, run }: Props) {
             />
           </label>
           <label>
-            {t('Språk', 'Language')}
+            {t('profiles.language')}
             <select value={p.lang} onChange={(e) => change({ lang: e.currentTarget.value as Lang })}>
-              <option value="sv">Svenska</option>
-              <option value="en">English</option>
+              <LanguageOptions />
             </select>
           </label>
           <label>
-            {t('Tidszon', 'Time zone')}
+            {t('profiles.timeZone')}
             <input required value={p.zone} onInput={(e) => change({ zone: e.currentTarget.value })} />
           </label>
           <label>
-            {t('Återställningsvy i sekunder', 'Recovery in seconds')}
+            {t('profiles.recoveryInSeconds')}
             <input
               type="number"
               required
@@ -538,7 +491,7 @@ function Profiles({ api, l, run }: Props) {
         </div>
         <details>
           <summary>
-            {t('Tjänster som får visas', 'Permitted services')} · {p.scope.length}
+            {t('profiles.permittedServices')} · {p.scope.length}
           </summary>
           {c.services.map((s) => (
             <label class="check">
@@ -555,11 +508,11 @@ function Profiles({ api, l, run }: Props) {
             </label>
           ))}
         </details>
-        <h3>{t('Spellista · sekunder per vy', 'Playlist · seconds per view')}</h3>
+        <h3>{t('profiles.playlistSecondsPerView')}</h3>
         {p.views.map((v, i) => (
           <div class="flex" key={i}>
             <select
-              aria-label={t('Plats', 'Site') + ' ' + (i + 1)}
+              aria-label={t('profiles.site') + ' ' + (i + 1)}
               value={v.site}
               onChange={(e) =>
                 change({
@@ -567,13 +520,13 @@ function Profiles({ api, l, run }: Props) {
                 })
               }
             >
-              <option value="*">{t('Översikt', 'Overview')}</option>
+              <option value="*">{t('profiles.overview')}</option>
               {sites.map((s) => (
                 <option value={s}>{s}</option>
               ))}
             </select>
             <input
-              aria-label={t('Sekunder', 'Seconds') + ' ' + (i + 1)}
+              aria-label={t('profiles.seconds') + ' ' + (i + 1)}
               type="number"
               required
               min={5}
@@ -590,7 +543,7 @@ function Profiles({ api, l, run }: Props) {
             <button
               type="button"
               disabled={!i}
-              aria-label={t('Flytta upp', 'Move up')}
+              aria-label={t('profiles.moveUp')}
               onClick={() => {
                 const views = [...p.views]
                 views.splice(i, 1)
@@ -603,7 +556,7 @@ function Profiles({ api, l, run }: Props) {
             <button
               type="button"
               disabled={p.views.length === 1}
-              aria-label={t('Ta bort vy', 'Remove view')}
+              aria-label={t('profiles.removeView')}
               onClick={() => change({ views: p.views.filter((_, n) => n !== i) })}
             >
               <Trash2 />
@@ -612,13 +565,13 @@ function Profiles({ api, l, run }: Props) {
         ))}
         <button type="button" onClick={() => change({ views: [...p.views, { site: '*', seconds: 20 }] })}>
           <Plus />
-          {t('Lägg till vy', 'Add view')}
+          {t('profiles.addView')}
         </button>
         {(
           [
-            ['slow', t('Låg uppdateringsfrekvens', 'Low refresh rate')],
-            ['portrait', t('Stående skärm', 'Portrait display')],
-            ['sound', t('Visa ljudtest på skärmen', 'Enable sound test on screen')],
+            ['slow', t('profiles.lowRefreshRate')],
+            ['portrait', t('profiles.portraitDisplay')],
+            ['sound', t('profiles.enableSoundTestOnScreen')],
           ] as const
         ).map(([field, text]) => (
           <label class="check">
@@ -627,7 +580,7 @@ function Profiles({ api, l, run }: Props) {
           </label>
         ))}
         <label>
-          {t('API-budget per minut', 'API budget per minute')}
+          {t('profiles.apiBudgetPerMinute')}
           <input
             type="number"
             min={2}
@@ -640,7 +593,7 @@ function Profiles({ api, l, run }: Props) {
         {api.browser && (
           <>
             <label>
-              {t('Lås efter inaktivitet i minuter', 'Idle lock in minutes')}
+              {t('profiles.idleLockInMinutes')}
               <input
                 type="number"
                 min={1}
@@ -656,21 +609,13 @@ function Profiles({ api, l, run }: Props) {
                 checked={c.attended}
                 onChange={() => update({ ...c, attended: !c.attended })}
               />
-              {t(
-                'Bemannad TV. Håll valvet upplåst tills jag låser eller stänger fliken.',
-                'Attended TV. Stay unlocked until I lock or close the tab.',
-              )}
+              {t('profiles.attendedTVStayUnlockedUntilILock')}
             </label>
           </>
         )}
         <OperatorFields l={l} />
-        <p>
-          {t(
-            'Profilbyte kräver ny upplåsning eller parkoppling.',
-            'Switching profiles requires a new unlock or pairing.',
-          )}
-        </p>
-        <button class="primary">{t('Spara och aktivera', 'Save and activate')}</button>
+        <p>{t('profiles.switchingProfilesRequiresANewUnlockOr')}</p>
+        <button class="primary">{t('profiles.saveAndActivate')}</button>
       </form>
     </div>
   )
@@ -683,17 +628,17 @@ function Incidents({ api, l, run }: Props) {
     m.config.services.find((s) => s.id === i.monitor && s.customer === i.customer)?.alias ?? '—'
   const all = m.incidents.filter((i) => i.end === null)
   const actions = {
-    ack: t('Kvittens', 'Acknowledgement'),
-    snooze: t('Tystad', 'Muted'),
-    maintenance: t('Underhåll', 'Maintenance'),
-    mapping: t('Konfiguration', 'Configuration'),
-    delete: t('Raderade rapporter', 'Reports deleted'),
+    ack: t('incidents.acknowledgement'),
+    snooze: t('incidents.muted'),
+    maintenance: t('incidents.maintenance'),
+    mapping: t('incidents.configuration'),
+    delete: t('incidents.reportsDeleted'),
   }
   return (
     <>
       <div class="box">
         <h2>
-          {t('Öppna incidenter', 'Open incidents')} · {all.length}
+          {t('incidents.openIncidents')} · {all.length}
         </h2>
         {all.map((i) => (
           <article key={i.id}>
@@ -703,17 +648,17 @@ function Incidents({ api, l, run }: Props) {
             <p>
               {stamp(i.start, zone, true)} · {zone} ·{' '}
               {i.confirmed === null
-                ? t('Underhåll', 'Maintenance')
-                : t('Bekräftad', 'Confirmed') + ' ' + stamp(i.confirmed, zone)}
+                ? t('incidents.maintenance')
+                : t('incidents.confirmed') + ' ' + stamp(i.confirmed, zone)}
             </p>
             {i.ack !== null && (
               <p>
-                {t('Kvitterad', 'Acknowledged')} · {stamp(i.ack, zone, true)}
+                {t('incidents.acknowledged')} · {stamp(i.ack, zone, true)}
               </p>
             )}
             {i.snooze !== null && i.snooze > Date.now() && (
               <p>
-                {t('Tyst till', 'Muted until')} · {stamp(i.snooze, zone, true)}
+                {t('incidents.mutedUntil')} · {stamp(i.snooze, zone, true)}
               </p>
             )}
             {i.confirmed !== null && (
@@ -736,9 +681,9 @@ function Incidents({ api, l, run }: Props) {
                 <div class="flex">
                   <button disabled={i.ack !== null} value="ack">
                     <Check />
-                    {t('Kvittera', 'Acknowledge')}
+                    {t('incidents.acknowledge')}
                   </button>
-                  <button value="snooze">{t('Tysta i 15 minuter', 'Mute for 15 minutes')}</button>
+                  <button value="snooze">{t('incidents.muteFor15Minutes')}</button>
                 </div>
               </form>
             )}
@@ -746,7 +691,7 @@ function Incidents({ api, l, run }: Props) {
         ))}
       </div>
       <div class="box">
-        <h2>{t('Historik', 'History')}</h2>
+        <h2>{t('incidents.history')}</h2>
         {m.incidents
           .filter((i) => i.end !== null)
           .sort((a, b) => b.end! - a.end!)
@@ -754,10 +699,10 @@ function Incidents({ api, l, run }: Props) {
           .map((i) => (
             <div class="info">
               {title(i)} · {stamp(i.start, zone, true)} — {stamp(i.end, zone, true)} ·{' '}
-              {duration(i.end! - i.start)} {i.historical && t('Historisk', 'Historical')}
+              {duration(i.end! - i.start)} {i.historical && t('incidents.historical')}
             </div>
           ))}
-        <h3>{t('Åtgärdslogg', 'Audit log')}</h3>
+        <h3>{t('incidents.auditLog')}</h3>
         {m.audit
           .slice(-100)
           .reverse()
@@ -801,58 +746,41 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
     show(u)
     return () => release(u)
   }, [r.key, r.phase, r.created, scope, allowed, l])
-  if (!e) return <p role="alert">{t('Behörigheten har återkallats.', 'Permission revoked.')}</p>
+  if (!e) return <p role="alert">{t('report.permissionRevoked')}</p>
   return (
     <>
       <select
-        aria-label={t('Mottagarvy', 'Audience')}
+        aria-label={t('report.audience')}
         value={scope}
         onChange={(event) => {
           set(event.currentTarget.value as Audience)
           approve(false)
         }}
       >
-        <option value="operator">{t('Operatör', 'Operator')}</option>
-        <option value="staff">{t('Personal', 'Staff')}</option>
+        <option value="operator">{t('report.operator')}</option>
+        <option value="staff">{t('report.staff')}</option>
         <option disabled={!allowed} value="customer">
-          {t('Kund', 'Customer')}
+          {t('report.customer')}
         </option>
         <option disabled={!allowed} value="supplier">
-          {t('Leverantör', 'Supplier')}
+          {t('report.supplier')}
         </option>
       </select>
-      {!allowed && (
-        <p>
-          {t(
-            'Externa vyer kräver godkänd mottagare när händelsen registreras.',
-            'External previews require recipient approval at event time.',
-          )}
-        </p>
-      )}
+      {!allowed && <p>{t('report.externalPreviewsRequireRecipientApprovalAtEvent')}</p>}
       {external && recipient && (
         <p class="info">
-          {t('Granska mottagare', 'Review recipient')} · {recipient.contact} · {recipient.route}
+          {t('report.reviewRecipient')} · {recipient.contact} · {recipient.route}
         </p>
       )}
       {src && <img class="report" src={src} alt={e.title} onError={() => failed(true)} />}
-      {pngFailed && (
-        <p role="alert">
-          {t(
-            'Bilden är inte tillgänglig. Granska textversionen.',
-            'Image unavailable. Review the text version.',
-          )}
-        </p>
-      )}
+      {pngFailed && <p role="alert">{t('report.imageUnavailableReviewTheTextVersion')}</p>}
       <details>
-        <summary>{t('Textversion', 'Text version')}</summary>
+        <summary>{t('report.textVersion')}</summary>
         <pre>{textReport(e)}</pre>
       </details>
       <label class="check">
         <input type="checkbox" checked={permit} onChange={() => approve(!permit)} />
-        {t(
-          'Jag har granskat mottagare och innehåll. Exporten sparas i klartext.',
-          'I reviewed scope and content. Export saves an unencrypted file.',
-        )}
+        {t('report.iReviewedScopeAndContentExportSaves')}
       </label>
       <div class="flex">
         {['png', 'json', 'html', 'txt'].map((ext) => (
@@ -888,7 +816,7 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
         ))}
       </div>
       <details>
-        <summary>{t('Radera incidentens rapporter', 'Delete incident reports')}</summary>
+        <summary>{t('report.deleteIncidentReports')}</summary>
         <form
           onSubmit={(ev) => {
             ev.preventDefault()
@@ -899,7 +827,7 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
           }}
         >
           <OperatorFields l={l} />
-          <button class="danger">{t('Radera rapporter', 'Delete reports')}</button>
+          <button class="danger">{t('report.deleteReports')}</button>
         </form>
       </details>
     </>
@@ -914,26 +842,26 @@ function Reports(props: Props) {
   const r = rows.find((v) => key(v) === choice) ?? rows[0]
   return (
     <div class="box">
-      <h2>{t('Rapporter', 'Reports')}</h2>
-      <p>{t('Endast förhandsvisning. Inget skickas.', 'Preview only. Nothing is sent.')}</p>
+      <h2>{t('reports.reports')}</h2>
+      <p>{t('reports.previewOnlyNothingIsSent')}</p>
       {r ? (
         <>
           <select
-            aria-label={t('Rapport', 'Report')}
+            aria-label={t('reports.report')}
             value={key(r)}
             onChange={(e) => choose(e.currentTarget.value)}
           >
             {rows.map((v) => (
               <option value={key(v)}>
                 {stamp(v.created, v.zone, true)} · {v.alias} ·{' '}
-                {v.phase === 'open' ? t('Avbrott', 'Outage') : t('Återställd', 'Restored')}
+                {v.phase === 'open' ? t('reports.outage') : t('reports.restored')}
               </option>
             ))}
           </select>
           <Report key={key(r)} {...props} r={r} />
         </>
       ) : (
-        <p>{t('Inga rapporter ännu.', 'No reports yet.')}</p>
+        <p>{t('reports.noReportsYet')}</p>
       )}
     </div>
   )
@@ -944,22 +872,14 @@ function Storage({ api, l, run }: Props) {
   return (
     <>
       <div class="box">
-        <h2>{t('Valv och säkerhetskopia', 'Vault and backup')}</h2>
+        <h2>{t('storage.vaultAndBackup')}</h2>
         <p>
           {(b.bytes / 1048576).toFixed(2)} MiB / 32 MiB ·{' '}
           {b.persistent
-            ? t('Beständig lagring beviljad', 'Persistent storage granted')
-            : t(
-                'Beständighet ej beviljad. Webbläsaren kan rensa data.',
-                'Persistence not granted. The browser may evict data.',
-              )}
+            ? t('storage.persistentStorageGranted')
+            : t('storage.persistenceNotGrantedTheBrowserMayEvict')}
         </p>
-        <p>
-          {t(
-            'Kopian använder din nuvarande lösenfras. Nyckeln utelämnas. Återläs i en tom profil och anslut samma konto igen.',
-            'The backup uses your current passphrase and excludes your API token. Restore in an empty profile and reconnect the same account.',
-          )}
-        </p>
+        <p>{t('storage.theBackupUsesYourCurrentPassphraseAnd')}</p>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -970,17 +890,17 @@ function Storage({ api, l, run }: Props) {
           }}
         >
           <label>
-            {t('Nuvarande lösenfras', 'Current passphrase')}
+            {t('storage.currentPassphrase')}
             <input type="password" name="phrase" autoComplete="off" required />
           </label>
           <button>
             <Download />
-            {t('Spara krypterad kopia', 'Save encrypted backup')}
+            {t('storage.saveEncryptedBackup')}
           </button>
         </form>
       </div>
       <div class="box">
-        <h2>{t('Byt lösenfras', 'Change passphrase')}</h2>
+        <h2>{t('storage.changePassphrase')}</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -996,31 +916,24 @@ function Storage({ api, l, run }: Props) {
         >
           {['first', 'second'].map((key, i) => (
             <label>
-              {i
-                ? t('Bekräfta', 'Confirm')
-                : t('Ny lösenfras, minst 12 tecken', 'New passphrase, at least 12 characters')}
+              {i ? t('storage.confirm') : t('storage.newPassphraseAtLeast12Characters')}
               <input name={key} type="password" required minLength={12} maxLength={512} autoComplete="off" />
             </label>
           ))}
-          <button>{t('Byt och lås', 'Change and lock')}</button>
+          <button>{t('storage.changeAndLock')}</button>
         </form>
       </div>
       <div class="box">
-        <h2>{t('Radera lokala uppgifter', 'Delete local data')}</h2>
-        <p>
-          {t(
-            'Hela valvet raderas permanent. Säkerhetskopior på disk påverkas inte.',
-            'This permanently deletes the entire vault. File backups are unaffected.',
-          )}
-        </p>
+        <h2>{t('storage.deleteLocalData')}</h2>
+        <p>{t('storage.thisPermanentlyDeletesTheEntireVaultFile')}</p>
         <button
           class="danger"
           onClick={() => {
-            if (confirm(t('Radera valvet permanent?', 'Permanently delete vault?'))) void run(b.remove)
+            if (confirm(t('storage.permanentlyDeleteVault'))) void run(b.remove)
           }}
         >
           <Trash2 />
-          {t('Radera valvet', 'Delete vault')}
+          {t('storage.deleteVault')}
         </button>
       </div>
     </>
@@ -1031,13 +944,13 @@ export function Operator({ api }: { api: API }) {
     l = active(m).lang,
     t = tx(l)
   const tabs = [
-    { name: t('Källa', 'Source'), view: Source, icon: Server },
-    { name: t('Tjänster', 'Services'), view: Directory, icon: Layers },
-    { name: t('Skärmar', 'Displays'), view: Profiles, icon: Monitor },
-    { name: t('Tema', 'Theme'), view: ThemeEditor, icon: Palette },
-    { name: t('Incidenter', 'Incidents'), view: Incidents, icon: Activity },
-    { name: t('Rapporter', 'Reports'), view: Reports, icon: FileText },
-    ...(api.browser ? [{ name: t('Valv', 'Vault'), view: Storage, icon: LockKeyhole }] : []),
+    { name: t('operator.source'), view: Source, icon: Server },
+    { name: t('operator.services'), view: Directory, icon: Layers },
+    { name: t('operator.displays'), view: Profiles, icon: Monitor },
+    { name: t('operator.theme'), view: ThemeEditor, icon: Palette },
+    { name: t('operator.incidents'), view: Incidents, icon: Activity },
+    { name: t('operator.reports'), view: Reports, icon: FileText },
+    ...(api.browser ? [{ name: t('operator.vault'), view: Storage, icon: LockKeyhole }] : []),
   ]
   const [index, show] = useState(
     m.config.services.length && queue(m).all.length ? tabs.findIndex((v) => v.view === Incidents) : 0,
@@ -1051,15 +964,12 @@ export function Operator({ api }: { api: API }) {
     message('')
     try {
       await task()
-      message(success ?? t('Klart', 'Done'))
+      message(success ?? t('operator.done'))
     } catch (err) {
       message(
         err instanceof Error && err.message === 'conflict'
-          ? t('Uppgifterna har ändrats. Granska och försök igen.', 'State changed. Review and retry.')
-          : t(
-              'Kunde inte spara. Kontrollera fält, behörighet, beroenden och öppna incidenter.',
-              'Could not save. Check values, permissions, dependencies and unresolved incidents.',
-            ),
+          ? t('operator.stateChangedReviewAndRetry')
+          : t('operator.couldNotSaveCheckValuesPermissionsDependencies'),
       )
     } finally {
       wait(false)
@@ -1072,21 +982,21 @@ export function Operator({ api }: { api: API }) {
           <Mark />
           {brand.name}
         </span>
-        <span class="badge">{api.browser ? t('Webbläsare', 'Browser') : t('Lokalt', 'Local')}</span>
+        <span class="badge">{api.browser ? t('operator.browser') : t('operator.local')}</span>
         <div class="end flex">
           <button onClick={api.lock}>
             <LockKeyhole />
-            {t('Lås', 'Lock')}
+            {t('operator.lock')}
           </button>
           <button class="primary" onClick={api.leave}>
             <Monitor />
-            {t('Driftvy', 'Wallboard')}
+            {t('operator.wallboard')}
           </button>
         </div>
       </header>
       <main class="workspace">
         <aside>
-          <h1>{t('Operatör', 'Operator')}</h1>
+          <h1>{t('operator.operator')}</h1>
           <nav>
             {tabs.map(({ icon: Icon, name }, i) => (
               <button

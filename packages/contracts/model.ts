@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { validLogo, logoLimit } from './logo.ts'
+import { languages } from './language.ts'
 
 export const id = z.string().regex(/^[A-Za-z0-9_-]{1,96}$/)
 export const time = z.int().min(0).max(8640000000000000)
@@ -14,7 +15,7 @@ export const publicLabel = label.refine(
   'Use a public alias',
 )
 const optionalLabel = z.union([label, z.literal('')])
-export const locale = z.enum(['sv', 'en'])
+export const locale = z.enum(languages)
 export type Lang = z.infer<typeof locale>
 export const zone = z
   .string()

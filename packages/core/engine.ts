@@ -16,6 +16,7 @@ import {
   type Command,
 } from '../contracts/model.ts'
 
+import { tx } from '../contracts/language.ts'
 export const defaults = {
   poll: 60000,
   grace: 15000,
@@ -67,15 +68,16 @@ export function empty(lang: Lang = 'sv', zone = 'UTC'): Model {
 }
 export const active = (m: Model) => m.config.profiles.find((p) => p.id === m.config.active)!
 export function mapping(o: Observation, lang: Lang): Service {
+  const t = tx(lang)
   return {
     id: o.id,
     alias: publicLabel.safeParse(o.name).success ? o.name : '#' + o.id.slice(0, 20),
-    site: lang === 'sv' ? 'Huvudkontor' : 'Main',
+    site: t('defaults.main'),
     group: '',
     customer: '1',
     priority: 2,
-    owner: lang === 'sv' ? 'Drift' : 'Operations',
-    next: lang === 'sv' ? 'Kontrollera tjänsten' : 'Check the service',
+    owner: t('defaults.operations'),
+    next: t('defaults.next'),
     supplier: '—',
     dependencies: [],
     sla: '',

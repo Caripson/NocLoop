@@ -67,7 +67,17 @@ for (const file of [...git, ...dist, ...files('dist-local'), offline]) {
     )
   }
 }
-for (const route of ['', 'en/', 'guide/', 'en/guide/', 'about/', 'en/about/', 'app/', 'demo/']) {
+for (const route of [
+  '',
+  'en/',
+  'guide/',
+  'en/guide/',
+  'about/',
+  'en/about/',
+  'app/',
+  'demo/',
+  'translate/',
+]) {
   const html = readFileSync('dist/' + route + 'index.html', 'utf8')
   requireCondition(
     html.includes('lang="' + (route.startsWith('en/') ? 'en' : 'sv') + '"') && html.includes(brand.name),

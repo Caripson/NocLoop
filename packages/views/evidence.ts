@@ -6,27 +6,27 @@ export function project(input: Packet, scope: Audience, lang: Lang) {
   if ((scope === 'customer' || scope === 'supplier') && !p.approved) throw Error('denied')
   const t = tx(lang)
   const fields: [string, string][] = [
-    [t('Tjänst', 'Service'), p.alias],
-    [t('Status', 'Status'), p.phase === 'open' ? t('Avbrott', 'Outage') : t('Återställd', 'Restored')],
-    [t('Prioritet', 'Priority'), 'P' + p.priority],
-    [t('Start enligt källan', 'Provider onset'), stamp(p.start, p.zone, true) + ' ' + p.zone],
+    [t('evidence.service'), p.alias],
+    [t('evidence.status'), p.phase === 'open' ? t('evidence.outage') : t('evidence.restored')],
+    [t('evidence.priority'), 'P' + p.priority],
+    [t('evidence.providerOnset'), stamp(p.start, p.zone, true) + ' ' + p.zone],
     ['UTC', new Date(p.start).toISOString()],
-    [t('Senast verifierad', 'Last verified'), stamp(p.success, 'UTC', true) + ' UTC'],
-    [t('Avbrottstid enligt källan', 'Provider duration'), p.end === null ? '—' : duration(p.end - p.start)],
-    [t('Slut', 'End'), p.end === null ? '—' : new Date(p.end).toISOString()],
-    [t('Skapad', 'Generated'), new Date(p.created).toISOString()],
+    [t('evidence.lastVerified'), stamp(p.success, 'UTC', true) + ' UTC'],
+    [t('evidence.providerDuration'), p.end === null ? '—' : duration(p.end - p.start)],
+    [t('evidence.end'), p.end === null ? '—' : new Date(p.end).toISOString()],
+    [t('evidence.generated'), new Date(p.created).toISOString()],
   ]
-  if (scope === 'operator' || scope === 'staff') fields.push([t('Ansvarig', 'Owner'), p.owner])
-  if (scope === 'operator' || scope === 'supplier') fields.push([t('Leverantör', 'Supplier'), p.supplier])
-  if (scope !== 'customer') fields.push([t('Nästa åtgärd', 'Next action'), p.next])
+  if (scope === 'operator' || scope === 'staff') fields.push([t('evidence.owner'), p.owner])
+  if (scope === 'operator' || scope === 'supplier') fields.push([t('evidence.supplier'), p.supplier])
+  if (scope !== 'customer') fields.push([t('evidence.nextAction'), p.next])
   if (scope === 'operator')
-    fields.push([t('Bekräftad lokalt', 'Locally confirmed'), stamp(p.confirmed, 'UTC', true) + ' UTC'])
+    fields.push([t('evidence.locallyConfirmed'), stamp(p.confirmed, 'UTC', true) + ' UTC'])
   return {
     version: 1,
     lang,
     scope,
     phase: p.phase,
-    title: t('Återskapad incidentvy', 'Regenerated incident view'),
+    title: t('evidence.regeneratedIncidentView'),
     fields,
     latency: scope === 'customer' ? [] : p.latency,
   }

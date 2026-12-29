@@ -17,9 +17,9 @@ export function ThemeEditor(props: Props) {
   return (
     <section class="box theme-editor">
       <div class="theme-heading">
-        <h2>{t('Skärmtema', 'Display theme')}</h2>
+        <h2>{t('theme.displayTheme')}</h2>
         <select
-          aria-label={t('Skärmprofil', 'Screen profile')}
+          aria-label={t('theme.screenProfile')}
           value={p.id}
           onChange={(e) => select(e.currentTarget.value)}
         >
@@ -51,10 +51,10 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
   const palette = themeStyle({ ...theme, ...colors })!
   const valid = themeSchema.safeParse(theme)
   const presets = [
-    [t('Grafit', 'Graphite'), '#101419', '#a9c5ff'],
-    [t('Hav', 'Ocean'), '#09243c', '#7ce2f9'],
-    [t('Skog', 'Forest'), '#0b2924', '#aceda0'],
-    [t('Ljus', 'Light'), '#faf8f3', '#83321e'],
+    [t('theme.graphite'), '#101419', '#a9c5ff'],
+    [t('theme.ocean'), '#09243c', '#7ce2f9'],
+    [t('theme.forest'), '#0b2924', '#aceda0'],
+    [t('theme.light'), '#faf8f3', '#83321e'],
   ]
   return (
     <form
@@ -71,32 +71,32 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
             type: 'configure',
             config,
             by: 'Operator',
-            note: t('Skärmtema', 'Display theme'),
+            note: t('theme.displayTheme'),
           })
         })
       }}
     >
-      <div class="theme-preview" style={palette} aria-label={t('Förhandsvisning', 'Preview')} role="group">
+      <div class="theme-preview" style={palette} aria-label={t('theme.preview')} role="group">
         <div class="sample-head">
           <Identity theme={theme} />
           <b>
             <Activity />
-            {t('Patrull', 'Patrol')}
+            {t('theme.patrol')}
           </b>
           <span>09:00:12</span>
         </div>
         <div class="sample-body">
-          <strong>{t('Översikt', 'Overview')}</strong>
+          <strong>{t('theme.overview')}</strong>
           <div>
             <CircleCheck />
-            {t('I drift', 'Healthy')}
+            {t('theme.healthy')}
           </div>
           <div>
             <ShieldAlert />
-            {t('Avbrott', 'Down')}
+            {t('theme.down')}
           </div>
         </div>
-        <div class="sample-caption">{t('Förhandsvisning · exempeldata', 'Preview · example data')}</div>
+        <div class="sample-caption">{t('theme.previewExampleData')}</div>
       </div>
       <div class="presets">
         {presets.map(([label, background, accent]) => {
@@ -116,14 +116,14 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
       </div>
       <div class="grid">
         {(['background', 'accent'] as const).map((field) => {
-          const label = field === 'accent' ? t('Accentfärg', 'Accent color') : t('Bakgrund', 'Background')
+          const label = field === 'accent' ? t('theme.accentColor') : t('theme.background')
           return (
             <div key={field} class="theme-color">
               <label for={'theme-' + field}>{label}</label>
               <div>
                 <input
                   type="color"
-                  aria-label={label + ' ' + t('färgväljare', 'picker')}
+                  aria-label={label + ' ' + t('theme.picker')}
                   value={colors[field]}
                   onInput={(e) => change({ [field]: e.currentTarget.value })}
                 />
@@ -145,13 +145,12 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
       </div>
       {palette['--patrol'] !== colors.accent.toLowerCase() && (
         <div class="info">
-          {t('För bättre kontrast visas accentfärgen som', 'For readability, the accent is displayed as')}{' '}
-          {palette['--patrol']}
+          {t('theme.forReadabilityTheAccentIsDisplayedAs')} {palette['--patrol']}
         </div>
       )}
       <div class="grid">
         <label>
-          {t('Företagsnamn på skärmen', 'Company name on screen')}
+          {t('theme.companyNameOnScreen')}
           <input
             name="displayTitle"
             value={theme.title}
@@ -162,10 +161,10 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
         </label>
         <div class="logo-select">
           <label for="profile-logo">
-            {t('Logotyp', 'Logo')}
+            {t('theme.logo')}
             <span class="btn">
               <ImagePlus />
-              {theme.logo ? t('Byt logotyp', 'Replace logo') : t('Lägg till logotyp', 'Add logo')}
+              {theme.logo ? t('theme.replaceLogo') : t('theme.addLogo')}
             </span>
           </label>
           <input
@@ -198,7 +197,7 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
               checked={theme.plate}
               onChange={(e) => change({ plate: e.currentTarget.checked })}
             />
-            {t('Vit bakgrund under logotypen', 'White backing for the logo')}
+            {t('theme.whiteBackingForTheLogo')}
           </label>
           <button
             type="button"
@@ -210,35 +209,24 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
             }}
           >
             <Trash2 />
-            {t('Ta bort logotyp', 'Remove logo')}
+            {t('theme.removeLogo')}
           </button>
         </div>
       )}
       {failed && (
         <div class="warning" role="alert">
-          {t(
-            'Kunde inte läsa bilden. Välj en mindre PNG, JPEG eller WebP.',
-            'Cannot read the image. Choose a smaller PNG, JPEG or WebP.',
-          )}
+          {t('theme.cannotReadTheImageChooseASmaller')}
         </div>
       )}
       {!valid.success && (
         <div role="alert" class="warning">
-          {t(
-            'Ange sexsiffrig hexkod med # och ett publikt namn utan kontaktuppgifter.',
-            'Use six hex digits after # and a public name without contact details.',
-          )}
+          {t('theme.useSixHexDigitsAfterAndA')}
         </div>
       )}
-      <p>
-        {t(
-          'PNG, JPEG eller WebP upp till 4 MB. Bilden skalas ned på enheten. Använd en logotyp som får visas på den här skärmen. Den följer inte med i rapporter.',
-          'Use a PNG, JPEG or WebP up to 4 MB. Your device resizes the image. Choose a logo approved for this display. Reports exclude it.',
-        )}
-      </p>
+      <p>{t('theme.useAPNGJPEGOrWebPUp')}</p>
       <div class="flex theme-actions">
         <button class="primary" disabled={!valid.success || busy}>
-          {t('Spara tema', 'Save theme')}
+          {t('theme.saveTheme')}
         </button>
         <button
           type="button"
@@ -249,7 +237,7 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
           }}
         >
           <RotateCcw />
-          {t('Återställ standard', 'Restore default')}
+          {t('theme.restoreDefault')}
         </button>
       </div>
     </form>

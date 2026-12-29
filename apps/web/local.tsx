@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { LockKeyhole, Settings } from 'lucide-preact'
 import '../../packages/views/common.css'
 import { active, empty } from '../../packages/core/engine.ts'
-import { modelSchema, type Model, type Command } from '../../packages/contracts/model.ts'
+import { modelSchema, type Model, type Command, type Lang } from '../../packages/contracts/model.ts'
 import { Wall, Language, Mark } from '../../packages/views/Wall.tsx'
 import { tx } from '../../packages/views/format.ts'
 import { brand } from '../../brand.ts'
@@ -34,7 +34,7 @@ function Local() {
   const [now, tick] = useState(Date.now())
   const [lost, disconnect] = useState(true)
   const [pair, prompt] = useState(false)
-  const [lang, language] = useState<'sv' | 'en'>('sv')
+  const [lang, language] = useState<Lang>('sv')
   const [error, warn] = useState(false)
   const [session, assign] = useState<Session | null>(null)
   const current = useRef(session),
@@ -171,20 +171,15 @@ function Local() {
             <Mark />
             {brand.name}
           </span>
-          <span class="badge">{t('Lokal tjänst', 'Companion')}</span>
+          <span class="badge">{t('pairing.companion')}</span>
           <div class="end">
             <Language lang={lang} set={language} />
           </div>
         </header>
         <main class="gate-main">
           <div class="gate-intro">
-            <h1>{t('Öppna operatörsläget', 'Open operator mode')}</h1>
-            <p>
-              {t(
-                'Använd en separat webbläsarprofil. Kör följande på enheten. Koden gäller i två minuter.',
-                'Use a separate browser profile. Run this on the device. The code expires after two minutes.',
-              )}
-            </p>
+            <h1>{t('pairing.openOperatorMode')}</h1>
+            <p>{t('pairing.useASeparateBrowserProfileRunThis')}</p>
             <pre>npm run pair</pre>
           </div>
           <section class="box">
@@ -208,7 +203,7 @@ function Local() {
               }}
             >
               <label>
-                {t('Engångskod', 'Pairing code')}
+                {t('pairing.pairingCode')}
                 <input
                   type="password"
                   autoComplete="off"
@@ -218,17 +213,13 @@ function Local() {
                   required
                 />
               </label>
-              {error && (
-                <div role="alert">
-                  {t('Kontrollera koden eller försök senare.', 'Check the code or try again later.')}
-                </div>
-              )}
+              {error && <div role="alert">{t('pairing.checkTheCodeOrTryAgainLater')}</div>}
               <button class="primary">
                 <LockKeyhole />
-                {t('Parkoppla', 'Pair')}
+                {t('pairing.pair')}
               </button>
             </form>
-            <button onClick={lock}>{t('Tillbaka', 'Back')}</button>
+            <button onClick={lock}>{t('pairing.back')}</button>
           </section>
         </main>
       </div>
@@ -236,10 +227,10 @@ function Local() {
   return (
     <main class="presentation">
       <header class="tv-bar">
-        <span>{t('Lokal tjänst · läsvy', 'Local · viewer')}</span>
+        <span>{t('pairing.localViewer')}</span>
         <button class="end" onClick={() => prompt(true)}>
           <Settings />
-          {t('Parkoppla', 'Pair')}
+          {t('pairing.pair')}
         </button>
       </header>
       <Wall m={model} mode="local" lost={lost} now={now} />

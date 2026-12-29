@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { modelSchema, id, time } from '../../packages/contracts/model.ts'
+import { modelSchema, id, time, type Lang } from '../../packages/contracts/model.ts'
 import { quota, quotaSchema, credential } from '../../packages/core/provider.ts'
 import { empty } from '../../packages/core/engine.ts'
 
@@ -132,7 +132,7 @@ export async function restore(file: File, phrase: string) {
   const { data } = await open(JSON.parse(await file.text()), phrase)
   return portable(data)
 }
-export function blank(lang: 'sv' | 'en'): Data {
+export function blank(lang: Lang): Data {
   return {
     version: 1,
     model: empty(lang, Intl.DateTimeFormat().resolvedOptions().timeZone),
