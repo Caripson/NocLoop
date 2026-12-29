@@ -199,3 +199,15 @@ The 12 restart samples per engine had the following times from process launch to
 A separate 48-minute branded diagnostic at 2ab7dba used Chromium with the browser and local editions. Both recorded five incident takeovers, a simulated network interruption and one planned restart. Both finished without a crash or a failed check. This was a short rehearsal on the development Mac.
 
 Med en testlogotyp och tre samtidiga incidenter fick varje webbläsare starta om tolv gånger. De sista två omstarterna visade återställning och därefter patrull. Skärmprofil, färger, logotyp och rapportbilder fanns kvar. Riktiga strömavbrott och fysisk kioskdrift återstår att prova.
+
+## Display design and appearance · 2026-12-29
+
+At 663f800 the three engines passed 132 browser cases, including profile colours, a manual Graphite selection, reset, keyboard focus, cross-tab changes and storage isolation in hosted and offline demos. The checked-in suite covers the system preference changing while the page is open and blocked browser storage. The company logo and palette stayed in place across local operator colour changes and a reload. Automated axe checks included six dark routes. A 320 px preview initially exceeded its height by seven pixels. The corrected layout expands on small devices.
+
+At 1920 × 1080 Chromium measured a 48.22 px main status and a 28.03 px source label in the full-size simulation. At 3840 × 2160 the same labels measured 96.43 and 56.06 px. The layout tests check both languages, text sizes and overflow, including the 429 case. These measurements do not verify readability on a TV.
+
+A separate visual sizing pass used 13 widths from 320 to 1920 px, three engines, both home pages with each example, plus guides, app, demo and editors. The first 507 combinations found 48 cases of excess bottom padding in the same simulated patrol panel. Reducing the padding removed all 48 on repeat. Static navigation also worked with JavaScript disabled at both root and project paths in both languages.
+
+During development a running test used the new 378-message source catalogue against a 377-message build. The WebKit progress count assertion failed. Rebuilding before starting the suite cleared the mismatch. The same count remains a required check.
+
+Valet av ljust eller mörkt läge har provats med systembyte, tangentbord, flera flikar och blockerad lagring. Demon och de fristående filerna sparar inget utseendeval. Kvar att testa är läsavstånd, fysisk skärm, långvarig drift på målenheten och skarpa webbadressen.

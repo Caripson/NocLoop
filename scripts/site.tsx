@@ -17,6 +17,7 @@ import {
   Palette,
 } from 'lucide-preact'
 import { Preview } from './Preview.tsx'
+import { ScreenGuide, Support } from './ScreenGuide.tsx'
 import { brand as b } from '../brand.ts'
 import { Mark } from '../packages/views/Mark.tsx'
 import type { Lang } from '../packages/contracts/model.ts'
@@ -141,7 +142,7 @@ function site(lang: Lang, page: string) {
                       {tour}
                     </a>
                   </div>
-                  <a class="install" href={guide}>
+                  <a class="install" href={guide + '#local'}>
                     <Download />
                     {install}
                     <ChevronRight />
@@ -236,7 +237,7 @@ function site(lang: Lang, page: string) {
                     {browser ? (
                       hero
                     ) : (
-                      <a href={guide} class="btn">
+                      <a href={guide + '#local'} class="btn">
                         {install}
                         <ArrowRight />
                       </a>
@@ -323,7 +324,14 @@ function site(lang: Lang, page: string) {
             {page === 'guide/' ? (
               <>
                 <h1>{t('Kom igång', 'Getting started')}</h1>
-                <h2>{t('Webbappen', 'Browser')}</h2>
+                <nav aria-label={t('I guiden', 'In this guide')} class="guide-index">
+                  <a href="#browser">{t('Webbappen', 'Browser')}</a>
+                  <a href="#local">{install}</a>
+                  <a href="#display">{t('Skärm och tema', 'Display and theme')}</a>
+                  <a href="#recover">{t('Omstart', 'Restart')}</a>
+                  <a href={home + 'about/#support'}>{t('Testade miljöer', 'Tested platforms')}</a>
+                </nav>
+                <h2 id="browser">{t('Webbappen', 'Browser')}</h2>
                 <p>{copy}</p>
                 <ol>
                   {(en
@@ -344,7 +352,7 @@ function site(lang: Lang, page: string) {
                   ))}
                 </ol>
                 {hero}
-                <h2>{install}</h2>
+                <h2 id="local">{install}</h2>
                 <p>
                   {t(
                     'Du behöver Git, Node.js 24 och npm. Kör i en terminal på enheten. Ange bara en skrivskyddad nyckel vid den dolda frågan.',
@@ -370,6 +378,7 @@ function site(lang: Lang, page: string) {
                     {t('Autostart, Docker, Pi och återställning', 'Startup, Docker, Pi and recovery')}
                   </a>
                 </p>
+                <ScreenGuide lang={lang} root={root} />
                 <h2>{privacy}</h2>
                 <p>{privacyText}</p>
               </>
@@ -395,6 +404,7 @@ function site(lang: Lang, page: string) {
                   )}
                 </p>
                 <p>{privacyText}</p>
+                <Support lang={lang} />
                 <h2>{t('Anpassa era skärmar', 'Brand your displays')}</h2>
                 <p>
                   {t(
@@ -436,6 +446,7 @@ function site(lang: Lang, page: string) {
         </span>
         <a href={home + '#compare'}>{modes}</a>
         <a href={home + '#privacy'}>{privacy}</a>
+        <a href={guide}>{t('Guide', 'Guide')}</a>
         <a href={home + 'about/'}>{t('Om', 'About')}</a>
         <a href={root + 'theme/#' + lang}>{t('Prova ett tema', 'Try a theme')}</a>
         <a href={root + 'translate/#' + lang}>{t('Hjälp till att översätta', 'Help translate')}</a>

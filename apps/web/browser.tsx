@@ -304,7 +304,7 @@ function Browser() {
           {t('vault.home')}
         </a>
         <a href={'../demo/#' + l}>{t('vault.tryDemo')}</a>
-        <a href={home + 'guide/'}>{t('vault.installLocally')}</a>
+        <a href={home + 'guide/#local'}>{t('vault.installLocally')}</a>
         <a href={'../translate/#' + (l === 'sv' ? 'sv' : 'en')}>{t('demo.translate')}</a>
       </footer>
     </div>

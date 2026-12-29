@@ -326,7 +326,7 @@
   font-size: 1.05em;
 }
 .scene-list {
-  padding: 1.35em 1.55em;
+  padding: 1.08em 1.55em;
 }
 .scene-service {
   gap: 0.7em;
@@ -883,4 +883,74 @@
   .scene-switch button[aria-pressed='true'] {
     border: 2px solid ButtonText;
   }
+}
+.support {
+  margin: 1.55rem 0 2.45rem;
+  border-block: 1px solid var(--line);
+}
+.support > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.64fr) minmax(0, 1.36fr);
+  gap: 1.6rem;
+  align-items: start;
+  padding: 1.35rem 0;
+}
+.support > div + div {
+  border-top: 1px solid var(--line);
+}
+.support dt,
+.guide-actions,
+.guide-note {
+  display: flex;
+  align-items: center;
+  gap: 0.64rem;
+}
+.support dt {
+  font-weight: 620;
+  letter-spacing: -0.03em;
+}
+.support dd {
+  color: var(--muted);
+  font-size: 1.025rem;
+  line-height: 1.65;
+}
+.support svg,
+.guide-note svg {
+  color: var(--accent);
+}
+.guide-actions {
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+.guide-note {
+  background: var(--accent-soft);
+  padding: 1rem 1.15rem;
+  border-radius: 0.9rem;
+}
+.block .guide-note {
+  color: var(--secondary);
+  font-size: 0.98rem;
+}
+.reading code {
+  font: 500 0.92em var(--mono);
+  color: var(--ink);
+}
+.reading h2:target {
+  scroll-margin-top: 1.6em;
+}
+@media (max-width: 680px) {
+  .support > div {
+    grid-template-columns: 1fr;
+    gap: 0.42rem;
+  }
+}
+.guide-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.25rem;
+  font-weight: 545;
+}
+.guide-index a {
+  padding: 0.52rem 0;
+  text-underline-offset: 0.35em;
 }
