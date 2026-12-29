@@ -226,7 +226,7 @@ async function checkBrowser(
     await expect(rootElement).toHaveAttribute('data-appearance', appearance)
     const ready = Date.now()
     const saved = async () => {
-      const data = await readVault(page, phrase)
+      const { data } = await readVault(page, phrase)
       verify(engine.name(), data.model, trial, checkWebImages(data))
     }
     await expect(saved).toPass({ timeout: 10000, intervals: [200, 500] })

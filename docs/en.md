@@ -108,6 +108,8 @@ Compare the [operator report](screens/report-operator-en.webp) and [customer rep
 
 GitHub Pages receives ordinary hosting traffic and logs IP addresses. NocLoop operates no telemetry, incident or credential service. Your key travels directly to UptimeRobot over HTTPS. Its terms apply. Administrators, extensions and running scripts may observe an unlocked session.
 
+The meter under **Vault** counts encrypted records and report images toward the 32 MiB vault limit. The browser may report a different size for the whole site. The limit does not reserve disk space. Leave room for updates and backups.
+
 Save an encrypted backup in **Vault** using the current passphrase. Old archives still require their old passphrase after rotation. Test restore in an empty profile, reconnect the same account with a new read-only token and review services, profiles and recipient approval. Restores disarm external previews. Deletion leaves downloaded copies untouched. Without a valid backup and its passphrase, eviction, clearing storage or changing origins can cause permanent loss. See the [companion runbook](operations.md) for local recovery.
 
 ## Cost and integrations

@@ -201,6 +201,15 @@ test('legacy image migration is atomic, keeps ciphertext stable and preserves po
   await expect(unlocked.vault.write(unlocked.data)).rejects.toThrow()
   const settings = page.getByRole('button', { name: 'Vault', exact: true })
   await settings.click()
+  const meter = page.locator('#vault-size')
+  await expect(meter).toHaveAccessibleName('Encrypted vault data')
+  await expect(meter).toHaveJSProperty(
+    'value',
+    later.values.reduce((sum, row) => sum + row.ciphertext.length, 0),
+  )
+  await expect(meter).toHaveJSProperty('max', 32 * 1024 * 1024)
+  await expect(meter).toHaveAttribute('aria-valuetext', / KiB \/ 32 MiB$/)
+  await expect(meter).toHaveAccessibleDescription(/additional space/)
   await page.locator('[name=phrase]').fill(phrase)
   const waiting = page.waitForEvent('download')
   await page.getByText('Save encrypted backup').click()

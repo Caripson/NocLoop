@@ -20,6 +20,7 @@ export async function readVault(page: Page, phrase: string) {
       }),
   )
   const { vault, data } = await Vault.unlock(raw, phrase)
+  const vaultBytes = vault.size
   vault.close()
-  return data
+  return { data, vaultBytes }
 }

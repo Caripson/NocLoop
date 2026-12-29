@@ -7,6 +7,7 @@ export interface Operator {
   browser?: {
     connected: boolean
     bytes: number
+    capacity: number
     persistent: boolean
     connect: (key: string) => Promise<void>
     backup: (phrase: string) => Promise<void>

@@ -885,12 +885,30 @@ function Reports(props: Props) {
 function Storage({ api, l, run }: Props) {
   const b = api.browser!,
     t = tx(l)
+  const number = new Intl.NumberFormat(l, { maximumFractionDigits: 2 })
+  const formatSize = (n: number) =>
+    n < 1048576 ? number.format(n / 1024) + ' KiB' : number.format(n / 1048576) + ' MiB'
+  const size = formatSize(b.bytes) + ' / ' + formatSize(b.capacity)
   return (
     <>
       <div class="box">
         <h2>{t('storage.vaultAndBackup')}</h2>
+        <div class="vault-usage">
+          <div>
+            <label for="vault-size">{t('storage.encryptedData')}</label>
+            <span>{size}</span>
+          </div>
+          <meter
+            id="vault-size"
+            aria-valuetext={size}
+            aria-describedby="vault-size-help"
+            min={0}
+            max={b.capacity}
+            value={b.bytes}
+          />
+          <p id="vault-size-help">{t('storage.sizeNote')}</p>
+        </div>
         <p>
-          {(b.bytes / 1048576).toFixed(2)} MiB / 32 MiB ·{' '}
           {b.persistent
             ? t('storage.persistentStorageGranted')
             : t('storage.persistenceNotGrantedTheBrowserMayEvict')}

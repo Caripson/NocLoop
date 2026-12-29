@@ -507,6 +507,7 @@ async function run(kind: 'local' | 'web') {
     // requested duration cuts across an incident or a pending recovery.
     const remaining = lastSync + 5000 - Date.now()
     if (remaining > 0) await delay(remaining)
+    let vaultBytes: number | undefined
     let verified: {
       episodes: number
       reports: number
@@ -529,9 +530,10 @@ async function run(kind: 'local' | 'web') {
           check.close()
         }
       } else {
-        const data = await readVault(page, phrase)
-        model = data.model
-        images = checkWebImages(data)
+        const saved = await readVault(page, phrase)
+        model = saved.data.model
+        vaultBytes = saved.vaultBytes
+        images = checkWebImages(saved.data)
       }
       let mismatches = images.invalidImages
       for (const [at, accepted] of confirmations) {
@@ -588,6 +590,7 @@ async function run(kind: 'local' | 'web') {
       completed,
       recoveries,
       switches,
+      vaultBytes,
       verified,
       calls,
       peak,

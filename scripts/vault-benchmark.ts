@@ -7,6 +7,7 @@ import { blank, encode, fresh } from '../apps/web/vault.ts'
 import { png } from '../apps/companion/images.ts'
 import { replay } from '../fixtures/scenario.ts'
 import { brand } from '../brand.ts'
+import { readVault } from './read-fixture.ts'
 
 const password = 'synthetic local performance test'
 type Counters = { writes: number; ciphertext: number }
@@ -99,6 +100,13 @@ try {
           if ((await page.locator('.operator .notice').textContent()) !== 'Done') throw Error('Edit failed')
           written.push(await page.evaluate(() => (window as unknown as BenchmarkWindow).counters))
         }
+        const { vaultBytes } = await readVault(page, password)
+        await page.getByRole('button', { name: 'Vault', exact: true }).click()
+        const meter = await page.locator('#vault-size').evaluate((element: HTMLMeterElement) => element.value)
+        if (meter !== vaultBytes) throw Error('Vault meter does not match stored data')
+        const estimatedOriginBytes = await page.evaluate(
+          async () => (await navigator.storage?.estimate?.().catch(() => undefined))?.usage ?? null,
+        )
         if (unexpected) throw Error('Unexpected request')
         const median = (values: number[]) => values.slice(1).sort((a, b) => a - b)[2]
         console.log(
@@ -110,6 +118,8 @@ try {
             ),
             images: count,
             bytes: e.ciphertext.length,
+            vaultBytes,
+            estimatedOriginBytes,
             unlockMs: unlock,
             saveMs: save,
             medianUnlock: median(unlock),

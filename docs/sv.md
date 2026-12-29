@@ -123,6 +123,8 @@ Jämför [operatörens rapport](screens/report-operator-sv.webp) och [kundens ra
 
 GitHub Pages tar emot vanliga webbfrågor och loggar IP-adresser. NocLoop samlar inte in telemetri, nycklar eller incidenter på en server. Nyckeln skickas direkt till UptimeRobot via HTTPS, vars villkor gäller för dina mätningar. En upplåst profil kan läsas av den som kontrollerar datorn, tillägg eller webbplatsens kod.
 
+Mätaren under **Valv** visar hur mycket av valvets 32 MiB som används för krypterade uppgifter och rapportbilder. Webbläsaren kan visa en annan storlek för hela webbplatsen. Gränsen reserverar inget diskutrymme. Lämna plats för uppdateringar och säkerhetskopior.
+
 Spara en krypterad kopia under **Valv**, med nuvarande lösenfras. En ny lösenfras låser inte upp gamla kopior. Testa återläsning i en tom profil, ange samma kontos nya läsnyckel och granska tjänster, mottagare och profiler. Godkännanden för externa vyer måste göras om. Radering lämnar filkopior orörda. Utan lösenfras och giltig kopia kan data gå förlorade vid rensning, gallring eller byte av webbplats. För lokal drift, se [driftguiden](operations.md).
 
 ## Kostnad och anslutningar

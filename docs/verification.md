@@ -312,3 +312,19 @@ A separate local operator could switch the pairing page and tab title to Swedish
 On `6be50a5`, the static build bundled each of the twelve referenced wallboard examples once. The web output fell from 3,439,251 to 2,468,071 bytes. A temporary copy contained additional synthetic files in the screenshot, generated metadata and artifact directories. They were absent from the site and from the nine files staged by the manual release workflow. A file added directly to the built site stopped packaging before archive creation. The workflow shell step ran locally, without uploading anything. The local service build also worked with the entire screenshot directory absent.
 
 A local profile previously stored the low refresh choice while its display still redrew on the connection check interval. In the regression test a simulated 1.8 seconds changed the old clock. On the corrected display the clock held, a fresh incident appeared before the next five-second tick, and the next tick advanced the clock. All three engines passed this controlled-clock test three times each. The watchdog and provider schedule remain independent of the display clock.
+
+## Vault and browser storage · 2026-12-29
+
+The browser meter counts the encoded ciphertext in the vault and its report images. The 32 MiB application budget includes room for metadata changes. Writes stop at 98% of that budget and the browser can run out of space sooner. The [browser origin estimate](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/estimate) covers the whole origin and can be approximate. It cannot determine the number of pictures saved or the actual size on disk.
+
+`npm run benchmark:vault` read the encrypted database back after six small edits, compared the meter to the stored values and recorded the following sizes in bytes. The sample contains 64 fictional report pictures. Each edit wrote one record with a median of 78,312 bytes in each engine.
+
+|Engine|Encoded ciphertext|Origin estimate|
+|---|---:|---:|
+|Chromium 161|12,942,600|13,053,952|
+|Firefox 162|12,942,600|13,074,432|
+|WebKit 27.2|12,942,600|26,290,689|
+
+A separate isolated test overwrote a single 128 KiB IndexedDB value 260 times. All six sessions retained one record of 131,072 bytes. WebKit estimated 32.51 MiB and Firefox 16.26 MiB in both temporary and persistent contexts. Chromium estimated 0.20 and 0.36 MiB respectively. The persistent WebKit test directory occupied 688 KiB before the browser closed. This demonstrates why the two measures are recorded separately.
+
+In a local restore rehearsal the meter matched the authenticated records in Chromium, Firefox and WebKit. Each engine covered five widths between 320 and 1440 pixels in each language and appearance. All 60 layouts fit. Chromium’s four automated accessibility checks on the vault page reported no violations. These checks cover a subset of accessibility requirements.

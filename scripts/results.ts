@@ -32,6 +32,7 @@ type RecordLine = {
   confirmationToFrameMs?: number
   sourceToObservationMs?: number
   storage?: number
+  vaultBytes?: number
   driftMs?: number
   dom?: number
   connected?: number
@@ -162,6 +163,7 @@ export function analyze(path: string) {
       begin && end && steady.length >= 120 ? Math.round((end / begin - 1) * 10000) / 100 : null,
     peakHeapMiB: peak((s) => s.heap! / 1048576),
     peakStorageMiB: peak((s) => s.storage! / 1048576),
+    vaultBytesAtReadback: status.vaultBytes ?? null,
     peakDOM: peak((s) => s.dom!),
     peakConnectedNodes: peak((s) => s.connected!),
     peakListeners: peak((s) => s.listeners!),

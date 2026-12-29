@@ -3,10 +3,10 @@ import { modelSchema, id, time, type Lang } from '../../packages/contracts/model
 import { quota, quotaSchema, credential } from '../../packages/core/provider.ts'
 import { empty } from '../../packages/core/engine.ts'
 
-const limit = 32 * 1024 * 1024
+export const vaultCapacity = 32 * 1024 * 1024
 const encoded = z
   .string()
-  .max(limit)
+  .max(vaultCapacity)
   .regex(/^[A-Za-z0-9+/]+={0,2}$/)
 const header = z.strictObject({
   format: z.union([z.literal(1), z.literal(2)]),
@@ -96,7 +96,7 @@ async function seal(
   const iv = random(12)
   const bytes = encoder.encode(JSON.stringify(data))
   try {
-    if (bytes.length > limit * 0.74) throw Error('capacity')
+    if (bytes.length > vaultCapacity * 0.74) throw Error('capacity')
     const ciphertext = await crypto.subtle.encrypt(
       { name: 'AES-GCM', iv, tagLength: 128, additionalData: aad(h, store) },
       key,
@@ -152,7 +152,7 @@ export function portable(data: Data): Data {
   return result
 }
 export async function restore(file: File, phrase: string) {
-  if (file.size > limit + 2048) throw Error('size')
+  if (file.size > vaultCapacity + 2048) throw Error('size')
   const { data } = await open(JSON.parse(await file.text()), phrase)
   return portable(data)
 }
@@ -325,7 +325,7 @@ export class Vault {
         const row = envelope.parse(records.values[records.keys.indexOf(ref.record)])
         total += row.ciphertext.length
         if (
-          total > limit ||
+          total > vaultCapacity ||
           row.record !== ref.record ||
           row.revision !== ref.revision ||
           row.vault !== e.vault ||
@@ -388,13 +388,13 @@ export class Vault {
       }
       photos.set(Object.freeze(image), photo)
       bytes += photo.bytes
-      if (bytes > limit) throw Error('capacity')
+      if (bytes > vaultCapacity) throw Error('capacity')
     }
     const images = [...photos.values()].map(({ ref }) => ref)
     const snapshot = indexed.parse({ ...data, version: 2, images })
     if (!this.key) throw Error('locked')
     const next = await seal(snapshot, h, this.key)
-    if (bytes + next.ciphertext.length > limit * 0.98) throw Error('capacity')
+    if (bytes + next.ciphertext.length > vaultCapacity * 0.98) throw Error('capacity')
     const remove = [...this.photos]
       .filter(([image]) => !photos.has(image))
       .map(([, photo]) => photo.ref.record)

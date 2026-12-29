@@ -17,7 +17,7 @@ import { Language, usePageLanguage, siteHome } from '../../packages/views/Langua
 import { languages, type Message } from '../../packages/contracts/language.ts'
 import { tx } from '../../packages/views/format.ts'
 import { brand } from '../../brand.ts'
-import { Vault, blank, commit, exists, fresh, load, restore } from './vault.ts'
+import { Vault, blank, commit, exists, fresh, load, restore, vaultCapacity } from './vault.ts'
 import { Session } from './session.ts'
 import { Operator } from './Operator.tsx'
 import { ticker } from './runtime.ts'
@@ -118,6 +118,7 @@ function Browser() {
           browser: {
             connected: s.connected,
             bytes: s.bytes,
+            capacity: vaultCapacity,
             persistent: s.persistent,
             connect: (key) => s.connect(key),
             backup: (key) => s.backup(key),

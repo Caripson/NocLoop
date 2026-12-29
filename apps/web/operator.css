@@ -112,6 +112,48 @@
 .box h2 {
   font-size: 1.67em;
 }
+.vault-usage {
+  display: grid;
+  gap: 0.6em;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+  padding: 1.1em;
+}
+.vault-usage > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25em 0.8em;
+  flex-wrap: wrap;
+}
+.vault-usage span {
+  color: var(--accent);
+  font: 500 0.86em var(--mono);
+}
+.vault-usage meter {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 0.55rem;
+  background: var(--tint);
+  border: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.vault-usage meter::-webkit-meter-bar {
+  background: var(--tint);
+  border: 0;
+}
+.vault-usage meter::-webkit-meter-optimum-value {
+  background: var(--accent);
+}
+.vault-usage meter::-moz-meter-bar {
+  background: var(--accent);
+}
+.vault-usage p {
+  font-size: 0.885em;
+}
 .box .symbol {
   background: linear-gradient(140deg, var(--accent-soft), var(--tint));
   box-shadow:
