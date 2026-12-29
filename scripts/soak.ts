@@ -337,7 +337,7 @@ async function run(kind: 'local' | 'web') {
           mode: state.mode,
           warning: state.stale,
           expected,
-          ageMs: now - lastSync,
+          ageMs: Date.now() - lastSync,
           driftMs: drift,
           tree: processUsage(process.pid),
           heap: heap.usedSize,
