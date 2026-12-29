@@ -248,3 +248,29 @@ A clean GitHub CLI checkout of b992c4a without an environment file passed the au
 The offline start page links to the demo, designer and translation editor. It has no provider, account setup, persistence or network dependency. After adding the index, a test unpacked the ZIP in a path containing spaces and non-ASCII characters, compared its exact file list and file contents to the build and opened it with network access disabled. Chromium, Firefox and WebKit each passed 90 combinations of two languages, three preview states and 15 widths from 320 to 1920 pixels. All 18 round trips into the tools and back preserved the selection. The browser suite also tests blocked storage and mobile accessibility.
 
 Offlinepaketet har en engelsk startsida med svenskt språkval. Testet kontrollerade även att de uppackade filerna fungerar utan nätverk.
+
+## Language, templates and sound · 2026-12-29
+
+In the default English screenshot set the example corrections and preview are now in English. Swedish comparisons in the editor are explicitly labelled. Opening **Help translate** from the language menu keeps the chosen language and drops unrelated section links. Tests cover a successful copy to a mock clipboard, clipboard rejection, missing clipboard support under file access, and review of an existing language while the editor runs in another. No system clipboard was used. Repeating the 840 viewport checks with the menu open on site pages found no clipped controls.
+
+A blocked fullscreen message initially remained Swedish after switching to English. Reproduced in all three engines. The wallboard, vault and settings now translate outstanding messages on each render. A clean checkout of 063562c passed 50 Node tests, 37 of them in the explicit contract run, 162 browser cases, the package audit and eight checksums. The source archive reproduced all four standalone HTML files and both distribution trees byte for byte. The extracted ZIP passed 270 offline layout checks and 18 round trips. An isolated third-language fixture passed 165 browser cases and 105 additional layout checks. Only English and Swedish ship.
+
+At 0a7c4bc the normal two-language suite passed 165 browser cases. A mock audio device checks the user gesture, a blocked or pending resume, a lead interrupted by a higher priority incident, duplicates, acknowledgement, snooze, retry and live disabling from a second display session. This tests program behaviour. Physical playback and audibility remain unverified.
+
+The [first-use forms](trial/README.md) are blank. Each has three A4 pages and 102 form fields. Test copies filled with synthetic values were reopened, checked against both field values and rendered widget appearances, and visually inspected. These are preparation materials. No user trial or distance test has been counted.
+
+## Appearance across process restarts · 2026-12-29
+
+Two separate runs from 60997a8 used 50 synthetic monitors, a real companion process and three disposable browser profiles set to a Swedish device locale. Each run started with an English login, chose dark, switched to light on restart six and verified persistence across fresh launches. The [branded display](evidence/restart-branded.jsonl) kept its own colours, title and logo. The [default display](evidence/restart-unbranded.jsonl) followed the selected appearance. The anonymous local display used the system setting on its separate origin.
+
+Each run had one initial launch and 12 real restarts. Three concurrent incidents survived the first ten restarts, including an injected 429 on restart five. Recovery and then patrol appeared on the final two restarts. Six report images per installation were checked. Timing starts before launching the companion child process and ends after the expected browser view is observed, including browser startup, appearance checks and scripted unlock. The browsers started in parallel. Initial setup is excluded.
+
+|Engine on Apple M5 Pro|Branded median / max ms|Default median / max ms|
+|---|---:|---:|
+|Chromium|1053.5 / 3437|1200.5 / 1986|
+|Firefox|2334.5 / 4677|2531.5 / 4257|
+|WebKit|1873 / 4176|2084 / 3225|
+
+These are cold-start timings on the development Mac. The incident timing budget uses a different measurement. The synthetic restarts do not validate device boot or a physical screen.
+
+Båda färglägena klarade omstarterna. Företagsprofilen behöll sina färger medan standardprofilen följde användarens val. Tangentbordsstyrning och låsning testades i webbläsare. Fysisk TV, riktiga användare och omstart av själva datorn återstår.
