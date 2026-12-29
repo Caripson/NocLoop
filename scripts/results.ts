@@ -5,6 +5,9 @@ type RecordLine = {
   time: string
   kind?: string
   branded?: boolean
+  cycleAppearance?: boolean
+  appearance?: 'dark' | 'light'
+  switches?: number
   target?: number | null
   recoveries?: number
   verified?: { episodes: number; reports: number; mismatches: number } | null
@@ -94,6 +97,13 @@ function analyze(path: string) {
   return {
     kind: rows[0].kind,
     branded: rows[0].branded ?? false,
+    appearance: rows[0].cycleAppearance
+      ? {
+          lightSamples: samples.filter((r) => r.appearance === 'light').length,
+          darkSamples: samples.filter((r) => r.appearance === 'dark').length,
+          switches: status.switches ?? null,
+        }
+      : null,
     target: rows[0].target ?? null,
     sha: rows[0].sha?.slice(0, 8),
     from: rows[0].time,

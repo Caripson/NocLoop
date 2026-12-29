@@ -109,3 +109,18 @@ Granska publika alias och spara en krypterad kopia i webbappen. Förbered en ny 
 For a prepared desktop with a running local service, use `npm run kiosk` instead of the simple shell launcher. Install the matching Chromium using `npx playwright install chromium` or set NOCLOOP_CHROMIUM to a reviewed absolute path for system Chromium. Browser sandboxing must be available. The supervisor uses an ephemeral unpaired profile, allows only same-origin display GETs and checks a visible clock from a separate Node process. It tries again after a stalled clock, renderer failure or pairing navigation, up to three retries in two minutes. Closing the window normally exits. Only the watchdog state machine has automated tests. Verify the graphical session and browser executable manually. No supervisor is enabled by installation.
 
 För en skärm med grafiskt skrivbord kan du i stället välja `npm run kiosk`. Installera Chromium enligt ovan. Övervakaren använder en separat tillfällig läsprofil och kontrollerar att klockan på den synliga skärmen går. Efter tre omstarter inom två minuter stannar den. Stäng fönstret för att avsluta. Testa grafiskt läge på den valda utrustningen. Ingen autostart aktiveras av installationskommandot.
+
+## Rehearse a restart or change of display colours
+
+Build first with `npm run build` and install the matching Playwright browsers. All commands below use temporary profiles, a simulated provider and a dedicated local data directory. They do not read the installation or its credential.
+
+|Command|What it exercises|
+|---|---|
+|`npm run test:restarts`|Confirm an English first run even on a simulated Swedish device. Restart three browser processes and the local service through an outage, a rate limit and recovery. Verify that manually selected light and dark modes survive process exits and that a saved company palette stays fixed.|
+|`npm run test:restarts -- --unbranded`|Repeat without a company theme. The browser wallboard must follow the saved choice. The anonymous local display must follow the simulated operating system.|
+|`npm run test:soak -- --hours 24 --cycle-appearance`|Use two opposite colour schemes, switching every three minutes. Check the header, wallboard colour, language and source visibility while simulated incidents, partitions and restarts occur. Add `--branded` to hold company colours fixed.|
+|`npm run results -- artifacts/soak-RUN`|Replace RUN with the generated number. Read the completion state, sample counts, timings, image checks and resource usage.|
+
+The restart drill uses 13 rounds about one minute apart. The first six use the dark setting. The next seven use the light setting. Browser automation measures rendered styles and process state. Physical display, power, contrast at a distance and autostart still need a separate trial.
+
+Testerna använder fiktiva mätvärden och separata profiler. Med `--unbranded` följer skärmen det valda utseendet. Med `--cycle-appearance` växlar den simulerade enheten mellan ljust och mörkt var tredje minut. Testa också på den riktiga skärmen.

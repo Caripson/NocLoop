@@ -23,6 +23,7 @@ if (!Number.isFinite(hours) || hours <= 0 || hours > 72)
 const mode = value('--mode', 'both')
 const benchmark = process.argv.includes('--transitions')
 const branded = process.argv.includes('--branded')
+const cycleAppearance = process.argv.includes('--cycle-appearance')
 const target = Number(value('--count', '100'))
 if (!Number.isSafeInteger(target) || target < 1 || target > 2000) throw Error('Use --count 1 to 2000')
 const stamp = value('--run', String(Date.now()))
@@ -92,7 +93,11 @@ async function run(kind: 'local' | 'web') {
   const staticHost = await serve()
   const server = await chromium.launchServer({ headless: true })
   const browser = await chromium.connect(server.wsEndpoint())
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, serviceWorkers: 'block' })
+  const page = await browser.newPage({
+    viewport: { width: 1920, height: 1080 },
+    locale: 'sv-SE',
+    serviceWorkers: 'block',
+  })
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Performance.enable')
   let first = Date.now(),
@@ -231,7 +236,7 @@ async function run(kind: 'local' | 'web') {
   try {
     if (local) {
       const j = new Journal(directory),
-        m = empty('en')
+        m = empty()
       m.config = select(
         m,
         monitors.map((o) => mapping(normalizeMonitor(o), 'en')),
@@ -264,7 +269,7 @@ async function run(kind: 'local' | 'web') {
       unexpected++
       return r.abort()
     })
-    await page.goto(origin + (local ? '/' : brand.base + 'app/#en'))
+    await page.goto(origin + (local ? '/' : brand.base + 'app/'))
     async function unlock() {
       await page.locator('[name=phrase]').fill(phrase)
       await page.getByText('Unlock', { exact: true }).click()
@@ -325,6 +330,7 @@ async function run(kind: 'local' | 'web') {
       hours,
       benchmark,
       branded,
+      cycleAppearance,
       target: benchmark ? target : null,
       sha,
       seed: 1,
@@ -350,6 +356,9 @@ async function run(kind: 'local' | 'web') {
     let lastPaint = 0
     let recoveries = 0,
       priorMode: string | null = null
+    let appearance: 'light' | 'dark' | undefined
+    let switches = 0,
+      clippedAt: number | undefined
     while (Date.now() < end && (!benchmark || drawn < target || recoveries < target)) {
       const now = Date.now(),
         n = Math.floor((now - started) / 60000)
@@ -369,10 +378,32 @@ async function run(kind: 'local' | 'web') {
           await waitForLogo()
         }
       }
+      if (cycleAppearance) {
+        // Three-minute windows drift across the ten-minute incident fixture.
+        // Run the two editions in opposite phases on the same host.
+        const next = (Math.floor(n / 3) % 2 === 0) === local ? 'dark' : 'light'
+        if (next !== appearance) {
+          if (appearance) switches++
+          await page.emulateMedia({ colorScheme: next })
+          appearance = next
+        }
+      }
       const state = await page.evaluate((title) => {
         const wall = document.querySelector('.wall')
+        const source = wall?.querySelector('.source')?.getBoundingClientRect()
+        const chrome = document.querySelector('.tv-bar')
         return {
           mode: wall?.getAttribute('data-mode'),
+          language: document.documentElement.lang,
+          panel: wall && getComputedStyle(wall).backgroundColor,
+          bar: chrome && getComputedStyle(chrome).backgroundColor,
+          fits:
+            !!source &&
+            source.height > 0 &&
+            source.left >= -1 &&
+            source.right <= innerWidth + 1 &&
+            source.bottom <= innerHeight + 1 &&
+            source.top >= -1,
           identity:
             document.querySelector('.wall-identity')?.textContent === title &&
             !!document.querySelector<HTMLImageElement>('.wall-identity img')?.naturalWidth &&
@@ -383,7 +414,19 @@ async function run(kind: 'local' | 'web') {
         }
       }, displayTitle)
       if (!state.mode) throw Error('Lost wallboard')
+      if (state.language !== 'en') throw Error('Unexpected display language')
       if (branded && !state.identity) throw Error('Lost display theme')
+      if (appearance) {
+        const dark = appearance === 'dark'
+        if (state.bar !== (dark ? 'rgb(16, 25, 43)' : 'rgb(255, 255, 255)'))
+          throw Error('Appearance did not follow system')
+        if (!branded && state.panel !== (dark ? 'rgb(11, 19, 34)' : 'rgb(255, 255, 255)'))
+          throw Error('Unexpected wallboard colour')
+        // Allow one layout pass during a change of view.
+        if (state.fits) clippedAt = undefined
+        else if (clippedAt === undefined) clippedAt = now
+        else if (now - clippedAt > 1000) throw Error('Source strip outside the display')
+      }
       if (state.mode === 'recovery' && priorMode !== 'recovery') recoveries++
       priorMode = state.mode
       if (state.mode === 'incident' && !lastState.incident) {
@@ -412,6 +455,7 @@ async function run(kind: 'local' | 'web') {
         log({
           minute,
           mode: state.mode,
+          appearance,
           warning: state.stale,
           expected,
           ageMs: Date.now() - lastSync,
@@ -520,6 +564,7 @@ async function run(kind: 'local' | 'web') {
       elapsedMs,
       completed,
       recoveries,
+      switches,
       verified,
       calls,
       peak,
@@ -561,6 +606,7 @@ if (mode === 'both') {
               kind,
               ...(benchmark ? ['--transitions', '--count', String(target)] : []),
               ...(branded ? ['--branded'] : []),
+              ...(cycleAppearance ? ['--cycle-appearance'] : []),
             ],
             { stdio: 'inherit' },
           )

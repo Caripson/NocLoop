@@ -31,6 +31,7 @@ const art = new Resvg(
   .asPng()
 const logo = canonicalLogo(logoPrefix + art.toString('base64'))
 const theme = { title, background: '#09243c', accent: '#77f0ea', plate: false, logo }
+const branded = !process.argv.includes('--unbranded')
 type Trial = { round: number; origin: number; recovered: number | null }
 const frame = (trial: Trial) => (trial.round === 5 ? 65 : trial.recovered ? 150 : 35)
 const source = (trial: Trial, url: string) => sample(frame(trial), url, trial)
@@ -70,16 +71,24 @@ async function companion() {
   assert(!invalid && calls > 0 && calls <= 8)
 }
 
-async function wall(page: Page, trial: Trial) {
+async function wall(page: Page, trial: Trial, appearance: 'light' | 'dark') {
   const panel = page.locator('.wall')
   await expect(panel).toHaveAttribute('data-mode', expected(trial), { timeout: 10000 })
   if (trial.round === 5) await expect(panel.locator('.caution')).toContainText('API rate limited')
   else await expect(panel.locator('.source')).toContainText('Connected')
-  await expect(panel.locator('.wall-identity')).toHaveText(title)
-  const image = panel.locator('.wall-identity img')
-  await image.evaluate((img: HTMLImageElement) => img.decode())
-  assert((await image.getAttribute('src')) === logo)
-  await expect(panel).toHaveCSS('background-color', 'rgb(9, 36, 60)')
+  if (branded) {
+    await expect(panel.locator('.wall-identity')).toHaveText(title)
+    const image = panel.locator('.wall-identity img')
+    await image.evaluate((img: HTMLImageElement) => img.decode())
+    assert((await image.getAttribute('src')) === logo)
+    await expect(panel).toHaveCSS('background-color', 'rgb(9, 36, 60)')
+  } else {
+    await expect(panel.locator('.wall-identity')).toHaveCount(0)
+    await expect(panel).toHaveCSS(
+      'background-color',
+      appearance === 'dark' ? 'rgb(11, 19, 34)' : 'rgb(255, 255, 255)',
+    )
+  }
   if (!trial.recovered) await expect(panel.locator('h1')).toHaveText('Customer portal')
   await expect(panel.locator('.metric.up')).toHaveCount(0)
   await expect(panel).not.toContainText('PRIVATE-CANARY')
@@ -94,7 +103,7 @@ function verify(runtime: string, m: Model, trial: Trial, stats: ReturnType<typeo
     profiles.map((p) => [p.id, p.scope]),
   )
   assert.equal(m.config.profiles.find((p) => p.id === 'B')?.theme, undefined)
-  assert.deepEqual(active(m).theme, theme)
+  assert.deepEqual(active(m).theme, branded ? theme : undefined)
   assert.equal(m.incidents.length, 3)
   assert.equal(m.error, trial.round === 5 ? 'rate' : null)
   const count = trial.recovered ? 6 : 3
@@ -136,6 +145,8 @@ async function checkBrowser(
   const context = await engine.launchPersistentContext(join(root, engine.name()), {
     executablePath: engine === firefox ? process.env.PW_FIREFOX_PATH : undefined,
     headless: true,
+    locale: 'sv-SE',
+    colorScheme: 'light',
     viewport: { width: 1920, height: 1080 },
     serviceWorkers: 'block',
   })
@@ -167,7 +178,28 @@ async function checkBrowser(
     })
     const page = context.pages()[0] ?? (await context.newPage())
     page.setDefaultTimeout(12000)
-    await page.goto(origin + brand.base + 'app/#en')
+    await page.goto(origin + brand.base + 'app/')
+    const rootElement = page.locator('html')
+    await expect(rootElement).toHaveAttribute('lang', 'en')
+    await expect(page.locator('.language-name')).toHaveText('English')
+    const before = !trial.round ? 'system' : trial.round <= 6 ? 'dark' : 'light'
+    await expect(rootElement).toHaveAttribute('data-appearance', before)
+    if (trial.round === 0 || trial.round === 6) {
+      await page.getByRole('button', { name: 'Appearance', exact: true }).click()
+      await page
+        .locator('.look-menu')
+        .getByRole('button', {
+          name: trial.round === 0 ? 'Dark' : 'Light',
+          exact: true,
+        })
+        .click()
+    }
+    const appearance = trial.round < 6 ? 'dark' : 'light'
+    await expect(rootElement).toHaveAttribute('data-appearance', appearance)
+    await expect(page.locator('.login')).toHaveCSS(
+      'background-color',
+      appearance === 'dark' ? 'rgb(16, 25, 43)' : 'rgb(255, 255, 255)',
+    )
     if (!trial.round) {
       await page.getByRole('button', { name: 'Restore backup' }).click()
       await page
@@ -189,7 +221,9 @@ async function checkBrowser(
       await page.locator('[name=phrase]').fill(phrase)
       await page.getByRole('button', { name: 'Unlock', exact: true }).click()
     }
-    await wall(page, trial)
+    await wall(page, trial, appearance)
+    await expect(rootElement).toHaveAttribute('lang', 'en')
+    await expect(rootElement).toHaveAttribute('data-appearance', appearance)
     const ready = Date.now()
     const saved = async () => {
       const data = await readVault(page, phrase)
@@ -199,12 +233,15 @@ async function checkBrowser(
     if (engine === chromium) {
       // The anonymous display runs on a separate origin.
       const display = await context.newPage()
+      await display.emulateMedia({ colorScheme: appearance })
       await display.goto(local)
-      await wall(display, trial)
+      await wall(display, trial, appearance)
+      await expect(display.locator('html')).toHaveAttribute('lang', 'en')
+      await expect(display.locator('html')).toHaveAttribute('data-appearance', 'system')
     }
     assert(calls > 0 && calls <= 8)
     assert.equal(unexpected, 0)
-    return { engine: engine.name(), version: context.browser()?.version(), calls, ready }
+    return { engine: engine.name(), version: context.browser()?.version(), calls, ready, appearance }
   } finally {
     await context.close()
   }
@@ -250,6 +287,7 @@ async function round(root: string, origin: string, trial: Trial, backup: Buffer)
       JSON.stringify({
         time: new Date().toISOString(),
         round: trial.round,
+        branded,
         mode: expected(trial),
         source: m.error ?? 'connected',
         episodes: m.incidents.length,
@@ -266,7 +304,7 @@ async function round(root: string, origin: string, trial: Trial, backup: Buffer)
 async function drill() {
   const data = blank('en')
   data.model = configuredModel()
-  active(data.model).theme = theme
+  if (branded) active(data.model).theme = theme
   const backup = Buffer.from(JSON.stringify((await fresh(phrase, portable(data))).e))
   const { server, origin } = await serve()
   const root = mkdtempSync(join(tmpdir(), 'nocloop-boot-'))
