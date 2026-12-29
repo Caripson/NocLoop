@@ -1,12 +1,12 @@
 # Verification register / Verifieringslogg
 
-Reviewed 2026-12-29. Region and account unknown unless listed. No permission to use customer credentials or to publish. D = documented, I = inferred, U = unknown, S = synthetic. A documented field is not an observed response.
+Reviewed 2026-12-29. Region and account unknown unless listed. Owner authorization limited to a read-only local test. No authorization to deploy, distribute credentials or change monitoring. D = documented, I = inferred, U = unknown, S = synthetic. A documented field is not an observed response.
 
 |Assumption · plan|Source / revision|Method and evidence|State and fallback|
 |---|---|---|---|
 |GET routes and envelopes · v3|[API](https://uptimerobot.com/api/v3/), [CDN spec](https://cdn.uptimerobot.com/api/openapi.yaml), [CLI](https://github.com/uptimerobot/uptimerobot-cli/blob/2a8f081f6200d37413b1efc4811a6a326c32b295/openapi/openapi.yaml)|Inspected schemas, CDN SHA256 216ddf0e436f0b8a5507e3cc163a618088fff70f77343b3f8134ee6156d41cda. data and nullable nextLink, numeric monitor and opaque incident cursors. Detail can lack monitor and type.|D. Join details only by exact previously verified incident ID and onset. Reject ambiguous input.|
 |Status, cause, last success, interval · all|[v3](https://uptimerobot.com/api/v3/)|Status enums in filters, loosely typed responses, numeric cause, no reliable last-success field established. Check approved account against native history, timestamps and units.|I/U. Unknown encodings stay unconfirmed. Unknown last probe stays neutral even after explicit resolution.|
-|Authorization and CORS · all|[v3 announcement](https://uptimerobot.com/blog/introducing-the-uptimerobot-v3-api/)|Browser support announced. Test browser-managed OPTIONS plus authenticated lists, pagination, detail and stats, errors and exposed headers on isolated target origin in three engines. No live evidence.|D/U. Keep browser gate open. No proxy.|
+|Authorization and CORS · all|[v3 announcement](https://uptimerobot.com/blog/introducing-the-uptimerobot-v3-api/)|Browser support announced. Test browser-managed OPTIONS plus authenticated lists, pagination, detail and stats, errors and exposed headers on isolated target origin in three engines. See separate local evidence below.|D/U. Keep browser gate open. No proxy.|
 |Account grant · all|[API](https://uptimerobot.com/api/)|Owner confirms read-only key. Check normal authorized GETs separately for installed and browser. No introspection or attempted write.|U. Stop on denied grant.|
 |Quota · Free|[announcement](https://uptimerobot.com/blog/introducing-the-uptimerobot-v3-api/)|10/min documented. Verify exposed limits on ordinary traffic only. Never force 429.|D/U. Cap at 8, reduce with lower readable limit, wait 60s or more if timing absent.|
 |Statistics and history · Free|[pricing](https://uptimerobot.com/pricing/), CDN above|90-day query bound does not establish retention or entitlement. Check 24h samples against dashboard.|D/U. Statistics optional. No derived probe votes.|
@@ -31,4 +31,30 @@ After adaptation, six authorized GETs returned HTTP 200. Time to response header
 
 ## Approved local browser origin · 2026-12-29
 
-Observed on this Mac with the built static project path served over loopback HTTP. Fresh ephemeral profiles created encrypted vaults and connected directly to UptimeRobot. Chromium 161, WebKit 27.2 and Firefox 162 each completed two readable list requests. No proxy or CORS override. No snapshots, HAR or traces recorded. Firefox ran with an isolated Playwright test application profile root due to [macOS 27 startup issue](https://github.com/microsoft/playwright/issues/42768). The deployed HTTPS origin, CORS on detail/statistics and errors, exposed quota headers and a real open incident remain unverified. These samples do not certify Pages.
+Observed on this Mac with the built static project path served over loopback HTTP. Fresh ephemeral profiles created encrypted vaults and connected directly to UptimeRobot. Chromium 161, WebKit 27.2 and Firefox 162 each completed two readable list requests. No proxy or CORS override. No snapshots, HAR or traces recorded. Firefox ran with an isolated Playwright test application profile root due to [macOS 27 startup issue](https://github.com/microsoft/playwright/issues/42768). The deployed HTTPS origin, CORS on error responses and a real open incident remain unverified. These samples do not certify Pages.
+
+## Reproduction boundaries / Upprepa säkert
+
+Ordinary tests use synthetic responses and a local static server only. Run opt-in reads solely with current account-owner authorization. Use a private, ignored .env file in the project root containing only UPTIMEROBOT_READ_ONLY_KEY with a dedicated read-only test credential. Disable debug logging, proxies and traces. Do not copy the file to CI, containers, archives or tickets. Delete it after testing if you own the file. Wait a full provider window plus margin between commands and coordinate other clients. No command intentionally exhausts the quota. These commands do not deploy.
+
+* `npm run smoke:provider -- --approved` checks Node-side list, history, detail if available and optional stats.
+* `npm run smoke:browser -- --approved` exercises fresh profiles on a locally served build. Run `npm run build` first. The harness stops after onboarding fetches without selecting services.
+* `npm run smoke:cors -- --approved --engine=chromium` checks CORS headers and GET readability for one engine at a time using a separate diagnostic inside the built app's loopback page. Other choices are firefox or webkit. Do not run these commands concurrently. Do not assume loopback evidence transfers to Pages.
+
+Standardtester får aldrig använda en riktig nyckel. Använd separata lästester endast med kontoinnehavarens tillstånd och skrivskyddad nyckel. Inaktivera felsökningsloggar och spårning. Låt kvoten återställas mellan kommandona. Lägg aldrig någon nyckel i en ärendetråd eller en byggmiljö. Mätning från lokal dator ersätter inte prov från avsedd Pages-adress.
+
+## Local checks · 2026-12-29
+
+At ed25c19, a fresh local Git clone installed with npm ci --ignore-scripts on Apple Silicon. TypeScript, ESLint, Prettier, 21 Node tests, the two Vite builds, package scan, standalone simulation, 39 Playwright cases across three engines, CycloneDX generation and four checksum validations passed. Automated accessibility checks cover the landing page, initial setup and demo. The viewport matrix includes 1920 × 1080, 3840 × 2160, 1080 × 1920 and 390 × 844. Manual TV distance acceptance remains open. Ten journal reopen cycles retained synthetic active episodes. Local pairing, reconnection, stale revisions, audience export, encrypted restore and explicit deletion were exercised. An isolated CLI setup with synthetic input created a 0700 directory and 0600 files. The placeholder appeared only in the credential file. With a synthetic provider, diagnostics returned ready and invalid Host, missing file and unauthorized operator requests returned 403, 404 and 401 respectively. Docker Compose config, the LaunchAgent plist and GitHub workflow syntax validated locally. No Docker engine, production deployment or paid workflow was started.
+
+## Local cross-origin reads · 2026-12-29
+
+Read-only diagnostic, temporary browser contexts, built app CSP, loopback HTTP. Rows show milliseconds to headers in route order. These are single samples. No authentication material or account data is stored. Readable quota means limit, remaining and reset headers were exposed on all seven responses. The Retry-After header on failures remains a synthetic case.
+
+|Browser|Monitors|Next page|Open|History|Detail|Uptime|Latency|Result|
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+|Chromium|247|175|204|205|183|226|223|Seven OPTIONS observed via CDP. All seven GETs readable, HTTP 200, quota visible.|
+|Firefox|345|135|134|210|161|123|134|All seven GETs readable, HTTP 200, quota visible. OPTIONS not individually counted.|
+|WebKit|185|134|154|145|134|127|175|All seven GETs readable, HTTP 200, quota visible. OPTIONS not individually counted.|
+
+The diagnostic was run once per engine in separate rate windows after correcting the TypeScript execution mode. It is an opt-in check distinct from the user-interface flow. These results verify access from the temporary loopback origin only. Error responses, plan-specific access, preflight from the final HTTPS origin and authorized observations of a real ongoing episode remain open.

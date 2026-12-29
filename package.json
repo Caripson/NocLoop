@@ -60,6 +60,8 @@
     "screenshots": "npm run build:pages && node --import tsx scripts/screens.ts",
     "scan": "node --import tsx scripts/scan.ts",
     "package:preview": "node --import tsx scripts/package.ts",
-    "import:local": "node --import tsx apps/companion/cli.ts import"
+    "import:local": "node --import tsx apps/companion/cli.ts import",
+    "smoke:cors": "node --experimental-transform-types scripts/cors.ts",
+    "results": "node --import tsx scripts/results.ts"
   }
 }
