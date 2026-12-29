@@ -11,7 +11,7 @@ export function screen(m:Model,secret:string,profile=active(m).id):Model{
  const same=(monitor:string,customer:string)=>services.some(v=>v.id===monitor&&v.customer===customer)
  const shown={...p,name:'TV',scope:p.scope.map(scoped),id:'main'}
  safe.config={...safe.config,profiles:[shown],services:services.map(s=>({
- id:scoped(s.id),alias:s.alias,site:s.site,group:s.group,owner:s.owner,next:s.next,supplier:s.supplier,priority:s.priority,customer:scoped(s.customer),language:p.lang,dependencies:s.dependencies.filter(allowed).map(scoped),maintenance:s.maintenance?{...s.maintenance,reason:'—'}:null,contract:'',supplierId:'',contact:'',route:'',escalation:'',sla:'',slo:'',window:'',approved:false
+ id:scoped(s.id),alias:s.alias,site:s.site,group:'',owner:s.owner,next:s.next,supplier:s.supplier,priority:s.priority,customer:scoped(s.customer),language:p.lang,dependencies:s.dependencies.filter(allowed).map(scoped),maintenance:s.maintenance?{...s.maintenance,reason:'—'}:null,contract:'',supplierId:'',contact:'',route:'',escalation:'',sla:'',slo:'',window:'',approved:false
  }))}
  safe.revision=m.revision;safe.error=m.error;safe.retry=m.retry;safe.last=m.last
  safe.observations=m.observations.filter(o=>allowed(o.id)).map(o=>({...o,id:scoped(o.id),name:'—'}))

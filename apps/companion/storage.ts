@@ -1,10 +1,10 @@
-import {appendFileSync,closeSync,chmodSync,existsSync,fsyncSync,fstatSync,openSync,readFileSync,mkdirSync,renameSync,statfsSync,lstatSync,unlinkSync,writeFileSync,ftruncateSync,constants} from 'node:fs'
+import {closeSync,existsSync,fsyncSync,fstatSync,openSync,readFileSync,mkdirSync,renameSync,statfsSync,lstatSync,unlinkSync,writeFileSync,ftruncateSync,constants} from 'node:fs'
 import {join,resolve,relative} from 'node:path'
 import {homedir} from 'node:os'
 import {createHash,randomUUID} from 'node:crypto'
 import {z} from 'zod'
 import {empty} from '../../packages/core/engine.ts'
-import {modelSchema,type Model} from '../../packages/contracts/model.ts'
+import {modelSchema} from '../../packages/contracts/model.ts'
 import {quota,quotaSchema} from '../../packages/core/provider.ts'
 export const dir=()=>resolve(process.env.NOCLOOP_HOME||join(homedir(),'.nocloop'))
 export const stateSchema=z.strictObject({version:z.literal(1),model:modelSchema,quota:quotaSchema,commands:z.array(z.uuid()).max(512)})

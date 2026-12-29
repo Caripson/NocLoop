@@ -1,5 +1,5 @@
 import {Vault,encode,fresh,portable,type Data} from './vault.ts'
-import {quota,UptimeRobot} from '../../packages/core/provider.ts'
+import {UptimeRobot} from '../../packages/core/provider.ts'
 import {defaults,reduce} from '../../packages/core/engine.ts'
 import {Scheduler} from '../../packages/core/scheduler.ts'
 import {download,raster,revoke} from './export.ts'
@@ -26,14 +26,16 @@ export class Session{
  constructor(private store:Vault,private data:Data,private notify:()=>void,private onLock:()=>void){
  this.channel.onmessage=({data})=>{
  if(data==='lock')this.lock(false)
- else if(!this.leader&&Number.isSafeInteger(data)&&data>store.revision)void this.queue(async()=>{
+ else if(data==='read'&&this.leader&&this.refreshed)this.channel.postMessage(this.store.revision)
+ else if(data==='refresh'&&this.leader)resume()
+ else if(!this.leader&&Number.isSafeInteger(data)&&(data>store.revision||data===store.revision&&!this.refreshed))void this.queue(async()=>{
  if(this.leader)return
  try{this.data=await this.store.read();this.refreshed=true;this.notify()}catch{this.lock(false)}
  })
  }
  const options={signal:this.control.signal}
  for(const e of ['pointerdown','keydown','touchstart'])window.addEventListener(e,()=>{this.seen=performance.now()},options)
- window.addEventListener('pagehide',()=>this.lock(),options)
+ window.addEventListener('pagehide',()=>this.lock(false),options)
  window.addEventListener('pageshow',e=>{if(e.persisted)this.lock()},options)
  const resume=()=>{
  if(!this.alive)return
@@ -41,8 +43,7 @@ export class Session{
  if(this.leader){this.reset();this.tick()}
  else this.channel.postMessage('refresh')
  }
- const previous=this.channel.onmessage!
- this.channel.onmessage=e=>{if(e.data==='refresh'&&this.leader)resume();else previous.call(this.channel,e)}
+ this.channel.postMessage('read')
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()},options)
  document.addEventListener('freeze',()=>{this.refreshed=false;this.notify()},options)
  window.addEventListener('online',resume,options)
@@ -78,16 +79,16 @@ export class Session{
  this.refreshed=false
  this.data.quota.limit=Math.min(this.data.quota.limit,this.data.model.config.budget)
  if(!this.data.token){this.scheduler=undefined;return}
- const api=new UptimeRobot(this.data.token,this.data.quota,undefined,Date.now,Math.random,async()=>this.persist(this.data))
+ const api=new UptimeRobot(this.data.token,this.data.quota,undefined,Date.now,Math.random,async()=>this.persist(this.data,false))
  this.scheduler=new Scheduler(api,()=>api.remaining())
  }
- private async persist(next:Data){
+ private async persist(next:Data,broadcast=true){
  if(!this.alive||this.failed)throw Error('locked')
  try{
  await this.store.write(next)
  if(!this.alive)return
  this.data=next
- this.channel.postMessage(this.store.revision)
+ if(broadcast)this.channel.postMessage(this.store.revision)
  }catch{this.failed=true;this.controller.abort();if(this.alive)this.notify();throw Error('disk')}
  }
  private async accept(model:Model){
@@ -111,7 +112,7 @@ export class Session{
  private tick(){
  const m=this.data.model,now=Date.now(),mono=performance.now()
  if(!m.config.attended&&(mono-this.seen>m.config.idleMinutes*60000||now-this.wall>m.config.idleMinutes*60000)){this.lock();return}
- if(Math.abs(now-this.wall-(mono-this.epoch))>5000||mono-this.epoch>15000){this.refreshed=false;if(this.leader)this.reset();this.notify()}
+ if(Math.abs(now-this.wall-(mono-this.epoch))>5000||mono-this.epoch>15000){this.refreshed=false;if(this.leader)this.reset();else this.channel.postMessage('refresh');this.notify()}
  this.wall=now;this.epoch=mono
  if(this.pending||!this.leader||!this.scheduler||this.failed||!navigator.onLine||now<this.scheduler.due)return
  this.pending=true
@@ -147,10 +148,10 @@ export class Session{
  }
  async connect(token:string){
  this.writable()
+ new UptimeRobot(token)
  this.controller.abort()
  await this.queue(async()=>{
  const budget={...this.data.quota,denied:false}
- new UptimeRobot(token,budget)
  const model={...this.data.model,error:'cold' as const,retry:null,revision:this.data.model.revision+1,historyAt:null}
  await this.persist({...this.data,token,quota:budget,model});this.reset();this.notify()
  })

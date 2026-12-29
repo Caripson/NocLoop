@@ -1,4 +1,4 @@
-import type {Model,Profile} from '../contracts/model.ts'
+import type {Model} from '../contracts/model.ts'
 import {active,wall} from './engine.ts'
 export type Position={index:number;since:number;paused:number|null;hold:boolean;signature:string}
 export function playlist(m:Model,size:number,p=active(m)){

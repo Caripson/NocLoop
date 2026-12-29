@@ -1,6 +1,6 @@
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {renderToString} from 'preact-render-to-string'
-import {ArrowRight,ArrowUpRight,Monitor,ShieldCheck,HardDrive,Play,LockKeyhole,Check,Activity,Download,ChevronRight,MonitorCheck,FolderLock,RotateCcw} from 'lucide-preact'
+import {ArrowRight,ArrowUpRight,Monitor,ShieldCheck,HardDrive,Play,Check,Download,ChevronRight,MonitorCheck,FolderLock} from 'lucide-preact'
 import {brand as b} from '../brand.ts'
 import {tx} from '../packages/views/format.ts'
 import type {Lang} from '../packages/contracts/model.ts'

@@ -1,0 +1,51 @@
+# Startguide
+
+## Välj driftform
+
+| | Webbapp | Lokal tjänst |
+|---|---|---|
+|Första start|Öppna appen på en betrodd HTTPS-adress eller den lokala förhandsvisningen|Installera på en dator med Node.js 24|
+|När fliken stängs|All hämtning upphör|Tjänsten fortsätter om processen och datorn körs|
+|Efter omstart|Lås upp igen. Invänta aktuell hämtning.|Starta tjänsten eller använd autostart. Skärmen hämtar en ny ögonblicksbild.|
+|Lagring|Krypterad IndexedDB|Privat katalog och separat nyckelfil. Använd diskkryptering.|
+|Larm i denna version|Visuellt, testat ljud och manuell export|Samma, plus rapporter när fliken är stängd|
+
+Har du bara behov av en statuslista kan leverantörens egen TV-vy räcka. För egen mätning kan du jämföra Uptime Kuma. Grafana passar om du redan har färdiga paneler. NocLoop läser befintliga mätningar och startar inga egna nätverkskontroller.
+
+## Prova utan konto
+
+Kör `npm run dev:demo` efter installation enligt [README](../README.md). Du kan också dubbelklicka på den byggda filen `artifacts/NocLoop-demo.html`. Den fristående filen innehåller sina egna resurser. Välj SV eller EN. Klicka på nästa händelse för att stega fram, eller spela hela förloppet på 100 sekunder i 2×.
+
+![Patrull med fiktiva mätpunkter](../screens/patrol-sv.webp)
+
+I Göteborg får betalväxeln en misstänkt observation. En matchande öppen incident gör att P2 tar över. Kortterminalen grupperas utifrån sitt beroende. Ett annat företags P1 går först på den gemensamma skärmen. Välj **Bara B** för att visa den lokala avgränsningen. Vid kvotfel ligger tidigare avbrott kvar. När betalväxeln är återställd syns kortterminalen tills dess egen återställning är bekräftad.
+
+![Bekräftat avbrott](../screens/incident-sv.webp)
+![Återställd tjänst](../screens/recovery-sv.webp)
+
+## Anslut mätpunkter
+
+1. Kontrollera webbplatsens adress och vem som kan publicera där. Sökvägar på samma värdnamn delar lagringsutrymme. Använd en separat profil på en betrodd dator.
+2. Välj **Öppna appen**. Skapa en unik lösenfras med minst 12 tecken. Den kan inte återställas. Kontrollera tillståndet för beständig lagring under **Valv**.
+3. I **Källa** anger du din egen skrivskyddade UptimeRobot v3-nyckel. Bekräfta behörigheten. NocLoop kan inte avgöra om nyckeln också ger skrivåtkomst. En huvudnyckel ska aldrig läggas in.
+4. Välj ett fåtal tjänster och starta driftvyn på en privat skärm. Kontrollera därefter **Inställningar → Tjänster** med din lösenfras. Endast korta, publika alias, leverantörsnamn, roller, platser och instruktioner hör hemma på skärmen. Lägg aldrig adresser eller kundnummer i dem.
+5. Under **Skärmar** väljer du tjänster, språk, IANA-tidszon, ordning, 5–300 sekunder per vy och återställningstid. Ny profil börjar utan tjänster. Profilbyte låser valvet. Välj bemannad TV enbart om en ansvarig kan låsa skärmen. Aktivera ljudtest i profilen och tryck på högtalaren på TV:n. Kvittenser eller tystnad påverkar aldrig bevisläget.
+6. Kontrollera senaste hämtning och gå ett helt varv med piltangenterna. Mellanslag pausar. Klicka på klockan för UTC. Helskärm kan nekas, tryck Escape för att lämna. Lås när du går.
+
+## Åtgärder och rapporter
+
+P1 går före P2–P4. **Incidenter** innehåller kvittens med ansvarig och anteckning, tystnad i 15 minuter och historik. Vid underhåll anger du både start och slut i enhetens visade tidszon. Motivera alla ändringar. Kontrollera tider kring övergång till och från sommartid. Ett tidigare avbrott ligger kvar under underhållet.
+
+Granska **Rapporter** efter ny upplåsning. Välj operatör, personal eller en i förväg godkänd extern vy. Externa vyer kräver mottagare, supportväg och godkännande före händelsen. Kontrollera rättigheter och mottagare före varje export. Nedladdade filer saknar kryptering. Bilden återges från rapportens egna fält. Ingen skärmdump tas. Om bilden inte kan skapas finns texten kvar. Ingen fil skickas automatiskt.
+
+## Integritet och återställning
+
+GitHub Pages tar emot vanliga webbfrågor och loggar IP-adresser. NocLoop samlar inte in telemetri, nycklar eller incidenter på en server. Nyckeln skickas direkt till UptimeRobot via HTTPS, vars villkor gäller för dina mätningar. En upplåst profil kan läsas av den som kontrollerar datorn, tillägg eller webbplatsens kod.
+
+Spara en krypterad kopia under **Valv**, med nuvarande lösenfras. En ny lösenfras låser inte upp gamla kopior. Testa återläsning i en tom profil, ange samma kontos nya läsnyckel och granska tjänster, mottagare och profiler. Godkännanden för externa vyer måste göras om. Radering lämnar filkopior orörda. Utan lösenfras och giltig kopia kan data gå förlorade vid rensning, gallring eller byte av webbplats. För lokal drift, se [driftguiden](operations.md).
+
+## Kostnad och anslutningar
+
+NocLoop har ingen avgift eller reklam. Kontrollera [UptimeRobots villkor](https://uptimerobot.com/terms/) och [prislista](https://uptimerobot.com/pricing/) för ditt konto. Free har normalt 50 mätpunkter och fem minuter mellan kontrollerna. En hämtning varje minut skapar inga nya mätningar. El, enhet, domän och eventuell leverantörsavgift betalas separat. Behåll leverantörens egna larm.
+
+I en senare version kan ett kundägt EmailJS-konto lämna godkända fält vidare till vald e-posttjänst medan fliken är aktiv. Leverantörerna hanterar då innehåll enligt sina lagringsregler. Direkt SMTP, Teams och webhooks hör till lokal installation i en senare milstolpe. Inga sådana utskick finns nu.

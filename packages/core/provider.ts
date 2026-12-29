@@ -85,10 +85,11 @@ export class UptimeRobot implements MonitoringProviderV1{
  private async read(url:URL,ctx:Context,optional=false){
  const now=this.clock(),q=this.budget
  if(q.denied)throw new SourceError('auth')
- if(!this.remaining())throw new SourceError('rate',Math.max(q.until,(q.calls[0]??0)+60000))
+ if(!this.remaining())throw new SourceError('rate',Math.max(q.until,q.calls.length>=q.limit?q.calls[q.calls.length-q.limit]+60000:now))
  if(ctx.deadline<=now||ctx.signal.aborted)throw new SourceError('timeout')
  q.calls.push(now)
  if(this.before)await this.before()
+ if(ctx.deadline<=this.clock()||ctx.signal.aborted)throw new SourceError('timeout')
  const timeout=AbortSignal.timeout(Math.max(1,Math.min(8000,ctx.deadline-this.clock())))
  const signal=AbortSignal.any([ctx.signal,timeout])
  try{
@@ -99,6 +100,13 @@ export class UptimeRobot implements MonitoringProviderV1{
  }
  const limit=header('X-RateLimit-Limit'),left=header('X-RateLimit-Remaining'),reset=header('X-RateLimit-Reset'),retry=header('Retry-After')
  if(limit)q.limit=Math.min(q.limit,limit)
+ // A readable balance may reflect other clients. Reserve consumed slots until reset.
+ if(left!==null&&left>0){
+ const reserve=Math.max(0,q.limit-q.calls.length-left)
+ const until=this.clock()+Math.max(reset??60,1)*1000
+ for(let i=0;i<reserve;i++)q.calls.push(until-60000)
+ q.calls.sort((a,b)=>a-b)
+ }
  if(left===0||res.status===429){
  q.until=this.clock()+Math.max(reset??0,retry??0,(!reset&&!retry?60:1))*1000+Math.floor(this.jitter()*1000)
  }
@@ -114,7 +122,7 @@ export class UptimeRobot implements MonitoringProviderV1{
  }
  private async list<T>(path:'monitors'|'incidents',query:Query|null,page:string|null,ctx:Context,parse:(x:unknown)=>T):Promise<Page<T>>{
  const u=new URL(path,root)
- u.searchParams.set('limit','50')
+ u.searchParams.set('limit','100')
  if(query)if('status' in query)u.searchParams.set('status','open');else u.searchParams.set('started_after',iso(query.after))
  if(page!==null){
  if(!(path==='monitors'?/^\d{1,32}$/:/^[a-zA-Z0-9_-]{1,512}$/).test(page))return invalid()
@@ -123,7 +131,7 @@ export class UptimeRobot implements MonitoringProviderV1{
  const r=record(await this.read(u,ctx))
  if(!Array.isArray(r.data)||r.data.length>200)return invalid()
  // Observed v3 omits nextLink on a short final page. Reject ambiguous full pages and schema drift.
- const terminal=!('nextLink' in r)&&Object.keys(r).length===1&&r.data.length<50
+ const terminal=!('nextLink' in r)&&Object.keys(r).length===1&&r.data.length<100
  const next=terminal?null:cursor(r.nextLink,u,path==='monitors')
  return {data:r.data.map(x=>parse(x)),received:this.clock(),cursor:next,complete:next===null}
  }

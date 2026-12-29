@@ -20,4 +20,4 @@ export async function serve(port=0,dir='dist'){
  if(typeof addr!=='object'||!addr)throw Error()
  return {server,origin:'http://127.0.0.1:'+addr.port}
 }
-if(import.meta.main)console.log((await serve(Number(process.argv[2]||4173))).origin)
+if(import.meta.main)console.log((await serve(Number(process.argv[2]||4173))).origin+(process.argv[3]==='demo'?'/demo/':'/'))

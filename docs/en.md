@@ -1,0 +1,51 @@
+# First run
+
+## Choose a mode
+
+| | Browser | Companion |
+|---|---|---|
+|Start|Open a trusted HTTPS site or the loopback preview|Install on a computer with Node.js 24|
+|Tab closes|Polling stops|The running service continues while the host is awake|
+|Restart|Unlock and wait for a current fetch|Start the service manually or at login. Each viewer reloads its scope.|
+|Storage|Encrypted IndexedDB|Owner-only local files and a separate credential. Use full-disk encryption.|
+|Alerts today|Visual, optional tested sound, manual exports|Same with report generation while the browser is closed|
+
+A native provider dashboard may suffice for a simple status list. Consider Uptime Kuma to run probes or Grafana if existing dashboards are already useful. This project consumes measurements.
+
+## Try it without credentials
+
+See [README](../README.md) for setup. Run `npm run dev:demo` or open the self-contained `artifacts/NocLoop-demo.html`. Select EN. Step between events or let the complete tour play for 100 seconds at 2×.
+
+![Synthetic patrol](../screens/patrol-en.webp)
+
+A suspect payment observation precedes a confirmed P2 in Gothenburg. A dependent terminal joins it. A separate P1 at another company takes focus on the shared display. Choose **Only B** to restrict the screen. Rate limiting leaves open incidents intact. The terminal stays visible after gateway recovery until its own explicit resolution.
+
+![Outage](../screens/incident-en.webp)
+![Recovery](../screens/recovery-en.webp)
+
+## Connect monitors
+
+1. Check who can publish to the entire origin. Paths on one hostname share storage. Use a dedicated profile on a trusted device.
+2. Choose **Open app** and create a unique passphrase of 12 or more characters. There is no reset. Check persistence permission under **Vault**.
+3. Under **Source** supply your own read-only v3 token. Confirm its grant. The application cannot determine whether a token can write. Never enter a main token.
+4. Select a few monitors and start on a private display. Re-enter your passphrase under **Settings**. In **Services**, review public aliases, supplier names, roles, sites and instructions before showing the screen. Keep personal contact and account numbers in the dedicated private fields.
+5. Under **Displays** choose services, language, IANA zone, playlist order, 5–300 seconds per view and the recovery hold. New profiles start empty. Switching profiles locks the vault. Enable attended TV only when someone can lock the device. Enable sound testing in the profile, then click the speaker to test audio.
+6. Check last fetch, then complete a rotation. Arrow keys move between items. Space pauses. Click the clock for UTC. Fullscreen may be denied. Escape exits. Lock when leaving.
+
+## Triage and reporting
+
+P1 precedes P2–P4. **Incidents** records acknowledgement, operator, notes, 15-minute snooze and local history. Give maintenance a start, finite end and reason in the displayed device zone. Double-check daylight-saving boundaries. Earlier outages remain visible. Muting never creates healthy status.
+
+Unlock and open **Reports**. Select operator, staff or a pre-approved recipient view. External previews require a recipient, support route and approval before capture. Review permissions and audience again before any export. Files are unencrypted. Images are regenerated from approved fields. Text remains available on image failure. No automatic dispatch.
+
+## Privacy and recovery
+
+GitHub Pages receives ordinary hosting traffic and logs IP addresses. NocLoop operates no telemetry, incident or credential service. Your key travels directly to UptimeRobot over HTTPS. Its terms apply. Administrators, extensions and running scripts may observe an unlocked session.
+
+Save an encrypted backup in **Vault** using the current passphrase. Old archives still require their old passphrase after rotation. Test restore in an empty profile, reconnect the same account with a new read-only token and review services, profiles and recipient approval. Restores disarm external previews. Deletion leaves downloaded copies untouched. Without a valid backup and its passphrase, eviction, clearing storage or changing origins can cause permanent loss. See the [companion runbook](operations.md) for local recovery.
+
+## Cost and integrations
+
+No ads or NocLoop fee. Check [provider terms](https://uptimerobot.com/terms/) and [pricing](https://uptimerobot.com/pricing/). Free typically supports 50 monitors at five-minute intervals. Minute polling does not add measurements. Hardware, electricity, domain and optional provider charges are separate. Retain independent provider alerts.
+
+In a later release an optional customer-owned EmailJS account could process approved message fields through a selected mail provider while the tab runs. Their retention policies would apply. Direct SMTP, Teams and webhooks are later companion features. This version has no send path.

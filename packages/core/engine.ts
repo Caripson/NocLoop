@@ -1,4 +1,4 @@
-import {command,configSchema,observation,outage,publicLabel,type Config,type Model,type Episode,type Observation,type Outage,type Fault,type Packet,type Lang,type Service,type Command,type Profile} from '../contracts/model.ts'
+import {command,configSchema,observation,outage,publicLabel,type Config,type Model,type Episode,type Observation,type Outage,type Fault,type Packet,type Lang,type Service,type Command} from '../contracts/model.ts'
 
 export const defaults={poll:60000,grace:15000,probeGrace:30000,correlation:120000,retention:30*86400000}
 export type Policy=typeof defaults
@@ -51,6 +51,8 @@ export function reduce(previous:Model,event:Event,policy:Policy,now:number){
     if(!changed||changed.customer!==old.customer||changed.route!==old.route||changed.contact!==old.contact||!changed.approved)next.reports=next.reports.map(r=>r.monitor===old.id?{...r,approved:false}:r)
    }
    next.config=configSchema.parse(e.config)
+   next.stats=next.stats.filter(r=>next.config.services.some(s=>s.id===r.id))
+   next.samples=next.samples.filter(r=>next.config.services.some(s=>s.id===r.id))
    if(JSON.stringify(previous.config.services.map(s=>s.id))!==JSON.stringify(next.config.services.map(s=>s.id)))next.error='cold'
    for(const s of next.config.services)if(s.maintenance&&JSON.stringify(previous.config.services.find(v=>v.id===s.id)?.maintenance)!==JSON.stringify(s.maintenance)){
     next.audit=[...next.audit,{at:now,action:'maintenance',target:s.id,until:s.maintenance.to,note:s.maintenance.reason,by:e.by}]
@@ -100,6 +102,7 @@ export function reduce(previous:Model,event:Event,policy:Policy,now:number){
  next.outages=rows.filter(d=>d.end===null)
  next.last=event.at;next.attempt=event.at;next.error=null;next.retry=null
  next.incidents=previous.incidents.filter(i=>i.closed===null||i.closed>=now-policy.retention)
+ next.audit=previous.audit.filter(a=>now-a.at<=policy.retention)
  next.reports=previous.reports.filter(r=>r.created>=now-policy.retention||next.incidents.some(i=>i.id===r.key&&i.end===null))
  next.samples=previous.config.services.map(s=>{
   const before=previous.observations.find(o=>o.id===s.id)
@@ -123,11 +126,11 @@ export function reduce(previous:Model,event:Event,policy:Policy,now:number){
   const i:Episode=old?{...old}:{id:d.id,customer:s.customer,monitor:s.id,start:d.start,seen:now,confirmed:null,end:null,closed:null,priority:s.priority,ack:null,snooze:null,success:lastGood,historical:false,previous:prior?.id??null}
   if(d.end===null){
    if(o.state!=='DOWN'||history.has(d.id)||o.success!==null&&o.success>d.start||rows.some(other=>other.monitor===s.id&&other.end===null&&other.kind==='config'))continue
-   if(i.confirmed===null&&!maintained(s,event.at)){
+   if(i.confirmed===null&&(!maintained(s,event.at)||s.maintenance&&d.start<s.maintenance.from)){
     i.confirmed=now;packet(i,s,'open')
    }
   }else{
-   if(old&&(o.state!=='UP'||next.outages.some(x=>x.monitor===s.id&&x.kind!=='other')))continue
+   if(old&&(o.state!=='UP'||o.success!==null&&o.success<d.end||next.outages.some(x=>x.monitor===s.id&&x.kind!=='other')))continue
    i.historical=!old;i.end=d.end;i.closed=now
    if(old&&old.confirmed!==null)packet(i,s,'resolved')
   }

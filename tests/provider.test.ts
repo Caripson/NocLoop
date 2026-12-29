@@ -119,9 +119,9 @@ test('lost detail and partial sync preserve an open incident, retry resumes with
  assert.equal((await p.scheduler.poll(c,p.signal)).error,null)
 })
 test('live envelope variants require exact path and unambiguous end',async()=>{
- const h=harness(page(base+'monitors/?limit=50&cursor=1'),{data:[]},{data:[mon]})
+ const h=harness(page(base+'monitors/?limit=100&cursor=1'),{data:[]},{data:[mon]})
  assert.equal((await h.scheduler.poll(h.m,h.signal)).error,null)
- for(const obj of [{data:Array(50).fill(mon)},{data:[mon],next_cursor:'1'}]){
+ for(const obj of [{data:Array(100).fill(mon)},{data:[mon],next_cursor:'1'}]){
  const q=harness(obj)
  assert.equal((await q.scheduler.poll(q.m,q.signal)).error,'format')
  }

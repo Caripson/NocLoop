@@ -3,7 +3,7 @@ import {tmpdir,cpus,platform,release,arch} from 'node:os'
 import {execFileSync,spawn} from 'node:child_process'
 import {setTimeout as delay} from 'node:timers/promises'
 import {join,resolve} from 'node:path'
-import {chromium,type Page} from 'playwright'
+import {chromium} from 'playwright'
 import {Journal} from '../apps/companion/storage.ts'
 import {start,type Options} from '../apps/companion/server.ts'
 import {empty,select,mapping} from '../packages/core/engine.ts'
@@ -15,6 +15,7 @@ const value=(arg:string,defaultValue:string)=>process.argv.includes(arg)?process
 const hours=Number(value('--hours','24'))
 if(!Number.isFinite(hours)||hours<=0||hours>72)throw Error('Use --hours 24 or 72 (positive fractions for diagnostics)')
 const mode=value('--mode','both')
+const benchmark=process.argv.includes('--transitions')
 const stamp=value('--run',String(Date.now()))
 if(!/^\d+$/.test(stamp))throw Error('run')
 const output=resolve('artifacts/soak-'+stamp)
@@ -57,7 +58,24 @@ async function run(kind:'local'|'web'){
  const history=new Map<string,{start:number;end:number|null;monitor:number}>()
  const requests:number[]=[]
  const lastState={incident:false}
- let eventAt=0
+ let eventAt=0,sourceReady=0,drawn=0
+ const observed=new Set<number>()
+ await page.exposeFunction('drawnIncident',(paint:number)=>{
+ if(!sourceReady||observed.has(sourceReady))return
+ observed.add(sourceReady)
+ log({draw:++drawn,sourceToFrameMs:paint-sourceReady,firstObservationToFrameMs:paint-eventAt})
+ })
+ await page.addInitScript(()=>{
+ let seen=false
+ const observer=new MutationObserver(()=>{
+ const visible=!!document.querySelector('[data-mode=incident]')
+ if(visible&&!seen)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ (window as unknown as {drawnIncident:(t:number)=>void}).drawnIncident(Date.now())
+ }))
+ seen=visible
+ })
+ observer.observe(document,{subtree:true,childList:true,attributeFilter:['data-mode']})
+ })
  function fake(url:string){
  const u=new URL(url)
  if(u.origin!=='https://api.uptimerobot.com')throw Error('Unexpected origin')
@@ -67,13 +85,13 @@ async function run(kind:'local'|'web'){
  if(partition)throw Error('Injected network partition')
  if(u.pathname==='/v3/monitors'){
  cycle=minute
- const next=phase>=1&&phase<=4
+ const next=benchmark?minute%2===1:phase>=1&&phase<=4
  if(next&&!expected)eventAt=now
  expected=next
  for(let i=1;i<=3;i++){
- const id='outage-'+Math.floor(minute/10)+'-'+i
+ const id='outage-'+Math.floor(minute/(benchmark?2:10))+'-'+i
  const existing=history.get(id)
- const active=i===1?next:i===2?phase===2||phase===3:phase===3
+ const active=i===1?next:benchmark?false:i===2?phase===2||phase===3:phase===3
  if(active&&!existing)history.set(id,{start:now-1000,end:null,monitor:i})
  if(!active&&existing&&!existing.end)existing.end=now
  }
@@ -83,6 +101,7 @@ async function run(kind:'local'|'web'){
  const events=[...history.entries()].map(([id,e])=>({id,monitor:{id:e.monitor},type:'Downtime',cause:502,startedAt:new Date(e.start).toISOString(),resolvedAt:e.end?new Date(e.end).toISOString():null,status:e.end?'Resolved':'Open'}))
  if(u.pathname==='/v3/incidents'){
  const after=u.searchParams.get('started_after')
+ if(!after&&expected&&eventAt>sourceReady)sourceReady=Date.now()
  return {data:after?events.filter(e=>Date.parse(e.startedAt)>Date.parse(after)):events.filter(e=>!e.resolvedAt),nextLink:null}
  }
  if(u.pathname.startsWith('/v3/incidents/'))return events.find(e=>e.id===u.pathname.split('/').pop())
@@ -140,16 +159,16 @@ async function run(kind:'local'|'web'){
  }
  await page.locator('.wall').waitFor()
  const sha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
- log({kind,hours,sha,seed:1,monitors:50,platform:platform(),release:release(),arch:arch(),cpu:cpus()[0]?.model,cores:cpus().length,node:process.version,browser:browser.version(),viewport:'1920x1080',temperature:null})
+ log({kind,hours,benchmark,sha,seed:1,monitors:50,platform:platform(),release:release(),arch:arch(),cpu:cpus()[0]?.model,cores:cpus().length,node:process.version,browser:browser.version(),viewport:'1920x1080',temperature:null})
  const started=Date.now(),end=started+hours*3600000
  first=started
  let minute=-1,prev=started,drift=0,expectedSync=0,recorded=-1,lastRestart=-1
  let lastPaint=0
- while(Date.now()<end){
+ while(Date.now()<end&&(!benchmark||drawn<100)){
  const now=Date.now(),n=Math.floor((now-started)/60000)
  drift=Math.max(drift,now-prev-500);prev=now
- partition=n%60===17
- if(n>0&&n%60===38&&lastRestart!==n){
+ partition=!benchmark&&n%60===17
+ if(!benchmark&&n>0&&n%60===38&&lastRestart!==n){
  lastRestart=n;log({restart:n})
  if(local){await companion!.close();await delay(2000);companion=await start(options)}
  else{await page.reload();await unlock()}
@@ -180,8 +199,8 @@ async function run(kind:'local'|'web'){
  }
  await delay(500)
  }
- log({elapsedMs:Date.now()-started,completed,calls,peak,unexpected,crashes,issues,finished:true})
- if(issues||crashes||unexpected||peak>8)process.exitCode=1
+ log({elapsedMs:Date.now()-started,completed,calls,peak,unexpected,crashes,issues,drawn,finished:true})
+ if(issues||crashes||unexpected||peak>8||benchmark&&drawn<100)process.exitCode=1
  }catch(err){
  log({failed:true,reason:err instanceof Error?err.message.slice(0,200):'unknown'})
  process.exitCode=1
@@ -192,7 +211,7 @@ async function run(kind:'local'|'web'){
 if(mode==='both'){
  console.log(output)
  const results=await Promise.all(['web','local'].map(kind=>new Promise<number>(ok=>{
- const p=spawn(process.execPath,['--import','tsx','scripts/soak.ts','--hours',String(hours),'--run',stamp,'--mode',kind],{stdio:'inherit'})
+ const p=spawn(process.execPath,['--import','tsx','scripts/soak.ts','--hours',String(hours),'--run',stamp,'--mode',kind,...(benchmark?['--transitions']:[])],{stdio:'inherit'})
  p.on('exit',code=>ok(code??1))
  })))
  if(results.some(n=>n!==0))process.exitCode=1

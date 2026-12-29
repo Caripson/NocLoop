@@ -1,0 +1,18 @@
+[Unit]
+Description=NocLoop companion
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+[Service]
+Type=simple
+WorkingDirectory=%h/NocLoop
+ExecStart=/usr/bin/node --import tsx apps/companion/cli.ts start
+Restart=on-failure
+RestartSec=8
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+[Install]
+WantedBy=default.target

@@ -1,0 +1,27 @@
+services:
+  nocloop:
+    build: .
+    user: "1000:1000"
+    read_only: true
+    init: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:4178:4178"
+    volumes:
+      - state:/data
+      - type: bind
+        source: ${HOME}/.nocloop/uptimerobot.key
+        target: /run/keys/uptimerobot.key
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    networks: [private]
+volumes:
+  state:
+networks:
+  private:
+    driver: bridge

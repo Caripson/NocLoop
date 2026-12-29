@@ -10,6 +10,7 @@ import {brand} from '../../brand.ts'
 import './demo.css'
 const q=new URLSearchParams(location.search)
 const capture=q.has('frame')
+const offline=location.protocol==='file:'
 function Demo(){
  const [l,language]=useState(langFromURL()),t=tx(l)
  const [second,seek]=useState(capture?Number(q.get('frame'))||0:0)
@@ -31,7 +32,7 @@ function Demo(){
  const screen=<Wall m={m} mode="demo" now={now} position={custom?rotation(m,now,custom,undefined,18):pos} setPosition={v=>{set(v);play(false)}} lost={isolated&&second>=60&&second<65} capture={capture}/>
  if(capture)return <div class="capture">{screen}</div>
  return <main class="demo">
- <nav class="demo-nav"><a class="brand" href={l==='sv'?'../':'../en/'}><Mark/>{brand.name}</a><span class="tag"><FlaskConical/>{t('Simulering','Simulation')}</span><div class="end flex"><Language lang={l} set={language}/><a class="btn primary" href={'../app/#'+l}>{t('Öppna appen','Open app')}</a></div></nav>
+ <nav class="demo-nav"><a class="brand" href={offline?'#':l==='sv'?'../':'../en/'}><Mark/>{brand.name}</a><span class="tag"><FlaskConical/>{t('Simulering','Simulation')}</span><div class="end flex"><Language lang={l} set={language}/>{!offline&&<a class="btn primary" href={'../app/#'+l}>{t('Öppna appen','Open app')}</a>}</div></nav>
  <div class="stage">{screen}</div>
  <div class="transport">
  <div class="flex">

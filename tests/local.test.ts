@@ -9,7 +9,7 @@ import {start,pairCode} from '../apps/companion/server.ts'
 import {png} from '../apps/companion/images.ts'
 import {replay} from '../fixtures/scenario.ts'
 import {modelSchema} from '../packages/contracts/model.ts'
-import {queue,active,select,mapping} from '../packages/core/engine.ts'
+import {queue,select,mapping} from '../packages/core/engine.ts'
 import {normalizeMonitor} from '../packages/core/provider.ts'
 import {setTimeout as delay} from 'node:timers/promises'
 

@@ -1,0 +1,29 @@
+import {test,expect} from '@playwright/test'
+import {pathToFileURL} from 'node:url'
+import {resolve} from 'node:path'
+test('isolated offline file and playback',async({page})=>{
+ const requests:string[]=[]
+ page.on('request',req=>{if(/^https?:/.test(req.url()))requests.push(req.url())})
+ await page.goto(pathToFileURL(resolve('artifacts/NocLoop-demo.html')).href)
+ await page.getByText(/P1 ·/).first().click()
+ await expect(page.locator('.wall')).toHaveAttribute('data-mode','incident')
+ expect(requests).toEqual([])
+})
+test('1080p, 4K, portrait and phone with reduced motion and blocked fullscreen',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'})
+ for(const [width,height] of [[1920,1080],[3840,2160],[1080,1920],[390,844]]){
+ await page.setViewportSize({width,height})
+ for(const frame of [5,25,35,65,155]){
+ await page.goto('http://127.0.0.1:4187/demo/?frame='+frame)
+ await page.locator('.wall').waitFor()
+ await page.evaluate(()=>document.fonts.ready)
+ const fit=await page.locator('.wall').evaluate(el=>({width:el.scrollWidth-el.clientWidth,height:el.scrollHeight-el.clientHeight}))
+ expect(fit.width).toBeLessThanOrEqual(1)
+ if(width>=1080)expect(fit.height,JSON.stringify({width,height,frame})).toBeLessThanOrEqual(2)
+ }
+ }
+ await page.goto('http://127.0.0.1:4187/demo/#en')
+ await page.evaluate(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(Error())})
+ await page.getByRole('button',{name:'Fullscreen'}).click()
+ await expect(page.getByText('Fullscreen blocked')).toBeVisible()
+})

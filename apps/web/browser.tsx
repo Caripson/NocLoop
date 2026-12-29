@@ -1,6 +1,6 @@
 import {render} from 'preact'
 import {useEffect,useRef,useState} from 'preact/hooks'
-import {ArrowRight,ArrowLeft,KeyRound,LockKeyhole,Settings,ShieldCheck,Monitor,Database,FileUp,EyeOff} from 'lucide-preact'
+import {ArrowRight,ArrowLeft,LockKeyhole,Settings,ShieldCheck,Monitor,Database,FileUp} from 'lucide-preact'
 import '../../packages/views/common.css'
 import {active} from '../../packages/core/engine.ts'
 import {Wall,Language,Mark,langFromURL} from '../../packages/views/Wall.tsx'
@@ -61,7 +61,7 @@ function Browser(){
  <header class="tv-bar"><span>{t('Webbläsare','Browser')} · {p?.name}</span>
  {!s.leader&&<span>{t('Läsvy · inställningar i aktiv flik','Viewer · use primary tab for settings')}</span>}
  <div class="end flex">{s.leader&&<button onClick={()=>mode('verify')}><Settings/>{t('Inställningar','Settings')}</button>}<button onClick={()=>s.lock()}><LockKeyhole/>{t('Lås','Lock')}</button></div></header>
- <Wall m={m} now={Math.max(now,m.last??0)} mode="web"/>
+ <Wall m={m} now={Math.max(now,Date.now())} mode="web"/>
  </main>
  const create=state==='new'||state==='restore'
  const title=state==='new'?t('Skapa ditt valv','Create your vault'):state==='restore'?t('Återläs säkerhetskopia','Restore backup'):state==='unsupported'?t('Säker lagring saknas','Secure storage unavailable'):state==='verify'?t('Öppna inställningar','Open settings'):t('Lås upp ditt valv','Unlock your vault')

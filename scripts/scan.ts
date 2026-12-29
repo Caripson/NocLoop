@@ -1,0 +1,42 @@
+import {readFileSync,readdirSync,statSync,existsSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {join,dirname,resolve} from 'node:path'
+import {brand} from '../brand.ts'
+function requireCondition(condition:boolean,reason:string){
+ if(!condition)throw Error(reason)
+}
+function files(root:string):string[]{
+ return readdirSync(root).flatMap(name=>{const p=join(root,name);return statSync(p).isDirectory()?files(p):[p]})
+}
+const git=existsSync('.git')?execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean):[]
+const dist=files('dist')
+for(const file of [...git,...dist,...files('dist-local')]){
+ requireCondition(!/(?:^|\/)\.env|\.key$|\.pem$|\.log$|\.vault$|\.har$/.test(file),'Private file: '+file)
+ const body=readFileSync(file,'utf8')
+ requireCondition(!/(?:gh[pousr]_[A-Za-z0-9]{28,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|github_pat_[A-Za-z0-9_]{45,}|Bearer [A-Za-z0-9._-]{26,}|(?:UPTIMEROBOT_READ_ONLY_KEY|main-key)\s*=\s*[A-Za-z0-9_-]{12,})/.test(body),'Potential credential in '+file)
+ if(!dist.includes(file))continue
+ if(file.endsWith('.js')){
+ requireCondition(!/localhost|127\.0\.0\.1|\/api\/v1\/pair|api\.emailjs|mailgun\.net|smtp:|amazonaws\.com|TESTCANARY|FAKE-local-token|only-TEST-KEY|X-CSRF-Token/i.test(body),'Hosted isolation: '+file)
+ }
+ if(!file.endsWith('.html'))continue
+ requireCondition(body.includes("form-action 'none'")&&body.includes("script-src 'self'")&&!body.includes('unsafe-inline')&&!body.includes('unsafe-eval'),'CSP: '+file)
+ requireCondition(!/<script[^>]+src="https?:|<input|<form|<iframe/i.test(body),'Remote script or form in static HTML: '+file)
+ for(const [,url] of body.matchAll(/(?:href|src)="([^"]+)"/g)){
+ if(url.startsWith('https://')||url.startsWith('#'))continue
+ const target=resolve(dirname(file),url.split('#')[0])
+ requireCondition(!url.startsWith('/')&&target.startsWith(resolve('dist'))&&existsSync(url.split('#')[0].endsWith('/')?join(target,'index.html'):target),'Broken link: '+file+' '+url)
+ }
+}
+for(const route of ['','en/','guide/','en/guide/','about/','en/about/','app/','demo/']){
+ const html=readFileSync('dist/'+route+'index.html','utf8')
+ requireCondition(html.includes('lang="'+(route.startsWith('en/')?'en':'sv')+'"')&&html.includes(brand.name),'Locale: '+route)
+}
+const lock=JSON.parse(readFileSync('package-lock.json','utf8'))
+const licenses=new Set<string>()
+for(const [path,pkg] of Object.entries(lock.packages) as [string,{license?:string;integrity?:string}][]){
+ if(!path.includes('node_modules/')||path.startsWith('node_modules/@nocloop/'))continue
+ requireCondition(!!pkg.integrity,'Unpinned package: '+path)
+ requireCondition(!!pkg.license&&!/AGPL|SSPL|BUSL|UNLICENSED/.test(pkg.license),'Review license: '+path)
+ licenses.add(pkg.license!)
+}
+console.log('Scanned',git.length,'tracked files and',dist.length,'hosted files. Licenses:',[...licenses].sort().join(', '))
