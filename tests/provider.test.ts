@@ -249,6 +249,57 @@ test('lost detail and partial sync preserve an open incident, retry resumes with
   p.advance()
   assert.equal((await p.scheduler.poll(c, p.signal)).error, null)
 })
+test('fifty simultaneous recoveries survive quota windows and require fresh lists plus unique details', async () => {
+  const many = Array.from({ length: 50 }, (_, i) => ({ ...mon, id: i + 1 }))
+  const events = many.map((v) => ({ ...raw, id: 'event-' + v.id, monitor: { id: v.id } }))
+  const h = harness(list(...many), list(...events))
+  h.m.config = select(
+    h.m,
+    many.map((v) => mapping(normalizeMonitor(v), 'en')),
+  )
+  let state = await h.scheduler.poll(h.m, h.signal)
+  assert.equal(queue(state).all.length, 50)
+  const repeats = new Set<string>()
+  let pages = 0
+  const provider = new UptimeRobot(
+    key,
+    quota(),
+    async (url) => {
+      const path = new URL(String(url)).pathname
+      if (path === '/v3/monitors') {
+        pages++
+        return Response.json(list(...many.map((v) => ({ ...v, status: 'UP' }))))
+      }
+      if (path === '/v3/incidents') return Response.json(list())
+      const d = events.find((v) => path.endsWith('/' + v.id))!
+      assert.ok(!repeats.has(d.id))
+      repeats.add(d.id)
+      return Response.json({ ...d, status: 'Resolved', resolvedAt: new Date(start + 5000).toISOString() })
+    },
+    h.clock,
+    () => 0,
+  )
+  const scheduler = new Scheduler(
+    provider,
+    () => provider.remaining(),
+    h.clock,
+    () => 0,
+  )
+  for (let n = 0; n < 10; n++) {
+    h.advance()
+    state = await scheduler.poll(state, h.signal)
+    if (!state.error) break
+    assert.equal(state.error, 'rate')
+    assert.equal(queue(state).all.length, 50)
+    assert.equal(state.reports.length, 50)
+  }
+  assert.equal(state.error, null)
+  assert.equal(queue(state).all.length, 0)
+  assert.equal(state.reports.length, 100)
+  assert.equal(repeats.size, 50)
+  assert.ok(pages > 1)
+  assert.equal(health(state, state.config.services[0], h.clock()), 'neutral')
+})
 test('live envelope variants require exact path and unambiguous end', async () => {
   const h = harness(page(base + 'monitors/?limit=100&cursor=1'), { data: [] }, { data: [mon] })
   assert.equal((await h.scheduler.poll(h.m, h.signal)).error, null)

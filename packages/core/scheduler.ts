@@ -38,6 +38,9 @@ function batch(at: number) {
 }
 export class Scheduler {
   private pending?: ReturnType<typeof batch>
+  // A mass recovery can require more detail calls than fit in a fresh list window.
+  // Keep only matched, explicit resolutions for this account, never old status lists.
+  private resolutions = new Map<string, { event: Outage; at: number }>()
   private backfill?: { after: number; at: number; pages: Pages<Outage> }
   private busy = false
   private failures = 0
@@ -58,7 +61,7 @@ export class Scheduler {
     this.busy = true
     const ctx = { signal, deadline: at + 45000 }
     try {
-      if (!this.pending || at - this.pending.at >= 120000) this.pending = batch(at)
+      if (!this.pending || at - this.pending.at >= 120000 || at < this.pending.at) this.pending = batch(at)
       const b = this.pending
       while (!b.monitors.done || !b.incidents.done) {
         if (!b.monitors.done && (b.incidents.done || b.turn++ % 2 === 0))
@@ -66,14 +69,33 @@ export class Scheduler {
         else b.incidents.add(await this.api.listIncidents({ status: 'open' }, b.incidents.cursor, ctx))
       }
       if (b.incidents.values().some((d) => d.end !== null)) throw new SourceError('conflict')
+      for (const [id, saved] of this.resolutions) {
+        if (b.incidents.items.has(id) || at < saved.at || at - saved.at >= 3600000)
+          this.resolutions.delete(id)
+      }
       for (const i of m.incidents) {
         if (i.end !== null || b.incidents.items.has(i.id) || b.details.has(i.id)) continue
+        const saved = this.resolutions.get(i.id)
+        if (saved && saved.event.monitor === i.monitor && saved.event.start === i.start) {
+          b.details.set(i.id, saved.event)
+          continue
+        }
         if (!this.api.getIncident) throw new SourceError('partial')
         const d = await this.api.getIncident(
           { id: i.id, monitor: i.monitor, start: i.start, end: null, kind: 'downtime' },
           ctx,
         )
-        if (!d.end) throw new SourceError('conflict')
+        if (
+          !d.end ||
+          d.id !== i.id ||
+          d.monitor !== i.monitor ||
+          d.start !== i.start ||
+          d.kind !== 'downtime' ||
+          d.end <= i.start ||
+          d.end > this.clock()
+        )
+          throw new SourceError('conflict')
+        this.resolutions.set(i.id, { event: d, at: this.clock() })
         b.details.set(i.id, d)
       }
       const events = [...b.incidents.values(), ...b.details.values()]
@@ -83,6 +105,7 @@ export class Scheduler {
       this.pending = undefined
       const current = reduce(m, e, defaults, now).next
       if (current.error) throw new SourceError(current.error)
+      this.resolutions.clear()
       this.failures = 0
       this.due = Math.max(at + 60000, now + 1000)
       current.remaining = this.remaining()
@@ -90,6 +113,7 @@ export class Scheduler {
     } catch (err) {
       const error = category(err)
       if (error !== 'rate') this.pending = undefined
+      if (error === 'conflict' || error === 'clock' || error === 'auth') this.resolutions.clear()
       const now = this.clock()
       const backoff =
         Math.min(300000, 5000 * 2 ** Math.min(6, this.failures++)) + Math.floor(1000 * this.jitter())
