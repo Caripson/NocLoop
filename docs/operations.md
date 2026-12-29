@@ -1,0 +1,87 @@
+# Companion runbook / Lokal drift
+
+## Supported surface / Testläge
+
+|Target|Status|
+|---|---|
+|macOS 27 arm64, Node 24|Partial. Synthetic companion, browser and journal integration tests. LaunchAgent definition checked, no persistent service installed.|
+|Chromium, Firefox, WebKit|Automated headless checks. A viewport does not establish real TV performance.|
+|Linux x64 / Windows x64|Installation instructions only. Verify permissions, clock, browser, native renderer and restart before use.|
+|Raspberry Pi OS 64-bit, Pi 4 or 5|Proposed. No physical device or distance test. Pi 3 remains experimental.|
+|Docker|Compose syntax checked. Container runtime unverified.|
+
+Säkerställ att bara avsett konto har åtkomst till datorn. Kör inte som administratör. Öppna aldrig värdporten mot internet eller det lokala nätet. Ingen fysisk TV eller Raspberry Pi har verifierats. Plattformar märkta som oprövade måste kontrolleras lokalt.
+
+## Common installation / Gemensam installation
+
+Use a dedicated user with full-disk encryption. Install Git, GitHub CLI, Node 24.24.0 and npm 11.21.3. As this is a private repository, authenticate to GitHub first. Put source outside the data directory. On Windows first create a personal, non-shared folder for data with inheritance disabled and give only your operating account and required system administrators access. Review ACLs with `icacls`. Node mode bits alone do not control Windows access.
+
+Använd ett separat konto med krypterad disk. Installera verktygen ovan och logga in med GitHub CLI. Håll källkod och lagring åtskilda. Kontrollera Windows-behörigheter manuellt. Kör i en tom arbetskatalog.
+
+```sh
+gh repo clone Caripson/NocLoop
+cd NocLoop
+npm ci
+npm run setup:local
+npm run start:local
+```
+
+Setup builds the local UI and prompts for a read-only token with hidden input. Never pass it in a shell argument. Files live under `~/.nocloop` or the explicit absolute `NOCLOOP_HOME` outside the checkout. The default `config.json` references `uptimerobot.key`. A process owner can read these files. On Unix require directory 0700 and files 0600. A mounted owner-only token can be supplied with `NOCLOOP_TOKEN_FILE`. If using it, run `npm run build:local` and skip interactive setup. The companion does not load .env. Loopback defaults to `http://127.0.0.1:4178/`. Set `NOCLOOP_PORT` in both terminals for a conflict. Only use the numeric loopback URL.
+
+Första kommandot för lokal konfiguration frågar efter din läsnyckel utan att visa den. Tjänsten läser aldrig .env. Standardkatalogen är `~/.nocloop`. Nyckeln är separat men okrypterad på disk. Kör de här kommandona i en andra terminal med samma operativsystemskonto, katalog och miljö.
+
+```sh
+npm run diagnostics
+npm run pair
+```
+
+1. Open a separate operator profile on the loopback address. Choose Pair and type the one-use code within 120 seconds. Session expires after 15 minutes. A new code invalidates the previous unused one. Five attempts per minute. Open the public TV view in another browser profile.
+2. Select monitors and review aliases, service owners, customer boundaries, dependencies, next steps and display membership on a private screen. Set a conservative quota across all devices. The anonymous screen receives the active scope. Optional extra listeners can be declared while stopped under `displays` in config.json, for instance `[{"port":4179,"profile":"main"}]`. Use a valid profile ID from the private configuration. Each additional port has a fixed read-only profile. All OS users with local network access may still reach these displays. Only activate scopes safe to share on that device.
+3. Close the operator window, then reopen the display and verify a fresh sync. Confirm the provider still alerts independently. Restart the process and check pending incidents. TV never needs the API token or pairing code. Disconnection overlays uncertainty within 15 seconds of the last heartbeat.
+
+1. Öppna en separat operatörsprofil på loopback-adressen. Välj Parkoppla och ange engångskoden inom två minuter. Sessionen löper ut efter 15 minuter. Använd en annan profil för TV:n.
+2. Välj mätpunkter. Kontrollera publika namn och ansvariga, kundgränser, beroenden, nästa åtgärd och skärmens urval innan någon ser skärmen. Fler portar i `displays` visar en fast läsprofil. Använd bara innehåll som får delas på samma dator.
+3. Stäng operatörsfönstret, öppna skärmen igen och invänta aktuell hämtning. Starta om processen och kontrollera att öppna incidenter finns kvar. Verifiera oberoende leverantörslarm även när hela datorn är avstängd.
+
+## Startup / Autostart
+
+**Linux and Raspberry Pi OS.** Use a reviewed copy at `~/NocLoop`. Check `command -v node` and adjust the absolute executable and working directory in the service before enabling it. For user services login starts the service. Arrange a managed session or approved OS startup configuration for reboot without user login. The unit restarts after failure with a burst limit. On 64-bit Raspberry Pi OS with a labwc desktop, follow the [official kiosk procedure](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/). Install Chromium and curl, then add a single line `$HOME/NocLoop/packaging/kiosk.sh &` to the existing `~/.config/labwc/autostart`. Preserve existing lines. Review screen blanking, orientation, network clock and power supply. The retry page assumes port 4178. Alt+F4 exits Chromium. For a different desktop use its autostart settings.
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp packaging/nocloop.service ~/.config/systemd/user/nocloop.service
+systemctl --user daemon-reload
+systemctl --user enable --now nocloop.service
+npm run diagnostics
+```
+
+För Linux och Pi, kontrollera först sökvägarna i tjänstefilen. En användartjänst startar normalt vid inloggning. Använd en förvaltad session om skärmen måste starta obemannad. Lägg till raden ovan i befintlig labwc-konfiguration. Skriptet väntar på tjänsten och visar en sida för nytt försök om starten inte lyckas. Kontrollera att skärmen förblir vaken. Avsluta med Alt+F4. Ångra genom att ta bort just den tillagda raden och köra `systemctl --user disable --now nocloop.service`. Ta sedan bort den installerade tjänstefilen och ladda om användartjänsterna.
+
+**macOS.** Use a LaunchAgent only after the manual test. Copy `packaging/se.nocloop.plist.in` to `~/Library/LaunchAgents/se.nocloop.companion.plist`. Fill in PROJECT_DIRECTORY and NODE_EXECUTABLE with absolute paths. Check the file using `plutil -lint`. Load with `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/se.nocloop.companion.plist`. Test sign-out and sign-in. Reverse with `launchctl bootout gui/$(id -u)/se.nocloop.companion` and remove that copy. Launch the loopback address from login items. Exit the browser using Command+Q.
+
+På Mac, prova först manuell start. Kopiera mallen, ersätt sökvägarna och verifiera filen. Starta och ta bort användartjänsten med kommandona ovan. Den körs vid inloggning. Lägg vid behov till TV-fönstret som inloggningsobjekt. Ta bort samma objekt för att ångra.
+
+**Windows.** In Task Scheduler choose At log on, your own account, no elevation, absolute path to node.exe, arguments `--import tsx apps/companion/cli.ts start` and the project folder as Start in. Configure up to three retries with one-minute delay. Launch the browser with the numeric loopback URL in a separate startup shortcut. Exit using Alt+F4. Remove the shortcut and disable the task to reverse.
+
+I Windows Schemaläggaren, välj vid inloggning, eget konto utan administratörsrättigheter och absolut sökväg till node.exe. Ange argument och arbetskatalog enligt ovan. Välj högst tre omstarter och en minut mellan försöken. Ta bort webbläsargenvägen och inaktivera uppgiften för att ångra.
+
+**Docker.** Run only on a trusted host. Prepare an owner-only key file outside the build context accessible to container UID 1000. Verify mapping on the actual host, especially Docker Desktop. Never broaden permissions to fix a mismatch. Review the compose bind mount. The container listens on its internal interface. The host publishes only to 127.0.0.1. Do not join other services to its private bridge. Use a protected state volume. Do not run native and container polling simultaneously on the same account without explicit budget allocation. Use an empty Compose environment file to avoid loading local developer secrets.
+
+```sh
+docker compose --env-file /dev/null config --quiet
+docker compose --env-file /dev/null up --build -d
+docker compose --env-file /dev/null exec nocloop npm run diagnostics
+docker compose --env-file /dev/null exec nocloop npm run pair
+docker compose --env-file /dev/null down
+```
+
+För Docker, använd en separat skyddad volym och montera filen skrivskyddat. Kontrollera UID 1000 och bindningen till värdens loopback. Använd en tom fil i stället för /dev/null på Windows. `down` behåller datavolymen. Radera aldrig volymen före verifierad säkerhetskopiering.
+
+## Recovery, rollback and removal / Återställning och avinstallation
+
+* Stop native polling with Ctrl+C or its service manager. Copy the full stopped data directory to encrypted owner-only storage, including `snapshot.v1`, `events.v1`, `config.json` and `images/`. Keep the key separately. Exclude pairing codes and the writer lock. Record the commit. Restore to a new owner-only directory with the matching software, then provision a fresh key for the same account. Verify a fresh sync, profile and unresolved incidents. Never run two writers. Provider scope changes require a clean data directory. Use setup again with the service stopped to rotate credentials.
+* Create a separate checkout for an upgrade. Run the clean build and tests before switching startup paths. Keep the prior checkout and matching data backup. For rollback, stop the new instance, restore the previous matching files to a separate directory and switch startup paths back. Never downgrade a newer schema in place. Remove autostart before uninstalling. Revoke the API token, then remove only the intended checkout and stored data after deciding which records must be kept.
+* A short final frame is truncated to the previous validated length and reported in diagnostics. An invalid checksum, interior damage, incorrect owner, second writer or failed flush is a stop condition. Preserve a private copy first. Check disk and ownership. Restore from the last verified backup instead of deleting the journal. If the service is unreachable, verify address, version and port. On 401/403 rotate a verified read-only key. On 429 wait for the displayed deadline. A browser fetch failure alone cannot distinguish network policy from CORS. Keep visible unknowns and use the native dashboard until resolved.
+* Stoppa tjänsten före säkerhetskopiering. Kopiera konfiguration, journal, ögonblicksbild och bilder till en krypterad plats. Håll nyckeln separat. Ta inte med parkopplingsfil eller skrivlås. Testa återställning i en tom, privat katalog med samma programversion. Ange ny läsnyckel till samma konto. Kontrollera öppen incident och vald profil efter en aktuell hämtning.
+* Uppgradera i en ny katalog med nybyggd kod. Behåll tidigare version och motsvarande data. Vid fel, stoppa den nya processen och byt tillbaka både program och lagring. Avinstallera genom att ta bort autostart, spärra nyckeln och därefter radera bara avsedda filer efter granskning av bevarandekrav.
+* Vid avbruten sista post återställs senaste kompletta läge. Vid inre skada, full disk eller felaktiga rättigheter ska journalen bevaras för utredning. Kontrollera disk, ägare, adress, port och klocka. Återläs den verifierade kopian. Vid 401/403, kontrollera nyckeln. Vid 429, vänta till angiven tid. Nätfel kan bero på nätet eller webbläsarens åtkomstregler. Använd leverantörens vy under tiden.
