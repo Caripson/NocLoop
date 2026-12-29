@@ -32,6 +32,21 @@ One Firefox 162.0.1 sample per process tree before navigation measured 1,066 and
 
 Each file in `transitions/` and `firefox/` has 201 minute samples. No minute was skipped. No crashes, unexpected requests, readback mismatches or thermal warnings were recorded. Numeric temperatures were unavailable. No Raspberry Pi, physical TV or end-user performance claim follows from these numbers.
 
+## Interrupted measurements · 29 December 2026
+
+All six active rehearsals were stopped together at 21:51 UTC when the owner shortened the test policy. The longest accumulated 8 hours and 43 minutes. No run exceeded 12 hours. Earlier log headers retain the originally requested durations. **Every run below is partial.** None reached its final report and image readback. The numbers are never added together to claim a longer test.
+
+|Fixture|Build|Minutes sampled per edition|Planned restarts observed per edition|Raw logs|
+|---|---|---:|---:|---|
+|Outages and partitions|`afc5877`|524|9|[Browser](interrupted/endurance/web.jsonl.gz) · [Local](interrupted/endurance/local.jsonl.gz)|
+|Company theme|`43932f7`|346|6|[Browser](interrupted/branded/web.jsonl.gz) · [Local](interrupted/branded/local.jsonl.gz)|
+|Light and dark|`60997a8`|288|5|[Browser](interrupted/appearance/web.jsonl.gz) · [Local](interrupted/appearance/local.jsonl.gz)|
+|WebKit transitions|`f7dfcd2`|111|0|[Browser](interrupted/webkit/web.jsonl.gz) · [Local](interrupted/webkit/local.jsonl.gz)|
+|Logo, appearance and reduced refresh|`f7dfcd2`|53|1|[Browser](interrupted/combined/web.jsonl.gz) · [Local](interrupted/combined/local.jsonl.gz)|
+|Chromium transitions|`67f8d0b`|20|0|[Browser](interrupted/chromium/web.jsonl.gz) · [Local](interrupted/chromium/local.jsonl.gz)|
+
+Sampling starts at minute zero. The first pair recorded 53 takeovers per edition. Nine local age readings in this earlier build were negative because sampling began before the restart delay. Exclude these from freshness estimates. No sampled minute was missing and no unexpected traffic or crash was counted before the stop. On shutdown the browser runs for `endurance`, `branded` and `webkit` recorded a closed page or browser. Their original failure records are preserved. The results command returns a failure for these files. All twelve logs have `finished: false` in the summary, including those without a final error.
+
 ## Reproduce the summaries
 
 After `npm ci`, run from the project root.
@@ -47,4 +62,4 @@ The [initial restart drill](restarts.jsonl) and the [branded](restart-branded.js
 
 ## Svenska
 
-Mätningarna använder fiktiva tjänster. Den första tabellen visar tid från sparad bekräftelse till den andra bildrutan efter att incidentvyn visats. Den andra visar utvecklingsdatorns resursanvändning efter en timmes uppvärmning. Loggarna innehåller mätvärden och antal rapporter. Inga kunduppgifter ingår. Prov på en fysisk skärm, ett helt dygn på referenshårdvara och test med förstagångsanvändare återstår.
+Mätningarna använder fiktiva tjänster. Den första tabellen visar tid från sparad bekräftelse till den andra bildrutan efter att incidentvyn visats. Den andra visar utvecklingsdatorns resursanvändning efter en timmes uppvärmning. Loggarna innehåller mätvärden och antal rapporter. Inga kunduppgifter ingår. Prov på en fysisk skärm, stabilitetsprov på referenshårdvara och test med förstagångsanvändare återstår.

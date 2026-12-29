@@ -1,5 +1,9 @@
 # Verification register
 
+The standard synthetic rehearsal now runs for six minutes. The limit for any single rehearsal is twelve hours. On 29 December 2026 the owner requested shorter tests. We stopped [six pairs of measurements](evidence/README.md) at 21:51 UTC. The longest lasted 8 h 43 min. All twelve logs are partial and excluded from completed runs.
+
+A clean GitHub checkout of `67f8d0b` passed 192 browser checks across Chromium, Firefox and WebKit. The duration change in `ec824bd` passed 57 Node tests including 37 contract checks. The command rejected 12.001 and 24 hours before launching a browser. An 11-second check completed final readback in both editions. That check only exercised startup, timing and shutdown.
+
 See [timing measurements and downloadable synthetic logs](evidence/README.md) for confirmed incidents, recoveries, reports and memory use. Each result applies to its listed build. The dated sections below retain the earlier tests and corrections.
 
 Reviewed 2026-12-29. Region and account unknown unless listed. Owner authorization limited to a read-only local test. No authorization to deploy, distribute credentials or change monitoring. D = documented, I = inferred, U = unknown, S = synthetic. A documented field is not an observed response.
