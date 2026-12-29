@@ -42,6 +42,10 @@ Open **Settings → Theme** in the browser or **Theme** as a paired local operat
 
 Use a PNG, JPEG or WebP up to 4 MiB and 16 megapixels. Your device creates a fresh PNG up to 480 × 128 pixels and 24 KiB. It stays in the encrypted IndexedDB vault or in the companion's private data directory. It travels with configuration backups and is visible on screens for that profile. The original, filename and metadata are discarded. Reports exclude the logo. New profiles start without branding.
 
+### Move a theme
+
+Open **Move theme to another display** and choose **Download theme file**. The unencrypted JSON file contains only a format version, display title, colours, logo and the white backing option. Review it before sharing. On the other device choose the target profile, open the file, check the preview and choose **Save theme**. The same file works in both editions without a vault backup.
+
 ## Help translate
 
 [Preview the translation editor](screens/translate-en.webp)

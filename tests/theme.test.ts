@@ -5,6 +5,22 @@ import { screen } from '../apps/companion/screens.ts'
 import { project } from '../packages/views/evidence.ts'
 import { themeSchema, modelSchema } from '../packages/contracts/model.ts'
 import { standardTheme, themeStyle, contrast } from '../packages/views/theme.ts'
+import { exportTheme, importTheme } from '../apps/web/logo.ts'
+
+test('theme transfers allow only bounded display settings', async () => {
+  const values = { ...standardTheme, title: 'Public label' }
+  const roundtrip = await exportTheme(values).text()
+  const input = (raw: string) => new File([raw], 'test.json', { type: 'application/json' })
+  assert.deepEqual(await importTheme(input(roundtrip)), values)
+  assert.throws(() => exportTheme({ ...values, services: [] } as typeof values))
+  for (const raw of [
+    roundtrip.replace('"version": 1', '"version": 2,"version": 1'),
+    '{',
+    ' '.repeat(40000),
+    roundtrip.replace('Public label', 'user@example.invalid'),
+  ])
+    await assert.rejects(importTheme(input(raw)))
+})
 
 test('theming belongs to one profile and cannot enter reports or a different screen', () => {
   const { m } = replay(35)

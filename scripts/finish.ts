@@ -4,6 +4,7 @@ import { z } from 'zod'
 import {
   modelSchema,
   themeSchema,
+  themeFile,
   command,
   packet,
   configSchema,
@@ -24,6 +25,7 @@ mkdirSync('artifacts/schemas', { recursive: true })
 for (const [name, schema] of Object.entries({
   model: modelSchema,
   theme: themeSchema,
+  'theme-file': themeFile,
   command,
   packet,
   config: configSchema,

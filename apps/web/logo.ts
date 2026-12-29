@@ -1,4 +1,21 @@
-import { canonicalLogo, logoLimit } from '../../packages/contracts/logo.ts'
+import { canonicalLogo, logoLimit, logoPrefix } from '../../packages/contracts/logo.ts'
+import { themeFile, type Theme } from '../../packages/contracts/model.ts'
+import { uniqueJSON } from '../../packages/contracts/json.ts'
+
+export function exportTheme(theme: Theme) {
+  const data = themeFile.parse({ version: 1, theme })
+  return new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' })
+}
+export async function importTheme(file: File): Promise<Theme> {
+  if (!file.size || file.size > 36 * 1024) throw Error('theme')
+  const { theme } = themeFile.parse(uniqueJSON(await file.text()))
+  if (theme.logo) {
+    // Decode and redraw the same way as for a new upload before it can enter the profile.
+    const bytes = Uint8Array.from(atob(theme.logo.slice(logoPrefix.length)), (s) => s.charCodeAt(0))
+    theme.logo = await renderLogo(new File([bytes], 'logo.png', { type: 'image/png' }))
+  }
+  return theme
+}
 
 export async function renderLogo(file: File) {
   if (!file.size || file.size > 4 * 1024 * 1024) throw Error('logo')

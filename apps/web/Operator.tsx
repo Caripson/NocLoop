@@ -1024,7 +1024,12 @@ export function Operator({ api }: { api: API }) {
             </div>
           )}
           <fieldset disabled={busy}>
-            <Current key={JSON.stringify(m.config)} api={api} l={l} run={run} />
+            <Current
+              key={Current === ThemeEditor ? 'theme' : JSON.stringify(m.config)}
+              api={api}
+              l={l}
+              run={run}
+            />
           </fieldset>
         </div>
       </main>

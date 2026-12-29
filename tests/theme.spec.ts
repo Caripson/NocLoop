@@ -1,0 +1,210 @@
+import { test, expect } from '@playwright/test'
+import { Resvg } from '@resvg/resvg-js'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { AxeBuilder } from '@axe-core/playwright'
+import { start, pairCode } from '../apps/companion/server.ts'
+import { screen } from '../apps/companion/screens.ts'
+import { Journal } from '../apps/companion/storage.ts'
+import { themeFile } from '../packages/contracts/model.ts'
+import { canonicalLogo, logoPrefix } from '../packages/contracts/logo.ts'
+import { replay } from '../fixtures/scenario.ts'
+import { configuredModel, sample } from '../fixtures/v3.ts'
+import { uploadLogo } from './theme.fixture.ts'
+
+test('share only the artwork, preview safely and keep the selected inactive screen isolated', async ({
+  page,
+  browser,
+}) => {
+  const original = 'http://127.0.0.1:4187/'
+  const phrase = 'fixture-only-vault-passphrase'
+  const title = 'Fjord Drift'
+  const unexpected: string[] = []
+  await page.route('**/*', (r) => {
+    const req = r.request()
+    if (
+      req.url().startsWith(original) &&
+      req.method() === 'GET' &&
+      !req.postData() &&
+      !new URL(req.url()).search
+    )
+      return r.continue()
+    unexpected.push(req.resourceType())
+    return r.abort()
+  })
+  await page.goto(original + 'app/#en')
+  await page.fill('input[name=phrase]', phrase)
+  await page.fill('input[name=repeat]', phrase)
+  await page.locator('.login form button').click()
+  await page.getByRole('button', { name: 'Theme', exact: true }).click()
+  await page.getByRole('button', { name: 'Ocean' }).click()
+  await page.fill('[name=displayTitle]', title)
+  const logo = await uploadLogo(page)
+  await page.locator('.theme-transfer summary').click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.evaluate(() => document.fonts.ready)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  const result = await new AxeBuilder({ page }).analyze()
+  expect(result.violations.map((v) => v.id)).toEqual([])
+  const wait = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download theme file' }).click()
+  const file = await wait
+  expect(file.suggestedFilename()).toMatch(/^nocloop-[a-f0-9-]+\.theme\.json$/)
+  const path = await file.path()
+  const raw = readFileSync(path, 'utf8')
+  const theme = { title, accent: '#7ce2f9', background: '#09243c', logo, plate: false }
+  expect(themeFile.parse(JSON.parse(raw))).toEqual({ version: 1, theme })
+  expect(raw).not.toContain(phrase)
+  expect(raw).not.toContain('PRIVATE-file')
+  expect(unexpected).toEqual([])
+  await page.getByRole('button', { name: 'Lock', exact: true }).click()
+  const data = mkdtempSync(join(tmpdir(), 'nocloop-theme-'))
+  const journal = new Journal(data)
+  journal.write({ ...journal.state, model: { ...configuredModel(), revision: 1 } })
+  journal.close()
+  const service = await start({
+    directory: data,
+    port: 0,
+    token: 'fake-theme-test-key',
+    fetch: async (address) => {
+      const response = sample(35, String(address))
+      return Response.json(response.json ?? {}, { status: response.status })
+    },
+  })
+  const admin = await browser.newPage()
+  const origin = 'http://127.0.0.1:' + service.port
+  let saved = false
+  try {
+    await admin.goto(origin)
+    await admin.getByRole('button', { name: 'Pair', exact: true }).click()
+    await admin.fill('input[name=code]', pairCode(data))
+    await admin.getByRole('button', { name: 'Pair', exact: true }).click()
+    await admin.getByRole('button', { name: 'Theme', exact: true }).click()
+    const target = admin.locator('.theme-heading select')
+    await target.selectOption('B')
+    await admin.locator('.theme-transfer summary').click()
+    const upload = admin.locator('[name=themeFile]')
+    for (const bad of [
+      { version: 1, theme, services: [] },
+      { version: 1, theme: { ...theme, logo: 'https://example.invalid/logo.png' } },
+      { version: 2, theme },
+    ]) {
+      await upload.setInputFiles({
+        name: 'invalid.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(bad)),
+      })
+      await expect(admin.locator('.theme-editor [role=alert]')).toBeVisible()
+      await expect(admin.locator('.theme-preview img')).toHaveCount(0)
+    }
+    await upload.setInputFiles(path)
+    await expect(admin.locator('.theme-preview img')).toBeVisible()
+    await expect(admin.locator('.theme-editor [role=status]')).toContainText('in preview')
+    await target.selectOption('main')
+    await target.selectOption('B')
+    await expect(admin.locator('.theme-preview img')).toHaveCount(0)
+    await admin.locator('.theme-transfer summary').click()
+    await upload.setInputFiles(path)
+    await expect(admin.locator('.theme-preview img')).toBeVisible()
+    await admin.getByRole('button', { name: 'Save theme' }).click()
+    await expect(admin.locator('.notice')).toHaveText('Done')
+    await expect(target).toHaveValue('B')
+    await expect(admin.locator('[name=displayTitle]')).toHaveValue(title)
+    const snapshot = await admin.request.get(origin + '/api/v1/snapshot')
+    expect(await snapshot.text()).not.toContain(title)
+    saved = true
+  } finally {
+    await admin.close()
+    await service.close()
+    try {
+      if (saved) {
+        const after = new Journal(data)
+        try {
+          expect(screen(after.state.model, 'fixture', 'B').config.profiles[0].theme?.title).toBe(title)
+          expect(screen(after.state.model, 'fixture', 'main').config.profiles[0].theme).toBeUndefined()
+        } finally {
+          after.close()
+        }
+      }
+    } finally {
+      rmSync(data, { recursive: true, force: true })
+    }
+  }
+})
+
+test('branded portrait and landscape screens fit neutral readings and share one poller', async ({
+  page,
+  browser,
+}) => {
+  const directory = mkdtempSync(join(tmpdir(), 'nocloop-profile-'))
+  const journal = new Journal(directory)
+  const model = configuredModel()
+  model.revision = 1
+  model.config = replay(0, 'sv').m.config
+  const logo = canonicalLogo(
+    logoPrefix +
+      new Resvg(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="128"><rect width="480" height="128" fill="#125499"/><path d="M25 69h120l48-55 72 92 44-37h140" stroke="white" fill="none" stroke-width="16"/></svg>',
+      )
+        .render()
+        .asPng()
+        .toString('base64'),
+  )
+  const title = 'Nordvästra Sveriges Industrigrupp AB'
+  const display = model.config.profiles[0]
+  display.zone = 'Europe/Stockholm'
+  display.theme = { title, logo, plate: true, accent: '#83321e', background: '#faf8f3' }
+  journal.write({ ...journal.state, model })
+  journal.close()
+  const requests: string[] = []
+  const service = await start({
+    directory,
+    port: 0,
+    token: 'fake-theme-test-key',
+    fetch: async (address) => {
+      const url = new URL(String(address))
+      if (url.pathname === '/v3/monitors' || url.searchParams.get('status') === 'open')
+        requests.push(url.pathname)
+      const response = sample(12, String(address))
+      return Response.json(response.json ?? {}, { status: response.status })
+    },
+  })
+  const extra = await browser.newPage()
+  try {
+    const url = 'http://127.0.0.1:' + service.port
+    await page.goto(url)
+    await expect(page.locator('.metric.neutral').first()).toBeVisible()
+    await expect(page.locator('.metric.up')).toHaveCount(0)
+    await expect(page.locator('.wall-identity')).toHaveText(title)
+    await expect(page.locator('.wall-identity img')).toHaveJSProperty('naturalWidth', 480)
+    await page.evaluate(() => document.fonts.ready)
+    await extra.goto(url)
+    await expect(extra.locator('.wall-identity')).toHaveText(title)
+    for (const [width, height] of [
+      [1080, 1920],
+      [1920, 1080],
+      [3840, 2160],
+      [1366, 768],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+        .toBeLessThanOrEqual(1)
+      if (width >= 1080)
+        await expect
+          .poll(
+            () => page.locator('.source').evaluate((el) => el.getBoundingClientRect().bottom - innerHeight),
+            { message: width + '×' + height },
+          )
+          .toBeLessThanOrEqual(2)
+    }
+    expect(requests).toEqual(['/v3/monitors', '/v3/incidents'])
+  } finally {
+    await extra.close()
+    await page.close()
+    await service.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})

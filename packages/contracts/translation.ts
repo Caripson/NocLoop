@@ -1,10 +1,9 @@
-import JSONbig from 'json-bigint'
+import { uniqueJSON } from './json.ts'
 import english from '../../locales/en.json' with { type: 'json' }
 import type { Message } from './language.ts'
 
 export type Proposal = { language: string; name: string; messages: Partial<Record<Message, string>> }
 export const messageIds = Object.keys(english.messages) as Message[]
-const json = JSONbig({ strict: true })
 const text = (value: unknown, max: number): value is string =>
   typeof value === 'string' &&
   !!value.trim() &&
@@ -32,8 +31,7 @@ export function validMessage(id: Message, value: unknown): value is string {
 }
 export function parseProposal(raw: string, full = false): Proposal {
   if (raw.length > 1024 * 1024) throw Error('File too large')
-  const input = JSON.parse(raw) as Proposal
-  json.parse(raw) // Reject duplicate keys as well as malformed JSON.
+  const input = uniqueJSON(raw) as Proposal
   if (
     !input ||
     typeof input !== 'object' ||

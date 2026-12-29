@@ -67,6 +67,7 @@ export const themeSchema = z.strictObject({
   plate: z.boolean(),
 })
 export type Theme = z.infer<typeof themeSchema>
+export const themeFile = z.strictObject({ version: z.literal(1), theme: themeSchema })
 export const profileSchema = z.strictObject({
   id,
   name: label,

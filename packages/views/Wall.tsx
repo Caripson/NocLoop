@@ -32,6 +32,12 @@ import { themeStyle } from './theme.ts'
 import { languages, languageName } from '../contracts/language.ts'
 import './wall.css'
 
+function pageSize() {
+  if (innerWidth < 680 || innerHeight < 710) return 4
+  if (innerHeight > 1.5 * innerWidth) return 8
+  return innerHeight < 820 ? 5 : 6
+}
+
 export function Mark() {
   return (
     <svg class="mark" width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
@@ -141,7 +147,7 @@ export function Wall({
   const p = active(m),
     lang = p.lang,
     t = tx(lang)
-  const [size, resize] = useState(innerWidth < 680 ? 4 : innerHeight > innerWidth ? 8 : 6)
+  const [size, resize] = useState(pageSize)
   const palette = useMemo(() => themeStyle(p.theme), [p.theme])
   const limit = mode === 'demo' ? 18 : size
   const [previous, save] = useState<Position>()
@@ -218,7 +224,7 @@ export function Wall({
   }, [audio, root?.id, root?.ack, root?.snooze, now])
   useEffect(() => {
     const change = () => toggle(!!document.fullscreenElement)
-    const measure = () => resize(innerWidth < 680 ? 4 : innerHeight > innerWidth ? 8 : 6)
+    const measure = () => resize(pageSize())
     document.addEventListener('fullscreenchange', change)
     window.addEventListener('resize', measure)
     return () => {

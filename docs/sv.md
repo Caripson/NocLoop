@@ -42,6 +42,10 @@ Första urvalet fyller den första skärmen. Därefter påverkar nya mätpunkter
 
 Bilden läses på enheten. Använd PNG, JPEG eller WebP upp till 4 MiB och 16 megapixlar. En ny PNG på högst 480 × 128 pixlar och 24 KiB sparas i det krypterade IndexedDB-valvet eller i den lokala tjänstens privata datakatalog. Den ingår i konfigurationskopior och visas på just den profilens skärmar. Originalfil, metadata och filnamn sparas inte. Logotypen ingår aldrig i incidentrapporter. Nya profiler börjar utan företagsmärkning.
 
+### Flytta ett tema
+
+Öppna **Flytta tema till en annan skärm** och välj **Ladda ned temafil**. Den okrypterade JSON-filen innehåller enbart formatversion, visningsnamn, färger, logotyp och valet av vit bakgrund. Granska den innan du delar den. På nästa enhet väljer du rätt skärmprofil, öppnar filen och granskar förhandsvisningen. Tryck **Spara tema** för att tillämpa ändringen. Fungerar mellan webbappen och den lokala tjänsten. Det behövs ingen kopia av valvet.
+
 ## Bidra med ditt språk
 
 Välj **Hjälp till att översätta** på startsidan, i webbdemon eller vid valvet. Ange språk och skriv en eller flera rader. **Spara JSON-fil** sparar ett utkast på enheten. Välj **Öppna utkast** för att fortsätta senare. Granska texten och kopiera den till ett GitHub-ärende när du vill dela den. Du behöver tillgång till repot för att lämna ärendet. Verktyget läser inga driftdata och skickar inga förslag automatiskt. [Se redigeraren](screens/translate-sv.webp) · [Guide och exempel](../locales/README.md).

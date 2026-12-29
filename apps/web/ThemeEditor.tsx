@@ -1,10 +1,20 @@
 import { useState } from 'preact/hooks'
-import { Activity, Check, CircleCheck, ImagePlus, RotateCcw, ShieldAlert, Trash2 } from 'lucide-preact'
+import {
+  Activity,
+  Check,
+  CircleCheck,
+  ImagePlus,
+  RotateCcw,
+  ShieldAlert,
+  Trash2,
+  Download,
+} from 'lucide-preact'
 import { themeSchema, type Theme, type Profile } from '../../packages/contracts/model.ts'
 import { tx } from '../../packages/views/format.ts'
 import { standardTheme, themeStyle } from '../../packages/views/theme.ts'
 import { Identity } from '../../packages/views/Identity.tsx'
-import { renderLogo } from './logo.ts'
+import { renderLogo, exportTheme, importTheme } from './logo.ts'
+import { download } from './export.ts'
 import type { Props } from './Operator.tsx'
 import './theme.css'
 
@@ -31,7 +41,7 @@ export function ThemeEditor(props: Props) {
           ))}
         </select>
       </div>
-      <Editor key={p.id} {...props} profile={p} />
+      <Editor key={JSON.stringify([p.id, p.theme])} {...props} profile={p} />
     </section>
   )
 }
@@ -41,7 +51,9 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
   const [theme, set] = useState<Theme>(profile.theme ?? standardTheme)
   const [failed, fail] = useState(false),
     [busy, wait] = useState(false)
+  const [fileStatus, notify] = useState<'invalid' | 'preview'>()
   function change(patch: Partial<Theme>) {
+    notify(undefined)
     set((prev) => ({ ...prev, ...patch }))
   }
   const colors = {
@@ -233,6 +245,7 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
           disabled={busy}
           onClick={() => {
             set(standardTheme)
+            notify(undefined)
             fail(false)
           }}
         >
@@ -240,6 +253,53 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
           {t('theme.restoreDefault')}
         </button>
       </div>
+      <details class="theme-transfer">
+        <summary>{t('theme.move')}</summary>
+        <p>{t('theme.fileNotice')}</p>
+        <button
+          type="button"
+          disabled={busy || !valid.success}
+          onClick={() => download(exportTheme(theme), 'theme.json')}
+        >
+          <Download aria-hidden="true" />
+          {t('theme.download')}
+        </button>
+        <label>
+          {t('theme.open')}
+          <input
+            name="themeFile"
+            type="file"
+            accept=".json,application/json"
+            disabled={busy}
+            onChange={async (event) => {
+              const file = event.currentTarget.files?.[0]
+              event.currentTarget.value = ''
+              if (!file) return
+              wait(true)
+              try {
+                const next = await importTheme(file)
+                set(next)
+                fail(false)
+                notify('preview')
+              } catch {
+                notify('invalid')
+              } finally {
+                wait(false)
+              }
+            }}
+          />
+        </label>
+      </details>
+      {fileStatus === 'preview' && (
+        <p class="info" role="status">
+          {t('theme.previewImported')}
+        </p>
+      )}
+      {fileStatus === 'invalid' && (
+        <p class="warning" role="alert">
+          {t('theme.invalidFile')}
+        </p>
+      )}
     </form>
   )
 }

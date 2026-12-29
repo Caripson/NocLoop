@@ -43,6 +43,14 @@ The provider limit and the operator's allocation are separate. A display never o
 
 Anrop reserveras före hämtningen. Vid en omstart kan en reservation därför ligga kvar lite längre. Ta med `window.v1` från samma stoppade installation vid återställning av journalen. Granska skadade filer innan tjänsten startas om. Flera skärmar på samma tjänst delar på en budget. Fördela budgeten separat mellan olika installationer.
 
+### Display identity and translations / Skärmtema och språk
+
+A display profile can carry a theme. Existing profiles with no theme keep the default design. The editor redraws a local raster logo and strips nonessential PNG chunks. It avoids font or image URLs from the user. Theme files have a separate strict, versioned schema. They contain only colours, title, logo and backing option. An operator must review the preview and save. Report projection has no theme fields. Treat logos as public on the selected screen. A theme never contains operator approval, a monitor list or credentials.
+
+Translations are a reviewed build input. The separate editor reads only the reference texts and the draft file that the contributor selects. It has no application-data dependency, server API or automatic submission. The editor and the project still share the hosting origin, so every build needs review. A complete language pack changes the set of permitted language codes. Do not remove a code while a vault or a local journal can reference it.
+
+Skärmprofilens färger och logotyp ligger i valvet eller i tjänstens privata datakatalog. Endast den valda skärmprofilen får visa dem. Den fristående temafilen är okrypterad. Det går att dela den utan driftdata. Språkbidrag granskas som vanlig text och inkluderas först vid en ny byggning. Översättningssidan öppnar aldrig valvet och skickar inga utkast.
+
 ## Conformance / Kontrakt
 
 A provider implements MonitoringProviderV1. Tests use an injected fetch and cancellation deadline. Require exact allowed origin, paths and parameters, no redirects, bounded data, repeated-cursor detection, typed failures and no secret-bearing objects. Add synthetic examples of a terminal missing nextLink, empty intermediate page, partial state, conflict, configuration error, duplicate, clock skew and explicit recovery. A NotificationChannelV1 shape is reserved for later milestones. No transport is installed. No code loading from configuration or external runtime configuration is allowed.
