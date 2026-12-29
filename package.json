@@ -57,6 +57,7 @@
     "test:e2e": "playwright test",
     "test:pages": "playwright test tests/pages.spec.ts",
     "test:soak": "node --import tsx scripts/soak.ts",
+    "benchmark:vault": "node --import tsx scripts/vault-benchmark.ts",
     "smoke:provider": "node --import tsx scripts/smoke.ts",
     "smoke:browser": "node --import tsx scripts/browser-smoke.ts",
     "screenshots": "npm run build:pages && node --import tsx scripts/screens.ts",

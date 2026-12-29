@@ -96,3 +96,15 @@ Temafiler och översättningsutkast har provats med fiktiva uppgifter. En komple
 The two standalone files at 9ca9521 passed their content checks and checksums. Browser tests exercised the editor with network access disabled in Chromium, Firefox and WebKit. Each test created and reopened a one-line JSON draft, checked language switching and observed zero HTTP requests. An early artifact scan flagged an ambiguous translation key. The key was renamed and the original storage-use check retained.
 
 Report tests use mutually distinct fake operator, customer and supplier fields. Replacing hidden values left the scoped output byte-for-byte identical in the installed renderer. Altered timing or a revoked destination prevented an export. Injected rendering failures retained readable text and allowed deletion of obsolete local images. In three browsers a simulated canvas failure disabled PNG and exposed the text alternative. The JSON export still used the reviewed scope. These tests do not authorize any delivery.
+
+## Browser vault interaction timing · 2026-12-29
+
+Headless Apple Silicon runs, five repetitions per cell, synthetic 50-service configuration, one browser at a time. The larger fixture includes 64 synthetic 1600 × 900 PNG records and 12,934,756 bytes of Base64 ciphertext. Measured from the form click to the first operator DOM after reload, and from saving a theme to the committed success notice. These include rendering and persistence costs. They do not measure the key derivation in isolation. No provider requests.
+
+|Engine|Small unlock / save, ms|64 images at 943097f, ms|64 images, native encoding, ms|
+|---|---:|---:|---:|
+|Chromium 161|47 / 12|421 / 148|222 / 68|
+|Firefox 162|10 / 6|634 / 380|272 / 117|
+|WebKit 27.2|88 / 156|173 / 189|121 / 182|
+
+Values are medians. The small column uses the updated build. The change uses the browser's built-in Base64 byte conversion when available. It retains the existing fallback and round-trip validation. Encryption, key derivation and the stored format are unchanged. Reproduce after a build with `npm run benchmark:vault` in an isolated checkout with Playwright installed. The resulting times are specific to this Mac. Measure again on each intended kiosk and operator device.

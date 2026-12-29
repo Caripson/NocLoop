@@ -36,15 +36,23 @@ export type Envelope = z.infer<typeof envelope>
 type Header = z.infer<typeof header>
 const encoder = new TextEncoder()
 export function encode(bytes: Uint8Array) {
+  const native = (bytes as Uint8Array & { toBase64?: () => string }).toBase64
+  if (native) return native.call(bytes)
   let result = ''
   for (let i = 0; i < bytes.length; i += 16384) result += String.fromCharCode(...bytes.subarray(i, i + 16384))
   return btoa(result)
 }
 function decode(s: string) {
+  const native = (Uint8Array as typeof Uint8Array & { fromBase64?: (s: string) => Uint8Array<ArrayBuffer> })
+    .fromBase64
+  const bytes = native ? native(s) : decodeLegacy(s)
+  if (encode(bytes) !== s) throw Error('format')
+  return bytes
+}
+function decodeLegacy(s: string) {
   const b = atob(s)
   const bytes = new Uint8Array(b.length)
   for (let i = 0; i < b.length; i++) bytes[i] = b.charCodeAt(i)
-  if (encode(bytes) !== s) throw Error('format')
   return bytes
 }
 function random(n: number) {
