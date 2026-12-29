@@ -35,6 +35,11 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --list
-      - run: npm run test:e2e
+      - name: Run the three browser engines
+        # The runner mounts /github/home with a different owner. Firefox
+        # needs a home directory owned by the user running the tests.
+        run: |
+          export HOME="$(mktemp -d)"
+          npm run test:e2e
       - run: npm run package:preview
       - run: cd artifacts && sha256sum -c SHA256SUMS

@@ -135,7 +135,11 @@ test('offline designer exports only artwork and imports into an offline unlocked
 test('hosted designer is discoverable in both languages and keeps the preview isolated on small screens', async ({
   page,
   context,
+  browserName,
 }) => {
+  // Twenty-four rendered layouts and two full accessibility audits in one
+  // isolated context. Keep all per-action waits and assertions unchanged.
+  test.slow(browserName === 'webkit' && !!process.env.CI, 'WebKit layout matrix on the shared runner')
   const unexpected: string[] = []
   await page.route('**/*', (r) => {
     const req = r.request()
