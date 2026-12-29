@@ -4,6 +4,10 @@ import { join } from 'node:path'
 type RecordLine = {
   time: string
   kind?: string
+  branded?: boolean
+  target?: number | null
+  recoveries?: number
+  verified?: { episodes: number; reports: number; mismatches: number } | null
   sha?: string
   minute?: number
   ageMs?: number
@@ -75,6 +79,8 @@ function analyze(path: string) {
   const peak = (f: (s: RecordLine) => number) => quantile(samples.map(f), 1)
   return {
     kind: rows[0].kind,
+    branded: rows[0].branded ?? false,
+    target: rows[0].target ?? null,
     sha: rows[0].sha?.slice(0, 8),
     from: rows[0].time,
     to: recent.time,
@@ -86,6 +92,8 @@ function analyze(path: string) {
     missingMinutes: missing,
     negativeAgeSamples: samples.filter((s) => s.ageMs !== undefined && s.ageMs < 0).length,
     incidents: status.completed,
+    recoveries: status.recoveries ?? null,
+    verified: status.verified ?? null,
     frames: frames.length,
     p95FrameMs: quantile(frames, 0.95),
     maxFrameMs: quantile(frames, 1),

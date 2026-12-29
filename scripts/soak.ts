@@ -3,10 +3,13 @@ import { tmpdir, cpus, platform, release, arch } from 'node:os'
 import { execFileSync, spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { join, resolve } from 'node:path'
-import { chromium } from 'playwright'
+import { chromium, type Page } from 'playwright'
 import { Journal } from '../apps/companion/storage.ts'
-import { start, type Options } from '../apps/companion/server.ts'
-import { empty, select, mapping } from '../packages/core/engine.ts'
+import { start, pairCode, type Options } from '../apps/companion/server.ts'
+import { open } from '../apps/web/vault.ts'
+import { uploadLogo } from '../tests/theme.fixture.ts'
+import { active, empty, select, mapping } from '../packages/core/engine.ts'
+import type { Model } from '../packages/contracts/model.ts'
 import { normalizeMonitor } from '../packages/core/provider.ts'
 import { serve } from './server.ts'
 import { brand } from '../brand.ts'
@@ -18,12 +21,41 @@ if (!Number.isFinite(hours) || hours <= 0 || hours > 72)
   throw Error('Use --hours 24 or 72 (positive fractions for diagnostics)')
 const mode = value('--mode', 'both')
 const benchmark = process.argv.includes('--transitions')
+const branded = process.argv.includes('--branded')
+const target = Number(value('--count', '100'))
+if (!Number.isSafeInteger(target) || target < 1 || target > 2000) throw Error('Use --count 1 to 2000')
 const stamp = value('--run', String(Date.now()))
 if (!/^\d+$/.test(stamp)) throw Error('run')
 const output = resolve('artifacts/soak-' + stamp)
 mkdirSync(output, { recursive: true })
 const syntheticKey = 'test-only-synthetic-credential'
 const phrase = 'this phrase only unlocks the fixture'
+const displayTitle = 'Fjord Operations'
+async function applyTheme(editor: Page) {
+  await editor.getByRole('button', { name: 'Theme', exact: true }).click()
+  await editor.getByRole('button', { name: 'Ocean', exact: true }).click()
+  await editor.locator('[name=displayTitle]').fill(displayTitle)
+  await uploadLogo(editor)
+  await editor.getByRole('button', { name: 'Save theme' }).click()
+  await editor.getByText('Done', { exact: true }).waitFor()
+}
+async function readVault(page: Page) {
+  const raw = await page.evaluate(
+    () =>
+      new Promise<unknown>((resolve, reject) => {
+        const request = indexedDB.open('nocloop-v1')
+        request.onerror = () => reject(Error('Vault not available'))
+        request.onsuccess = () => {
+          const db = request.result
+          const row = db.transaction('vault').objectStore('vault').get('current')
+          row.onsuccess = () => resolve(row.result)
+          row.onerror = () => reject(Error('Vault read failed'))
+          db.close()
+        }
+      }),
+  )
+  return (await open(raw, phrase)).data.model
+}
 const monitors = Array.from({ length: 50 }, (_, i) => ({
   id: i + 1,
   friendlyName: 'Synthetic ' + (i + 1),
@@ -252,14 +284,41 @@ async function run(kind: 'local' | 'web') {
       await page.locator('[name=note]').fill('Synthetic')
       await page.getByText('Save and activate', { exact: true }).click()
       await page.getByText('Done', { exact: true }).waitFor()
+      if (branded) await applyTheme(page)
       await page.getByText('Wallboard', { exact: true }).click()
+    } else if (branded) {
+      const operator = await browser.newPage({ serviceWorkers: 'block' })
+      try {
+        await operator.route('**/*', (r) => {
+          if (
+            r
+              .request()
+              .url()
+              .startsWith(origin + '/')
+          )
+            return r.continue()
+          unexpected++
+          return r.abort()
+        })
+        await operator.goto(origin)
+        const pair = operator.getByRole('button', { name: 'Pair', exact: true })
+        await pair.click()
+        await operator.locator('input[name=code]').fill(pairCode(directory))
+        await pair.click()
+        await applyTheme(operator)
+      } finally {
+        await operator.close()
+      }
     }
     await page.locator('.wall').waitFor()
+    if (branded) await page.locator('.wall-identity img').waitFor()
     const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
     log({
       kind,
       hours,
       benchmark,
+      branded,
+      target: benchmark ? target : null,
       sha,
       seed: 1,
       monitors: 50,
@@ -282,7 +341,9 @@ async function run(kind: 'local' | 'web') {
       recorded = -1,
       lastRestart = -1
     let lastPaint = 0
-    while (Date.now() < end && (!benchmark || drawn < 100)) {
+    let recoveries = 0,
+      priorMode: string | null = null
+    while (Date.now() < end && (!benchmark || drawn < target || recoveries < target)) {
       const now = Date.now(),
         n = Math.floor((now - started) / 60000)
       drift = Math.max(drift, now - prev - 500)
@@ -300,15 +361,23 @@ async function run(kind: 'local' | 'web') {
           await unlock()
         }
       }
-      const state = await page.evaluate(() => {
+      const state = await page.evaluate((title) => {
         const wall = document.querySelector('.wall')
         return {
           mode: wall?.getAttribute('data-mode'),
+          identity:
+            document.querySelector('.wall-identity')?.textContent === title &&
+            !!document.querySelector('.wall-identity img') &&
+            !!wall &&
+            getComputedStyle(wall).backgroundColor === 'rgb(9, 36, 60)',
           stale: !!document.querySelector('.caution'),
           green: !!document.querySelector('.metric.up'),
         }
-      })
+      }, displayTitle)
       if (!state.mode) throw Error('Lost wallboard')
+      if (branded && !state.identity) throw Error('Lost display theme')
+      if (state.mode === 'recovery' && priorMode !== 'recovery') recoveries++
+      priorMode = state.mode
       if (state.mode === 'incident' && !lastState.incident) {
         const latency = Date.now() - eventAt
         log({ incidentAt: cycle, sourceToObservationMs: latency })
@@ -357,9 +426,60 @@ async function run(kind: 'local' | 'web') {
       }
       await delay(500)
     }
+    // Read back durable records after the last visible transition, outside the time samples.
+    const elapsedMs = Date.now() - started
+    let verified: { episodes: number; reports: number; mismatches: number } | null = null
+    if (benchmark) {
+      let model: Model
+      if (companion) {
+        await companion.close()
+        companion = undefined
+        const check = new Journal(directory)
+        try {
+          model = check.state.model
+        } finally {
+          check.close()
+        }
+      } else model = await readVault(page)
+      let mismatches = 0
+      const artwork = active(model).theme
+      if (branded && (!artwork?.logo || artwork.title !== displayTitle || artwork.background !== '#09243c'))
+        mismatches++
+      for (const [id, evidence] of history) {
+        const event = model.incidents.find((item) => item.id === id)
+        const reports = model.reports.filter((item) => item.key === id)
+        if (
+          !event ||
+          event.confirmed === null ||
+          event.start !== evidence.start ||
+          event.end !== evidence.end ||
+          event.monitor !== String(evidence.monitor) ||
+          !event.end ||
+          reports.length !== 2 ||
+          !reports.some((item) => item.phase === 'open' && item.end === null && item.start === event.start) ||
+          !reports.some(
+            (item) => item.phase === 'resolved' && item.end === event.end && item.start === event.start,
+          )
+        )
+          mismatches++
+      }
+      if (
+        history.size !== target ||
+        model.incidents.length !== target ||
+        model.reports.length !== 2 * target ||
+        completed !== target ||
+        drawn !== target ||
+        recoveries !== target
+      )
+        mismatches++
+      verified = { episodes: model.incidents.length, reports: model.reports.length, mismatches }
+      issues += mismatches
+    }
     log({
-      elapsedMs: Date.now() - started,
+      elapsedMs,
       completed,
+      recoveries,
+      verified,
       calls,
       peak,
       unexpected,
@@ -368,7 +488,7 @@ async function run(kind: 'local' | 'web') {
       drawn,
       finished: true,
     })
-    if (issues || crashes || unexpected || peak > 8 || (benchmark && drawn < 100)) process.exitCode = 1
+    if (issues || crashes || unexpected || peak > 8) process.exitCode = 1
   } catch (err) {
     log({ failed: true, reason: err instanceof Error ? err.message.slice(0, 200) : 'unknown' })
     process.exitCode = 1
@@ -398,7 +518,8 @@ if (mode === 'both') {
               stamp,
               '--mode',
               kind,
-              ...(benchmark ? ['--transitions'] : []),
+              ...(benchmark ? ['--transitions', '--count', String(target)] : []),
+              ...(branded ? ['--branded'] : []),
             ],
             { stdio: 'inherit' },
           )
