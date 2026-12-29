@@ -28,6 +28,7 @@ const browserType = { chromium, firefox, webkit }[engine]
 const benchmark = process.argv.includes('--transitions')
 const branded = process.argv.includes('--branded')
 const cycleAppearance = process.argv.includes('--cycle-appearance')
+const lowRefresh = process.argv.includes('--low-refresh')
 const target = Number(value('--count', '100'))
 if (!Number.isSafeInteger(target) || target < 1 || target > 2000) throw Error('Use --count 1 to 2000')
 const stamp = value('--run', String(Date.now()))
@@ -250,6 +251,7 @@ async function run(kind: 'local' | 'web') {
         m,
         monitors.map((o) => mapping(normalizeMonitor(o), 'en')),
       )
+      active(m).slow = lowRefresh
       m.revision = 1
       j.write({ ...j.state, model: m })
       j.close()
@@ -299,6 +301,7 @@ async function run(kind: 'local' | 'web') {
       await page.locator('[name=phrase]').fill(phrase)
       await page.getByText('Unlock', { exact: true }).click()
       await page.getByText('Displays', { exact: true }).click()
+      if (lowRefresh) await page.getByRole('checkbox', { name: 'Low refresh rate' }).check()
       await page.getByText(/Attended TV/).click()
       await page.locator('[name=by]').fill('Soak')
       await page.locator('[name=note]').fill('Synthetic')
@@ -341,6 +344,7 @@ async function run(kind: 'local' | 'web') {
       hours,
       benchmark,
       branded,
+      lowRefresh,
       cycleAppearance,
       target: benchmark ? target : null,
       sha,
@@ -546,6 +550,7 @@ async function run(kind: 'local' | 'web') {
           mismatches++
       }
       const artwork = active(model).theme
+      if (active(model).slow !== lowRefresh) mismatches++
       if (branded && (!artwork?.logo || artwork.title !== displayTitle || artwork.background !== '#09243c'))
         mismatches++
       let total = 0
@@ -634,6 +639,7 @@ if (mode === 'both') {
               ...(benchmark ? ['--transitions', '--count', String(target)] : []),
               ...(branded ? ['--branded'] : []),
               ...(cycleAppearance ? ['--cycle-appearance'] : []),
+              ...(lowRefresh ? ['--low-refresh'] : []),
             ],
             { stdio: 'inherit' },
           )

@@ -8,6 +8,7 @@ type RecordLine = {
   browser?: string
   blankMiB?: number
   branded?: boolean
+  lowRefresh?: boolean
   cycleAppearance?: boolean
   appearance?: 'dark' | 'light'
   switches?: number
@@ -108,6 +109,7 @@ export function analyze(path: string) {
     browser: rows[0].browser,
     blankMiB: rows[0].blankMiB ?? null,
     branded: rows[0].branded ?? false,
+    lowRefresh: rows[0].lowRefresh ?? false,
     appearance: rows[0].cycleAppearance
       ? {
           lightSamples: samples.filter((r) => r.appearance === 'light').length,

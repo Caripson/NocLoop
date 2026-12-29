@@ -14,7 +14,9 @@ export interface Operator {
     remove: () => Promise<void>
   }
 }
-export function ticker(fn: (n: number) => void, seconds = 1) {
-  const id = setInterval(() => fn(Date.now()), seconds * 1000)
+// Refresh the wall clock independently of polling, the connection watchdog
+// and incoming snapshots. All three of those must stay responsive.
+export function ticker(fn: (n: number) => void, slow = false) {
+  const id = setInterval(() => fn(Date.now()), slow ? 5_000 : 1_000)
   return () => clearInterval(id)
 }

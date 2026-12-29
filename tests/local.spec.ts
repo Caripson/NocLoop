@@ -10,8 +10,9 @@ import { tmpdir } from 'node:os'
 import { start, pairCode } from '../apps/companion/server.ts'
 import { brand } from '../brand.ts'
 
-function snapshot(res: ServerResponse, at: number) {
+function snapshot(res: ServerResponse, at: number, slow = false) {
   const model = screen(replay(at, 'en').m, 'fixture-only')
+  model.config.profiles[0].slow = slow
   model.last = Date.now()
   for (const o of model.observations) {
     o.observed = model.last
@@ -52,6 +53,32 @@ async function exerciseViewer(
     service.close()
   }
 }
+
+test('low refresh slows the local clock but never defers an incoming outage', async ({ page }) => {
+  let connection: ServerResponse | undefined
+  await page.clock.install()
+  await exerciseViewer(
+    page,
+    (res) => {
+      connection = res
+      snapshot(res, 0, true)
+    },
+    async () => {
+      await expect(page.locator('.metric.up').first()).toBeVisible()
+      const clock = page.locator('.wall-clock b')
+      const before = await clock.innerText()
+      await page.clock.runFor(1800)
+      expect(await clock.innerText()).toBe(before)
+      snapshot(connection!, 35, true)
+      await expect(page.locator('.wall h1')).toHaveText('Customer portal', { timeout: 2000 })
+      const updated = await clock.innerText()
+      expect(updated).not.toBe(before)
+      await page.clock.runFor(5000)
+      expect(await clock.innerText()).not.toBe(updated)
+      await expect(page.locator('.wall .caution')).toHaveCount(0)
+    },
+  )
+})
 
 test('a skipped snapshot invalidates later heartbeats until the viewer gets a full update', async ({
   page,

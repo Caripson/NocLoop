@@ -58,7 +58,7 @@ function Browser() {
     document.title = brand.name + ' · ' + t('vault.browser')
   }, [l])
   useEffect(() => {
-    if (s) return ticker(tick, p?.slow ? 5 : 1)
+    if (s) return ticker(tick, p?.slow)
   }, [!!s, p?.slow])
   function locked() {
     ref.current = null

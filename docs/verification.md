@@ -304,3 +304,9 @@ The same silence test as above was repeated three times per engine. Each row giv
 |WebKit|12,061–12,067|6,050–6,065|3/3|
 
 A separate local operator could switch the pairing page and tab title to Swedish and back without changing the English TV. The site checks cover all six localised descriptions, the preview language and alternative text, canonical URLs and the actual dimensions of the simulated incident images. Tests ran against a local build. No page was submitted to a sharing service.
+
+## Packaging and reduced refresh · 2026-12-29
+
+On `6be50a5`, the static build bundled each of the twelve referenced wallboard examples once. The web output fell from 3,439,251 to 2,468,071 bytes. A temporary copy contained additional synthetic files in the screenshot, generated metadata and artifact directories. They were absent from the site and from the nine files staged by the manual release workflow. A file added directly to the built site stopped packaging before archive creation. The workflow shell step ran locally, without uploading anything. The local service build also worked with the entire screenshot directory absent.
+
+A local profile previously stored the low refresh choice while its display still redrew on the connection check interval. In the regression test a simulated 1.8 seconds changed the old clock. On the corrected display the clock held, a fresh incident appeared before the next five-second tick, and the next tick advanced the clock. All three engines passed this controlled-clock test three times each. The watchdog and provider schedule remain independent of the display clock.

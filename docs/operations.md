@@ -116,6 +116,7 @@ Build first with `npm run build` and install the matching Playwright browsers. A
 
 |Command|What it exercises|
 |---|---|
+|`npm run test:soak -- --hours 24 --branded --cycle-appearance --low-refresh`|Check both editions with a saved company theme, five-second clock updates and an operating system that switches colours every three minutes. The test verifies the saved profile on readback.|
 |`npm run test:restarts`|Confirm an English first run even on a simulated Swedish device. Restart three browser processes and the local service through an outage, a rate limit and recovery. Verify that manually selected light and dark modes survive process exits and that a saved company palette stays fixed.|
 |`npm run test:restarts -- --unbranded`|Repeat without a company theme. The browser wallboard must follow the saved choice. The anonymous local display must follow the simulated operating system.|
 |`npm run test:soak -- --hours 24 --cycle-appearance`|Use two opposite colour schemes, switching every three minutes. Check the header, wallboard colour, language and source visibility while simulated incidents, partitions and restarts occur. Add `--branded` to hold company colours fixed.|

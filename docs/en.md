@@ -47,6 +47,8 @@ A suspect payment observation precedes a confirmed P2 in Gothenburg. A dependent
 
 The first selection fills your first screen. Later additions only change the directory. Explicitly add them to the intended profile under **Displays**. Changing the customer removes the service from every display and clears its cached metric series. A service with retained incidents cannot be reassigned to a different customer.
 
+For a slower display, turn on **Low refresh rate** in **Displays**. Both editions update the clock every five seconds instead of every second. New snapshots and connection warnings still interrupt the display immediately. This setting does not change the provider polling budget.
+
 ## Light and dark mode
 
 Open **Appearance** in the header. The icon shows a monitor, sun or moon. **Use system setting** automatically follows your device from the first visit. You can also choose [Light](screens/home-light.webp) or [Dark](screens/home-dark.webp). Escape closes the menu. Leave fullscreen to reach the header.

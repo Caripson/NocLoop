@@ -64,6 +64,8 @@ I Göteborg får betalväxeln en misstänkt observation. En matchande öppen inc
 
 Första urvalet fyller den första skärmen. Därefter påverkar nya mätpunkter bara tjänstekatalogen. Lägg till dem i rätt profil under **Skärmar**. Ett kundbyte tar bort tjänsten från alla skärmar och rensar tidigare mätserier. Tjänster med bevarade incidenter får inte flyttas mellan kunder.
 
+På en långsammare dator kan du välja **Låg uppdateringsfrekvens** under **Skärmar**. Klockan uppdateras då var femte sekund i båda versionerna. Nya mätvärden och anslutningsvarningar visas fortfarande direkt. Inställningen påverkar inte anropsbudgeten.
+
 ## Ljust och mörkt läge
 
 Öppna **Utseende** i sidhuvudet. Symbolen visar skärm, sol eller måne. **Följ systemet** är förvalt och reagerar direkt om enheten byter läge. Du kan också välja [Ljust](screens/home-sv-light.webp) eller [Mörkt](screens/home-sv-dark.webp). Escape stänger menyn. Lämna helskärmsläge för att komma åt sidhuvudet.

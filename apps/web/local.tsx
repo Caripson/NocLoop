@@ -12,6 +12,7 @@ import { brand } from '../../brand.ts'
 import { Operator } from './Operator.tsx'
 import { Appearance } from '../../packages/views/Appearance.tsx'
 import { revoke } from './files.ts'
+import { ticker } from './runtime.ts'
 import './operator.css'
 type Session = { csrf: string; until: number; model: Model }
 async function request(
@@ -42,7 +43,8 @@ function Local() {
   const [session, assign] = useState<Session | null>(null)
   const current = useRef(session),
     generation = useRef(0)
-  const lang = session ? active(session.model).lang : pair && pairLanguage ? pairLanguage : active(model).lang
+  const display = active(model)
+  const lang = session ? active(session.model).lang : pair && pairLanguage ? pairLanguage : display.lang
   const t = tx(lang)
   function set(s: Session | null) {
     current.current = s
@@ -68,6 +70,7 @@ function Local() {
       if (current.current === s) lock()
     }
   }
+  useEffect(() => ticker(tick, display.slow), [display.slow])
   useEffect(() => {
     let stream: EventSource | undefined,
       lastSignal: number | undefined,
@@ -117,9 +120,7 @@ function Local() {
     }
     connect()
     const timer = setInterval(() => {
-      const now = Date.now()
-      tick(now)
-      if (current.current && now >= current.current.until) lock()
+      if (current.current && Date.now() >= current.current.until) lock()
       const elapsed = performance.now()
       if (lastSignal === undefined || elapsed - lastSignal >= viewerTiming.silenceMs) {
         disconnect(true)
@@ -234,14 +235,14 @@ function Local() {
       <header class="tv-bar">
         <span>{t('pairing.localViewer')}</span>
         <div class="end flex">
-          <Appearance l={lang} custom={!!active(model).theme} />
+          <Appearance l={lang} custom={!!display.theme} />
           <button onClick={() => prompt(true)}>
             <Settings />
             {t('pairing.pair')}
           </button>
         </div>
       </header>
-      <Wall m={model} mode="local" lost={lost} now={now} />
+      <Wall m={model} mode="local" lost={lost} now={Math.max(now, Date.now())} />
     </main>
   )
 }
