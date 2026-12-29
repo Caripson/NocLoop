@@ -621,8 +621,10 @@ for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate
             : entry === 'theme'
               ? t('Skärmtema', 'Display theme')
               : entry)
+  // Allow same-origin robots.txt checks on the public documentation. The
+  // live vault and the offline tools retain their separate, narrower policies.
   const connect =
-    entry === 'browser' ? 'https://api.uptimerobot.com' : entry === 'local' ? "'self'" : "'none'"
+    entry === 'browser' ? 'https://api.uptimerobot.com' : entry === 'local' || isSite ? "'self'" : "'none'"
   const csp =
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; connect-src " +
     connect +

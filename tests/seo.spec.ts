@@ -112,6 +112,12 @@ test.describe('public pages without client JavaScript', () => {
     for (const path of [...paths, ...tools, 'en/', 'en/guide/', 'en/about/']) {
       const response = await page.goto(root + path)
       expect(response?.status()).toBe(200)
+      const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
+      const connections =
+        path === 'app/' ? 'https://api.uptimerobot.com' : tools.includes(path) ? "'none'" : "'self'"
+      expect(policy?.split('; ').find((rule) => rule.startsWith('connect-src '))).toBe(
+        'connect-src ' + connections,
+      )
       const icons = await page
         .locator('link[rel=icon]')
         .evaluateAll((elements) => elements.map((e) => (e as HTMLLinkElement).href))
