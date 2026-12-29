@@ -17,9 +17,38 @@ async function current(page: Page, code: 'en' | 'sv') {
   else await expect(picker.locator('.language-code')).toBeVisible()
 }
 
+async function preview(page: Page, code: 'en' | 'sv', canonical: string, site: string) {
+  const en = code === 'en'
+  const meta = (key: string) => page.locator('meta[property="og:' + key + '"]')
+  const description = await page.locator('meta[name=description]').getAttribute('content')
+  expect(description).toBeTruthy()
+  await expect(meta('title')).toHaveAttribute('content', await page.title())
+  await expect(meta('description')).toHaveAttribute('content', description!)
+  await expect(meta('url')).toHaveAttribute('content', canonical)
+  await expect(meta('locale')).toHaveAttribute('content', en ? 'en_GB' : 'sv_SE')
+  await expect(meta('locale:alternate')).toHaveAttribute('content', en ? 'sv_SE' : 'en_GB')
+  await expect(meta('image:alt')).toHaveAttribute(
+    'content',
+    en ? /Simulated payment gateway/ : /Simulerat avbrott/,
+  )
+  const asset = 'screens/incident-' + code + '.webp'
+  await expect(meta('image')).toHaveAttribute('content', site + asset)
+  const dimensions = await page.evaluate(async (source) => {
+    const image = new Image()
+    image.src = source
+    await image.decode()
+    return [image.naturalWidth, image.naturalHeight].map(String)
+  }, base + asset)
+  await expect(meta('image:width')).toHaveAttribute('content', dimensions[0])
+  await expect(meta('image:height')).toHaveAttribute('content', dimensions[1])
+  return description!
+}
+
 test('English is the default even on a Swedish device, with matching text, images and canonical links', async ({
   page,
 }) => {
+  const descriptions = new Set<string>()
+  let site = ''
   for (const section of ['', 'guide/', 'about/']) {
     await page.goto(base + section)
     await current(page, 'en')
@@ -29,7 +58,9 @@ test('English is the default even on a Swedish device, with matching text, image
     await expect(alternate('x-default')).toHaveAttribute('href', canonical!)
     const swedish = await alternate('sv').getAttribute('href')
     expect(swedish).toBe(canonical!.slice(0, canonical!.length - section.length) + 'sv/' + section)
-    await expect(page.locator('[property="og:image"]')).toHaveAttribute('content', /incident-en\.webp$/)
+    if (!section) site = canonical!
+    expect(canonical).toBe(site + section)
+    descriptions.add(await preview(page, 'en', canonical!, site))
     await expect(page.locator('.mast .primary')).toHaveText('Open app')
     if (!section) {
       await expect(page.locator('h1')).toContainText('Spot outages.')
@@ -43,7 +74,7 @@ test('English is the default even on a Swedish device, with matching text, image
     await expect(page).toHaveURL(base + 'sv/' + section)
     await current(page, 'sv')
     await expect(page.locator('[rel=canonical]')).toHaveAttribute('href', swedish!)
-    await expect(page.locator('[property="og:image"]')).toHaveAttribute('content', /incident-sv\.webp$/)
+    descriptions.add(await preview(page, 'sv', swedish!, site))
     await expect(page.locator('.mast .primary')).toHaveText('Öppna appen')
     if (!section) {
       await expect(page.locator('[data-scene=incident]')).toContainText('Betalväxel')
@@ -53,6 +84,7 @@ test('English is the default even on a Swedish device, with matching text, image
     await current(page, 'en')
     await expect(page.locator('[rel=canonical]')).toHaveAttribute('href', canonical!)
   }
+  expect(descriptions.size).toBe(6)
 })
 
 test('the language menu works on a phone, respects keyboard focus and preserves a guide section', async ({

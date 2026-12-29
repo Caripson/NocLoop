@@ -140,6 +140,7 @@ function Local() {
   }, [])
   useEffect(() => {
     document.documentElement.lang = lang
+    document.title = brand.name + ' · ' + tx(lang)('pairing.companion')
   }, [lang])
   if (session)
     return (

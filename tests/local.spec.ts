@@ -8,6 +8,7 @@ import { replay } from '../fixtures/scenario.ts'
 import { uploadLogo } from './theme.fixture.ts'
 import { tmpdir } from 'node:os'
 import { start, pairCode } from '../apps/companion/server.ts'
+import { brand } from '../brand.ts'
 test('silent heartbeat loss removes healthy styling within 15 s and a ready server recovers within 10 s', async ({
   page,
 }) => {
@@ -108,8 +109,16 @@ test('anonymous TV and separate operator, SSE, background restart and recovery',
     await expect(page.locator('.wall')).toBeVisible()
     await expect(page.locator('body')).not.toContainText('Local Synthetic')
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page).toHaveTitle(brand.name + ' · Companion')
     await admin.goto(origin)
     await admin.getByText('Pair', { exact: true }).click()
+    await admin.locator('select.lang').selectOption('sv')
+    await expect(admin.locator('html')).toHaveAttribute('lang', 'sv')
+    await expect(admin).toHaveTitle(brand.name + ' · Lokal tjänst')
+    await expect(admin.locator('h1')).toHaveText('Öppna operatörsläget')
+    await expect(page).toHaveTitle(brand.name + ' · Companion')
+    await admin.locator('select.lang').selectOption('en')
+    await expect(admin).toHaveTitle(brand.name + ' · Companion')
     await admin.locator('input[name=code]').fill(pairCode(directory))
     await admin.getByText('Pair', { exact: true }).click()
     await admin.getByRole('button', { name: 'Theme', exact: true }).click()

@@ -477,6 +477,55 @@ function site(lang: SiteLanguage, page: string, root: string) {
     </>
   )
 }
+function siteMeta(lang: SiteLanguage, page: string, title: string) {
+  const t = tx(lang)
+  const canonical = base + (lang === 'sv' ? 'sv/' : '') + page
+  const description =
+    page === 'guide/'
+      ? t(
+          'Kom igång med UptimeRobot i webbläsaren eller på en lokal dator. Välj tjänster, prova skärmen och lär dig hur du återställer inställningarna.',
+          'Set up UptimeRobot in your browser or on a local computer. Select services, try the wallboard and learn how to restore your settings.',
+        )
+      : page === 'about/'
+        ? t(
+            'Läs om hur ' +
+              b.name +
+              ' hanterar driftdata, vilka plattformar som har testats och hur du kan bidra med översättningar.',
+            'Learn how ' +
+              b.name +
+              ' handles monitoring data, which platforms have been tested and how to contribute translations.',
+          )
+        : t(
+            'Visa tjänster från UptimeRobot på en gemensam skärm. Vid ett avbrott ser du direkt vilken tjänst som berörs, vem som ansvarar och nästa åtgärd.',
+            'Display your UptimeRobot services on a shared screen. When a service goes down, see who owns it and what to do next.',
+          )
+  const image = base + 'screens/incident-' + lang + '.webp'
+  const alt = t(
+    'Simulerat avbrott i en betalväxel i Göteborg med ansvarig och nästa åtgärd på skärmen.',
+    'Simulated payment gateway outage in Gothenburg showing the owner and next action.',
+  )
+  return renderToString(
+    <>
+      <meta name="description" content={description} />
+      <link rel="canonical" href={canonical} />
+      <link rel="alternate" hreflang="x-default" href={base + page} />
+      <link rel="alternate" hreflang="en" href={base + page} />
+      <link rel="alternate" hreflang="sv" href={base + 'sv/' + page} />
+      <meta property="og:type" content="website" />
+      <meta property="og:site_name" content={b.name} />
+      <meta property="og:locale" content={t('sv_SE', 'en_GB')} />
+      <meta property="og:locale:alternate" content={t('en_GB', 'sv_SE')} />
+      <meta property="og:url" content={canonical} />
+      <meta property="og:title" content={title} />
+      <meta property="og:description" content={description} />
+      <meta property="og:image" content={image} />
+      <meta property="og:image:alt" content={alt} />
+      <meta property="og:image:type" content="image/webp" />
+      <meta property="og:image:width" content="1600" />
+      <meta property="og:image:height" content="900" />
+    </>,
+  )
+}
 const sections = ['', 'guide/', 'about/']
 const pages = [...sections, ...sections.map((page) => 'sv/' + page)]
 // Keep earlier English bookmarks working without duplicating sitemap entries.
@@ -519,34 +568,7 @@ for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; connect-src " +
     connect +
     "; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'"
-  const meta = isSite
-    ? '<meta name="description" content="' +
-      t(
-        'Visa UptimeRobot på en gemensam skärm med avbrott, ansvariga och återställning.',
-        'Monitor UptimeRobot on a shared screen with incident, ownership and recovery views.',
-      ) +
-      '"><link rel="canonical" href="' +
-      base +
-      (lang === 'sv' ? 'sv/' : '') +
-      page +
-      '"><link rel="alternate" hreflang="x-default" href="' +
-      base +
-      page +
-      '"><link rel="alternate" hreflang="en" href="' +
-      base +
-      page +
-      '"><link rel="alternate" hreflang="sv" href="' +
-      base +
-      'sv/' +
-      page +
-      '"><meta property="og:title" content="' +
-      title +
-      '"><meta property="og:image" content="' +
-      base +
-      'screens/incident-' +
-      lang +
-      '.webp">'
-    : '<meta name="robots" content="noindex">'
+  const meta = isSite ? siteMeta(lang, page, title) : '<meta name="robots" content="noindex">'
   const body = isSite
     ? renderToString(site(lang, page, root))
     : '<div id="root"></div><noscript>JavaScript required</noscript>'
