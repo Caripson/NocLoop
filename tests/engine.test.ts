@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { replay, start, moments, branches } from '../fixtures/scenario.ts'
-import { health, wall, reduce, defaults, queue } from '../packages/core/engine.ts'
+import { health, wall, reduce, defaults, queue, select } from '../packages/core/engine.ts'
 import { availability, evidenceVotes, aggregate } from '../packages/core/rotation.ts'
 import { modelSchema, configSchema } from '../packages/contracts/model.ts'
 test('two scopes, deterministic decisions and exact hold', () => {
@@ -31,6 +31,23 @@ test('two scopes, deterministic decisions and exact hold', () => {
       assert.equal(new Set(r.decisions).size, r.decisions.length)
       assert.deepEqual(r, replay(t, 'sv', b))
     }
+})
+test('changing source selection cannot silently broaden an existing screen or move it across customers', () => {
+  const { m, now } = replay(0, 'en', 'normal', 'B')
+  const p = m.config.profiles[1]
+  const added = { ...m.config.services[34], id: '999' }
+  const config = select(m, [...m.config.services, added])
+  assert.deepEqual(config.profiles[1].scope, p.scope)
+  assert.ok(config.profiles.every((v) => !v.scope.includes('999')))
+  const moved = config.services.map((s) => (s.id === '22' ? { ...s, customer: 'New tenant' } : s))
+  const invalid = { ...config, services: moved }
+  const edit = { type: 'configure' as const, by: 'operator', note: 'tenant changed', config: invalid }
+  assert.throws(() => reduce(m, edit, defaults, now), /scope/)
+  const safe = select(m, moved)
+  const result = reduce(m, { ...edit, config: safe }, defaults, now).next
+  assert.ok(result.config.profiles.every((v) => !v.scope.includes('22')))
+  assert.ok(result.samples.every((v) => v.id !== '22'))
+  assert.deepEqual(p.scope, m.config.profiles[1].scope)
 })
 test('a more urgent dependent preempts its parent without losing the relationship or crossing scope', () => {
   const { m, now } = replay(25)

@@ -166,6 +166,12 @@ export function reduce(previous: Model, event: Event, policy: Policy, now: numbe
         )
           throw Error('scope')
         if (
+          changed &&
+          changed.customer !== old.customer &&
+          e.config.profiles.some((profile) => profile.scope.includes(old.id))
+        )
+          throw Error('scope')
+        if (
           !changed ||
           changed.customer !== old.customer ||
           changed.route !== old.route ||
@@ -176,8 +182,12 @@ export function reduce(previous: Model, event: Event, policy: Policy, now: numbe
           next.reports = next.reports.map((r) => (r.monitor === old.id ? { ...r, approved: false } : r))
       }
       next.config = configSchema.parse(e.config)
-      next.stats = next.stats.filter((r) => next.config.services.some((s) => s.id === r.id))
-      next.samples = next.samples.filter((r) => next.config.services.some((s) => s.id === r.id))
+      const retained = (r: { id: string }) => {
+        const old = previous.config.services.find((s) => s.id === r.id)
+        return old && next.config.services.some((s) => s.id === r.id && s.customer === old.customer)
+      }
+      next.stats = next.stats.filter(retained)
+      next.samples = next.samples.filter(retained)
       if (
         JSON.stringify(previous.config.services.map((s) => s.id)) !==
         JSON.stringify(next.config.services.map((s) => s.id))
@@ -433,12 +443,15 @@ export function wall(m: Model, now: number, p = active(m)) {
 }
 export function select(m: Model, services: Service[]): Config {
   const config = structuredClone(m.config)
+  const first = !config.services.length && config.profiles.length === 1
+  const prior = new Map(config.services.map((s) => [s.id, s.customer]))
   config.services = services
   for (const p of config.profiles) {
-    p.scope =
-      p.id === config.active
-        ? services.map((s) => s.id)
-        : p.scope.filter((v) => services.some((s) => s.id === v))
+    // The initial selection populates the very first screen. All later display
+    // expansions need an explicit profile edit, including on the active screen.
+    p.scope = first
+      ? services.map((s) => s.id)
+      : p.scope.filter((v) => services.some((s) => s.id === v && prior.get(v) === s.customer))
     p.views = p.views.filter(
       (v) => v.site === '*' || services.some((s) => p.scope.includes(s.id) && s.site === v.site),
     )

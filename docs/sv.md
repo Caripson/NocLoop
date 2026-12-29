@@ -32,6 +32,8 @@ I Göteborg får betalväxeln en misstänkt observation. En matchande öppen inc
 5. Under **Skärmar** väljer du tjänster, språk, IANA-tidszon, ordning, 5–300 sekunder per vy och återställningstid. Ny profil börjar utan tjänster. Profilbyte låser valvet. Välj bemannad TV enbart om en ansvarig kan låsa skärmen. Aktivera ljudtest i profilen och tryck på högtalaren på TV:n. Kvittenser eller tystnad påverkar aldrig bevisläget.
 6. Kontrollera senaste hämtning och gå ett helt varv med piltangenterna. Mellanslag pausar. Klicka på klockan för UTC. Helskärm kan nekas, tryck Escape för att lämna. Lås när du går.
 
+Första urvalet fyller den första skärmen. Därefter påverkar nya mätpunkter bara tjänstekatalogen. Lägg till dem i rätt profil under **Skärmar**. Ett kundbyte tar bort tjänsten från alla skärmar och rensar tidigare mätserier. Tjänster med bevarade incidenter får inte flyttas mellan kunder.
+
 ## Åtgärder och rapporter
 
 P1 går före P2–P4. **Incidenter** innehåller kvittens med ansvarig och anteckning, tystnad i 15 minuter och historik. Vid underhåll anger du både start och slut i enhetens visade tidszon. Motivera alla ändringar. Kontrollera tider kring övergång till och från sommartid. Ett tidigare avbrott ligger kvar under underhållet.

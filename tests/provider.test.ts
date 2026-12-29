@@ -254,7 +254,7 @@ test('fifty simultaneous recoveries survive quota windows and require fresh list
   const events = many.map((v) => ({ ...raw, id: 'event-' + v.id, monitor: { id: v.id } }))
   const h = harness(list(...many), list(...events))
   h.m.config = select(
-    h.m,
+    empty(),
     many.map((v) => mapping(normalizeMonitor(v), 'en')),
   )
   let state = await h.scheduler.poll(h.m, h.signal)

@@ -32,6 +32,8 @@ A suspect payment observation precedes a confirmed P2 in Gothenburg. A dependent
 5. Under **Displays** choose services, language, IANA zone, playlist order, 5–300 seconds per view and the recovery hold. New profiles start empty. Switching profiles locks the vault. Enable attended TV only when someone can lock the device. Enable sound testing in the profile, then click the speaker to test audio.
 6. Check last fetch, then complete a rotation. Arrow keys move between items. Space pauses. Click the clock for UTC. Fullscreen may be denied. Escape exits. Lock when leaving.
 
+The first selection fills your first screen. Later additions only change the directory. Explicitly add them to the intended profile under **Displays**. Changing the customer removes the service from every display and clears its cached metric series. A service with retained incidents cannot be reassigned to a different customer.
+
 ## Triage and reporting
 
 P1 precedes P2–P4. **Incidents** records acknowledgement, operator, notes, 15-minute snooze and local history. Give maintenance a start, finite end and reason in the displayed device zone. Double-check daylight-saving boundaries. Earlier outages remain visible. Muting never creates healthy status.

@@ -144,6 +144,14 @@ function Source({ api, l, run }: Props) {
               'Monitor names become public aliases. Review names and owners in the directory before public display.',
             )}
           </p>
+          {!!configured.length && (
+            <p class="info">
+              {t(
+                'Nya tjänster visas först när du väljer dem under Skärmar.',
+                'To display new services, select them under Displays after saving.',
+              )}
+            </p>
+          )}
           <div class="flex">
             <input
               type="search"
@@ -223,8 +231,8 @@ function Directory({ api, l, run }: Props) {
       )}
       <p>
         {t(
-          'Visa bara publika alias, roller och instruktioner. Individuella kontaktuppgifter stannar i operatörsläget.',
-          'Use public aliases, roles and instructions. Individual contacts stay in operator mode.',
+          'Visa bara publika alias, roller och instruktioner. Kontaktuppgifter stannar i operatörsläget. Efter kundbyte väljer du skärmarna på nytt.',
+          'Use public aliases, roles and instructions. Contacts stay in operator mode. After a customer change, select displays again.',
         )}
       </p>
       <form
@@ -251,7 +259,13 @@ function Directory({ api, l, run }: Props) {
                     reason: value(f, 'note'),
                   }
                 : null
-            const config = structuredClone(m.config)
+            const config =
+              next.customer !== s.customer
+                ? select(
+                    m,
+                    m.config.services.map((v) => (v.id === key ? next : v)),
+                  )
+                : structuredClone(m.config)
             config.services[config.services.findIndex((v) => v.id === key)] = next
             for (const p of config.profiles)
               for (const view of p.views)
