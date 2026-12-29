@@ -1,5 +1,5 @@
 body {
-  background: #ebeee9;
+  background: var(--paper);
 }
 .demo {
   max-width: 1780px;
@@ -18,16 +18,18 @@ body {
   align-items: center;
   gap: 0.45em;
   font: 500 0.8em var(--mono);
-  background: #ffead0;
-  color: #7a4003;
+  background: var(--warn-bg);
+  color: var(--warn);
   border-radius: 6px;
-  border: 1px solid #e8c89f;
+  border: 1px solid transparent;
   padding: 0.45em 0.7em;
   text-transform: uppercase;
 }
 .stage {
-  border-radius: 16px;
-  box-shadow: 0 12px 30px #18201d17;
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 12px 30px -5px var(--shadow-color);
   overflow: hidden;
 }
 .stage .wall {
@@ -41,11 +43,11 @@ body {
   display: grid;
   gap: 0.85rem;
   padding: 1.4rem 0;
-  color: #37413f;
+  color: var(--secondary);
   font-size: 0.92em;
 }
 .transport input[type='range'] {
-  accent-color: #e95126;
+  accent-color: var(--primary);
   flex: 1;
   min-width: 100px;
 }
@@ -53,27 +55,76 @@ body {
 .transport button {
   padding: 0.52rem 0.9rem;
   border-radius: 0.55rem;
-  border: 1px solid #c9d1cc;
-  background-color: #f8faf6;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
   min-height: 44px;
 }
 .transport .primary {
-  background: #19221f;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.transport .primary:hover {
+  background: var(--press);
+  color: white;
 }
 .transport button:hover {
-  background: #dce2dc;
+  background: var(--hover-ui);
   color: var(--ink);
 }
 .transport output {
   font: 500 1rem var(--mono);
 }
 .transport input {
-  accent-color: #1c342c;
+  accent-color: var(--accent);
 }
 .transport p {
-  color: #54605b;
+  color: var(--muted);
+}
+.demo-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  border-radius: 14px;
+  background: var(--tint);
+  gap: 0.25rem;
+  padding: 0.25rem;
+}
+.demo-scenes button {
+  background: transparent;
+  border-color: transparent;
+}
+.demo-scenes button:hover {
+  background: var(--surface);
+}
+.demo-scenes button[aria-current] {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 2px 6px var(--shadow-color);
+}
+.transport label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.transport input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.transport .flex {
+  row-gap: 0.45rem;
 }
 @media (max-width: 680px) {
+  .demo-scenes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .demo-scenes button {
+    padding-inline: 0.38em;
+  }
   .demo-nav {
     gap: 0.65em;
   }
@@ -81,7 +132,15 @@ body {
     font-size: 1.2em;
   }
   .demo-nav .end {
-    margin: 0;
+    margin-left: auto;
+    gap: 0.45rem;
+  }
+  .demo-nav .end .btn {
+    font-size: 0.88rem;
+  }
+  .demo-nav .tag {
+    font-size: 0.72rem;
+    margin-left: auto;
   }
   .transport .flex {
     gap: 0.45rem;
@@ -95,12 +154,12 @@ body {
   .stage .wall:not(:fullscreen) .dense {
     overflow-y: auto;
     max-height: min(33svh, 19rem);
-    scrollbar-color: #66717f #101419;
+    scrollbar-color: var(--light) var(--board);
   }
   .stage .wall:not(:fullscreen) .dense .heading {
     position: sticky;
     top: 0;
-    background: #101419;
+    background: var(--board);
   }
   .stage .patrol-body {
     padding-block: 0.75em;

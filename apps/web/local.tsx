@@ -8,6 +8,7 @@ import { Wall, Language, Mark } from '../../packages/views/Wall.tsx'
 import { tx } from '../../packages/views/format.ts'
 import { brand } from '../../brand.ts'
 import { Operator } from './Operator.tsx'
+import { Appearance } from '../../packages/views/Appearance.tsx'
 import { revoke } from './files.ts'
 import './operator.css'
 type Session = { csrf: string; until: number; model: Model }
@@ -172,7 +173,8 @@ function Local() {
             {brand.name}
           </span>
           <span class="badge">{t('pairing.companion')}</span>
-          <div class="end">
+          <div class="end flex">
+            <Appearance l={lang} />
             <Language lang={lang} set={language} />
           </div>
         </header>
@@ -228,10 +230,13 @@ function Local() {
     <main class="presentation">
       <header class="tv-bar">
         <span>{t('pairing.localViewer')}</span>
-        <button class="end" onClick={() => prompt(true)}>
-          <Settings />
-          {t('pairing.pair')}
-        </button>
+        <div class="end flex">
+          <Appearance l={lang} custom={!!active(model).theme} />
+          <button onClick={() => prompt(true)}>
+            <Settings />
+            {t('pairing.pair')}
+          </button>
+        </div>
       </header>
       <Wall m={model} mode="local" lost={lost} now={now} />
     </main>

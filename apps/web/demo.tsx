@@ -6,7 +6,9 @@ import { Wall, Language, Mark, langFromURL } from '../../packages/views/Wall.tsx
 import { replay, moments, branches, type Branch } from '../../fixtures/scenario.ts'
 import { duration, tx } from '../../packages/views/format.ts'
 import { rotation, type Position } from '../../packages/core/rotation.ts'
+import { wall } from '../../packages/core/engine.ts'
 import { brand } from '../../brand.ts'
+import { Appearance } from '../../packages/views/Appearance.tsx'
 import './demo.css'
 const q = new URLSearchParams(location.search)
 const capture = q.has('frame')
@@ -23,6 +25,7 @@ function Demo() {
   const [custom, set] = useState<Position>()
   const [isolated, disconnect] = useState(false)
   const { m, pos, now } = replay(second, l, branch, scope)
+  const active = wall(m, now)
   const selected = custom ? rotation(m, now, custom, undefined, 18) : pos
   useEffect(() => {
     if (custom && JSON.stringify(custom) !== JSON.stringify(selected)) set(selected)
@@ -77,6 +80,7 @@ function Demo() {
           {t('demo.simulation')}
         </span>
         <div class="end flex">
+          <Appearance l={l} />
           <Language lang={l} set={language} />
           {!offline && (
             <a class="btn primary" href={'../app/#' + l}>
@@ -139,10 +143,20 @@ function Demo() {
           </label>
         </div>
         <div class="flex">
-          <button onClick={() => jump(0)}>{t('demo.patrol')}</button>
-          <button onClick={() => jump(25)}>P2 · {t('demo.outage')}</button>
-          <button onClick={() => jump(35)}>P1 · {t('demo.takeover')}</button>
-          <button onClick={() => jump(150)}>{t('demo.recovery')}</button>
+          <div class="demo-scenes" role="group" aria-label={t('demo.timeline')}>
+            <button aria-current={active.mode === 'patrol' ? 'step' : undefined} onClick={() => jump(0)}>
+              {t('demo.patrol')}
+            </button>
+            <button aria-current={active.lead?.priority === 2 ? 'step' : undefined} onClick={() => jump(25)}>
+              P2 · {t('demo.outage')}
+            </button>
+            <button aria-current={active.lead?.priority === 1 ? 'step' : undefined} onClick={() => jump(35)}>
+              P1 · {t('demo.takeover')}
+            </button>
+            <button aria-current={active.mode === 'recovery' ? 'step' : undefined} onClick={() => jump(150)}>
+              {t('demo.recovery')}
+            </button>
+          </div>
           <select
             aria-label={t('demo.faultInjection')}
             value={branch}

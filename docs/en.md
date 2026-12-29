@@ -34,6 +34,14 @@ A suspect payment observation precedes a confirmed P2 in Gothenburg. A dependent
 
 The first selection fills your first screen. Later additions only change the directory. Explicitly add them to the intended profile under **Displays**. Changing the customer removes the service from every display and clears its cached metric series. A service with retained incidents cannot be reassigned to a different customer.
 
+## Light and dark mode
+
+Open **Appearance** in the header. The icon shows a monitor, sun or moon. **Use system setting** automatically follows your device from the first visit. You can also choose [Light](screens/home-light.webp) or [Dark](screens/home-dark.webp). Escape closes the menu. Leave fullscreen to reach the header.
+
+A manual choice is shared by tabs on the same origin in this browser profile. **Use system setting** clears the choice. In the isolated demo and the three standalone HTML files, or when the browser blocks storage, the change lasts until reload.
+
+Displays with no custom theme follow this choice. A saved profile keeps its own colours so an operator can work in dark mode while a customer screen keeps its light palette. Choose **Restore default** and **Save theme** to return a display to automatic colours. This also removes the profile logo and company name.
+
 ## Display branding
 
 **Without an operator account** choose **Try a theme** on the home page or open `artifacts/NocLoop-theme.html` on your computer. Add a logo and colours, switch between patrol, P1 and recovery with example services and expand the view to check it on a display. Choose **Download theme file** to keep your work. The designer keeps no changes when the tab closes. [See the standalone editor](screens/designer-en.webp).

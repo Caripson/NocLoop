@@ -54,6 +54,20 @@ for (const lang of languages)
         }))
         expect(fit.width).toBeLessThanOrEqual(1)
         if (width >= 1080) expect(fit.height, JSON.stringify({ width, height, frame })).toBeLessThanOrEqual(2)
+        if (width === 1920 || width === 3840) {
+          const ratio = width / 1920
+          for (const [selector, minimum] of [
+            ['.wall-head strong', 48],
+            ['.source span', 28],
+            [frame === 5 ? '.metric strong' : '.facts small', 28],
+          ] as const) {
+            const size = await page
+              .locator(selector)
+              .first()
+              .evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
+            expect(size, selector).toBeGreaterThanOrEqual(minimum * ratio)
+          }
+        }
       }
     }
   })

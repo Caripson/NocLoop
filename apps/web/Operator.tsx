@@ -15,6 +15,7 @@ import {
   Palette,
 } from 'lucide-preact'
 import { active, health, mapping, queue, select } from '../../packages/core/engine.ts'
+import { Appearance } from '../../packages/views/Appearance.tsx'
 import { civil, instantFor } from '../../packages/core/calendar.ts'
 import {
   command,
@@ -999,6 +1000,7 @@ export function Operator({ api }: { api: API }) {
         </span>
         <span class="badge">{api.browser ? t('operator.browser') : t('operator.local')}</span>
         <div class="end flex">
+          <Appearance l={l} custom={!!active(m).theme} />
           <button onClick={api.lock}>
             <LockKeyhole />
             {t('operator.lock')}

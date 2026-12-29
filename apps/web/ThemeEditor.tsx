@@ -12,6 +12,7 @@ import {
 import { themeSchema, type Theme, type Profile, type Lang } from '../../packages/contracts/model.ts'
 import { tx } from '../../packages/views/format.ts'
 import { standardTheme, themeStyle } from '../../packages/views/theme.ts'
+import { useDark } from '../../packages/views/Appearance.tsx'
 import { Identity } from '../../packages/views/Identity.tsx'
 import { renderLogo, exportTheme, importTheme } from './logo.ts'
 import { download } from './files.ts'
@@ -47,25 +48,36 @@ export function ThemeEditor(props: Props) {
 }
 
 function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
-  const [theme, set] = useState<Theme>(profile.theme ?? standardTheme)
+  const dark = useDark()
+  const [fixed, setFixed] = useState<Theme | undefined>(profile.theme)
+  const fallback: Theme = {
+    ...standardTheme,
+    background: dark ? '#0b1322' : '#ffffff',
+    accent: dark ? '#9fbfff' : '#2852d7',
+  }
+  const set: Dispatch<StateUpdater<Theme>> = (value) =>
+    setFixed((prev) => (typeof value === 'function' ? value(prev ?? fallback) : value))
   function save(saved: Theme) {
-    const reset =
-      !saved.logo &&
-      !saved.title &&
-      !saved.plate &&
-      saved.background.toLowerCase() === standardTheme.background &&
-      saved.accent.toLowerCase() === standardTheme.accent
     void run(() =>
       api.dispatch({
         type: 'theme',
         target: profile.id,
-        theme: reset ? null : saved,
+        theme: fixed ? saved : null,
         by: 'Operator',
         note: tx(l)('theme.displayTheme'),
       }),
     )
   }
-  return <ThemeForm l={l} theme={theme} set={set} save={save} />
+  return (
+    <ThemeForm
+      l={l}
+      theme={fixed ?? fallback}
+      set={set}
+      save={save}
+      reset={() => setFixed(undefined)}
+      following={!fixed}
+    />
+  )
 }
 
 type ThemeFields = {
@@ -73,8 +85,10 @@ type ThemeFields = {
   theme: Theme
   set: Dispatch<StateUpdater<Theme>>
   save?: (value: Theme) => void
+  reset?: () => void
+  following?: boolean
 }
-export function ThemeForm({ l, theme, set, save }: ThemeFields) {
+export function ThemeForm({ l, theme, set, save, reset, following }: ThemeFields) {
   const t = tx(l)
   const [failed, fail] = useState(false),
     [busy, wait] = useState(false)
@@ -131,9 +145,14 @@ export function ThemeForm({ l, theme, set, save }: ThemeFields) {
           <div class="sample-caption">{t('theme.previewExampleData')}</div>
         </div>
       )}
+      {following && (
+        <p class="theme-following">
+          <strong>{t('theme.follow')}</strong> · {t('theme.auto')}
+        </p>
+      )}
       <div class="presets">
         {presets.map(([label, background, accent]) => {
-          const selected = theme.background === background && theme.accent === accent
+          const selected = !following && theme.background === background && theme.accent === accent
           return (
             <button
               type="button"
@@ -267,7 +286,8 @@ export function ThemeForm({ l, theme, set, save }: ThemeFields) {
           type="button"
           disabled={busy}
           onClick={() => {
-            set(standardTheme)
+            if (reset) reset()
+            else set(standardTheme)
             notify(undefined)
             fail(false)
           }}

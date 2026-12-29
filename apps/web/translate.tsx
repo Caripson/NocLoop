@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Download, FolderOpen, Search } from 'lucide-preact'
 import { brand } from '../../brand.ts'
 import { Mark } from '../../packages/views/Mark.tsx'
+import { Appearance } from '../../packages/views/Appearance.tsx'
 import { CombineDrafts } from './CombineDrafts.tsx'
 import { ReviewDraft } from './ReviewDraft.tsx'
 import { catalog } from '../../locales/catalog.ts'
@@ -23,6 +24,7 @@ type Area = Message extends `${infer Group}.${string}` ? Group : never
 const area = (id: Message) => id.split('.')[0] as Area
 const areas = {
   wall: ['TV-vy', 'Wallboard'],
+  appearance: ['Utseende', 'Appearance'],
   theme: ['Tema', 'Theme'],
   demo: ['Demo', 'Demo'],
   incidents: ['Incidenter', 'Incidents'],
@@ -224,6 +226,7 @@ function Editor() {
             </a>
           </>
         )}
+        <Appearance l={language} />
         <a class="btn lang" href={sv ? '#en' : '#sv'} lang={sv ? 'en' : 'sv'}>
           {sv ? 'EN' : 'SV'}
         </a>

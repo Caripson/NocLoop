@@ -369,6 +369,52 @@ test('service map, acknowledgement, history, scoped preview and explicit PNG', a
   expect((await inspect(page)).serialized).not.toMatch(/CANARY|Private note|Public alias/)
   expect(f.violations).toEqual([])
 })
+test('a saved palette stays fixed across system changes until the operator restores appearance', async ({
+  page,
+  context,
+}) => {
+  const f = await fake(context)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await create(page)
+  const board = page.locator('.wall')
+  const editor = async () => {
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await unlock(page)
+    await page.getByRole('button', { name: 'Theme', exact: true }).click()
+  }
+  const save = async () => {
+    await page.getByRole('button', { name: 'Save theme' }).click()
+    await expect(page.locator('.notice')).toHaveText('Done')
+    await page.getByRole('button', { name: 'Wallboard', exact: true }).click()
+  }
+  await expect(board).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await editor()
+  const preview = page.locator('.theme-preview')
+  await expect(preview).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(preview).toHaveCSS('background-color', 'rgb(11, 19, 34)')
+  await expect(page.locator('.theme-following')).toBeVisible()
+  await page.getByRole('button', { name: 'Graphite', exact: true }).click()
+  await save()
+  await expect(board).toHaveCSS('background-color', 'rgb(16, 20, 25)')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.reload()
+  await unlock(page)
+  await expect(board).toHaveCSS('background-color', 'rgb(16, 20, 25)')
+  await page.locator('.look-trigger').click()
+  await expect(page.locator('.look-menu small')).toHaveText('The wallboard uses its saved theme.')
+  await page.locator('.look-menu').getByRole('button', { name: 'Dark' }).click()
+  await expect(board).toHaveCSS('background-color', 'rgb(16, 20, 25)')
+  await editor()
+  await page.getByRole('button', { name: 'Restore default' }).click()
+  await save()
+  await expect(board).toHaveCSS('background-color', 'rgb(11, 19, 34)')
+  await page.locator('.look-trigger').click()
+  await page.getByRole('button', { name: 'Use system setting' }).click()
+  await expect(board).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  expect((await inspect(page)).storage).toBe(0)
+  expect(f.violations).toEqual([])
+})
 test('screen theme validates the logo, stays in the vault, respects lock and restores defaults', async ({
   page,
   context,

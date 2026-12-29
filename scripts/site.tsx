@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { renderToString } from 'preact-render-to-string'
+import { Resvg } from '@resvg/resvg-js'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -12,8 +13,12 @@ import {
   ChevronRight,
   MonitorCheck,
   FolderLock,
+  Languages,
+  Palette,
 } from 'lucide-preact'
+import { Preview } from './Preview.tsx'
 import { brand as b } from '../brand.ts'
+import { Mark } from '../packages/views/Mark.tsx'
 import type { Lang } from '../packages/contracts/model.ts'
 const git = 'https://github.com/' + b.repo
 const tx = (lang: Lang) => (sv: string, en: string) => (lang === 'sv' ? sv : en)
@@ -34,7 +39,7 @@ function site(lang: Lang, page: string) {
     modes = t('Jämför driftformer', 'Compare modes')
   const logo = (
     <a class="brand" href={home}>
-      <img src={root + 'mark.svg'} alt="" width="34" height="34" />
+      <img class="mark" src={root + 'mark.svg'} alt="" width="40" height="32" />
       {b.name}
     </a>
   )
@@ -44,10 +49,11 @@ function site(lang: Lang, page: string) {
       <ArrowRight />
     </a>
   )
-  const images = (mode: string) => root + 'screens/' + mode + '-' + lang + '.webp'
+  const images = (mode: string, light: boolean) =>
+    root + 'screens/' + mode + '-' + lang + (light ? '-light' : '') + '.webp'
   const credit = t('Skapad av', 'Created by') + ' ' + b.author
   const intro = t(
-    'Koppla dina mätpunkter i UptimeRobot till en gemensam skärm. Vid ett avbrott ser du direkt vilken tjänst som berörs, vem som ansvarar och vad ni ska göra.',
+    'Samla era tjänster från UptimeRobot på en skärm. Vid ett avbrott ser ni direkt vad som hänt, vem som ansvarar och nästa åtgärd.',
     'Connect your UptimeRobot monitors to one shared display. When a service goes down, see who owns it and what to do next.',
   )
   const copy = t(
@@ -102,6 +108,7 @@ function site(lang: Lang, page: string) {
           </a>
         </nav>
         <div class="end flex">
+          <div id="appearance"></div>
           <a class="switch" lang={en ? 'sv' : 'en'} href={root + (en ? '' : 'en/') + page}>
             {en ? 'SV' : 'EN'}
           </a>
@@ -111,58 +118,38 @@ function site(lang: Lang, page: string) {
       <main id="main">
         {!page ? (
           <>
-            <section class="hero wrap" itemScope itemType="https://schema.org/SoftwareApplication">
-              <meta itemProp="name" content={b.name} />
-              <meta itemProp="applicationCategory" content="UtilitiesApplication" />
-              <meta itemProp="operatingSystem" content="Web browser" />
-              <meta itemProp="softwareVersion" content={b.version} />
-              <div class="pitch">
-                <span class="eyebrow">
-                  {t('Öppen källkod · Driftövervakning', 'Open source · Operations display')}
-                </span>
-                <h1>
-                  {t('Se avbrottet.', 'Spot outages.')}
-                  <br />
-                  {t('Agera direkt', 'Act quickly')}
-                  <em>.</em>
-                </h1>
-                <p itemProp="description">{intro}</p>
-                <div class="actions">
-                  {hero}
-                  <a class="btn" href={demo}>
-                    <Play />
-                    {tour}
+            <div class="hero-back">
+              <section class="hero wrap" itemScope itemType="https://schema.org/SoftwareApplication">
+                <meta itemProp="name" content={b.name} />
+                <meta itemProp="applicationCategory" content="UtilitiesApplication" />
+                <meta itemProp="operatingSystem" content="Web browser" />
+                <meta itemProp="softwareVersion" content={b.version} />
+                <div class="pitch">
+                  <span class="eyebrow">
+                    {t('Öppen källkod · Driftövervakning', 'Open source · Operations display')}
+                  </span>
+                  <h1>
+                    {t('Se avbrottet.', 'Spot outages.')}
+                    <br />
+                    <em>{t('Agera direkt.', 'Act quickly.')}</em>
+                  </h1>
+                  <p itemProp="description">{intro}</p>
+                  <div class="actions">
+                    {hero}
+                    <a class="btn" href={demo}>
+                      <Play />
+                      {tour}
+                    </a>
+                  </div>
+                  <a class="install" href={guide}>
+                    <Download />
+                    {install}
+                    <ChevronRight />
                   </a>
                 </div>
-                <a class="install" href={guide}>
-                  <Download />
-                  {install}
-                  <ChevronRight />
-                </a>
-              </div>
-              <figure class="specimen">
-                <div class="grid-bg"></div>
-                <div class="glass">
-                  <img
-                    fetchPriority="high"
-                    src={images('incident')}
-                    width="1600"
-                    height="900"
-                    alt={t(
-                      'Exempel på avbrott i betalväxeln. Nätjouren ska kontrollera reservlänken.',
-                      'Sample payment gateway outage. Network on-call should check the backup link.',
-                    )}
-                  />
-                </div>
-                <figcaption>
-                  <span>
-                    <span class="led"></span>
-                    {t('Exempelvy', 'Sample view')}
-                  </span>
-                  <span>02 / 03 &nbsp; {t('Incident', 'Incident')}</span>
-                </figcaption>
-              </figure>
-            </section>
+                <Preview lang={lang} />
+              </section>
+            </div>
             <div class="band">
               <div class="wrap features">
                 <div>
@@ -185,15 +172,17 @@ function site(lang: Lang, page: string) {
               <div class="steps">
                 {steps.map(([title, text, mode], i) => (
                   <article>
-                    <a href={images(mode)}>
-                      <img
-                        loading="lazy"
-                        src={images(mode)}
-                        width="1600"
-                        height="900"
-                        alt={t('Simulerad TV-vy för ', 'Simulated TV showing ') + title}
-                      />
-                    </a>
+                    {[false, true].map((light) => (
+                      <a class={light ? 'mode-light' : 'mode-dark'} href={images(mode, light)}>
+                        <img
+                          loading="lazy"
+                          src={images(mode, light)}
+                          width="1600"
+                          height="900"
+                          alt={t('Simulerad TV-vy för ', 'Simulated TV showing ') + title}
+                        />
+                      </a>
+                    ))}
                     <h3>
                       <span>0{i + 1}</span> {title}
                     </h3>
@@ -266,6 +255,50 @@ function site(lang: Lang, page: string) {
                 .
               </p>
             </section>
+            <section class="wrap block tools">
+              <article>
+                <div class="tool-illustration">
+                  <Palette aria-hidden="true" />
+                  <div aria-hidden="true" class="swatches">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                </div>
+                <h2>{t('Era färger. Er logotyp.', 'Your colours. Your logo.')}</h2>
+                <p>
+                  {t(
+                    'Prova en egen profil med fiktiva tjänster. Spara en temafil och läs in den på valfri skärm.',
+                    'Try a custom look with fictional services. Save your design as a theme file and import it on any display.',
+                  )}
+                </p>
+                <a href={root + 'theme/#' + lang}>
+                  {t('Öppna temaverktyget', 'Open the theme designer')} <ArrowRight />
+                </a>
+              </article>
+              <article>
+                <div class="tool-illustration">
+                  <Languages aria-hidden="true" />
+                  <div aria-hidden="true" class="examples">
+                    <i>Sv</i>
+                    <i>En</i>
+                    <i>+</i>
+                  </div>
+                </div>
+                <h2>{t('Bidra med ditt språk.', 'Add your language.')}</h2>
+                <p>
+                  {t(
+                    'Börja med en knapptext eller översätt hela driftvyn. Granska förslagen på skärmen innan du delar dem.',
+                    'Start with one button or translate the entire wallboard. Preview your suggestions on screen before you share them.',
+                  )}
+                </p>
+                <a href={root + 'translate/#' + lang}>
+                  {t('Föreslå en översättning', 'Suggest a translation')} <ArrowRight />
+                </a>
+              </article>
+            </section>
             <section id="privacy" class="wrap block prose">
               <h2>{privacy}</h2>
               <p>{privacyText}</p>
@@ -273,6 +306,12 @@ function site(lang: Lang, page: string) {
                 {t(
                   'Inställningar, nyckel, mätvärden och incidenter lagras krypterat i IndexedDB i webbappen. Rensar du webbplatsdata eller glömmer lösenfrasen kan du förlora åtkomsten. Spara en krypterad säkerhetskopia.',
                   'Settings, key, readings and incidents are encrypted in IndexedDB in the web edition. Clearing site data or forgetting the passphrase can cost you access. Keep an encrypted backup.',
+                )}
+              </p>
+              <p>
+                {t(
+                  'Väljer du ett ljust eller mörkt utseende sparas bara det valet separat i webbläsaren. Välj Följ systemet för att rensa det.',
+                  'If you choose light or dark mode, just that choice is saved separately in your browser. Select Use system setting to clear it.',
                 )}
               </p>
               <a href={home + 'about/'}>{t('Mer om ' + b.name, 'About ' + b.name)}</a>
@@ -405,9 +444,17 @@ function site(lang: Lang, page: string) {
   )
 }
 const pages = ['', 'guide/', 'about/', 'en/', 'en/guide/', 'en/about/']
-const mark =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#fa552e"/><path d="M7 21h6l4-11 6 20 4-11h6" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+const mark = renderToString(<Mark />)
 writeFileSync('mark.svg', mark)
+const icon = renderToString(
+  <svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 80 80">
+    <rect width="80" height="80" fill="#080e1b" />
+    <g transform="translate(10 16)">
+      <Mark />
+    </g>
+  </svg>,
+)
+writeFileSync('touch.png', new Resvg(icon).render().asPng())
 for (const route of [...pages, 'app/', 'demo/', 'theme/', 'translate/', 'local/']) {
   const isSite = pages.includes(route),
     lang = route.startsWith('en/') ? 'en' : 'sv',
@@ -468,11 +515,11 @@ for (const route of [...pages, 'app/', 'demo/', 'theme/', 'translate/', 'local/'
       lang +
       '"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
       csp +
-      '"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
+      '"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
       title +
       '</title>' +
       meta +
-      '<link rel="icon" href="/mark.svg"></head><body>' +
+      '<link rel="icon" href="/mark.svg"><link rel="apple-touch-icon" sizes="180x180" href="/touch.png"></head><body>' +
       body +
       '<script type="module" src="/apps/web/' +
       entry +

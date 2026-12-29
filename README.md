@@ -1,4 +1,4 @@
-# NocLoop
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/NocLoop-on-dark.svg"><img src="docs/brand/NocLoop-on-light.svg" alt="NocLoop" width="247"></picture>
 
 **An operations wallboard for small teams · En gemensam driftvy för små team**
 
@@ -8,7 +8,12 @@ NocLoop reads your own UptimeRobot v3 monitors. It rotates services, interrupts 
 
 NocLoop hämtar mätningar från ditt UptimeRobot-konto. Vid ett bekräftat avbrott stannar rotationen och skärmen visar ansvarig och nästa åtgärd. Efter återställningen fortsätter nästa vy. Webbappen lagrar ett krypterat valv i webbläsarprofilen. Den valfria lokala tjänsten kan fortsätta när fliken stängs.
 
-![Fictional P2 incident / Fiktiv incident](screens/incident-sv.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screens/home-dark.webp">
+  <img src="docs/screens/home-light.webp" alt="NocLoop med en simulerad incident i betalväxeln / NocLoop showing a simulated payment gateway outage">
+</picture>
+
+[Light / Ljust](docs/screens/home-light.webp) · [Dark / Mörkt](docs/screens/home-dark.webp) · [TV](screens/incident-sv.webp) · [Logo / Logotyp](docs/brand/README.md)
 
 ## Preview / Förhandsversion
 
@@ -32,6 +37,10 @@ Open [the local site](http://127.0.0.1:4173/), [English](http://127.0.0.1:4173/e
 Öppna länkarna ovan medan kommandot körs. För en fristående demo utan server, kör `npm run build:demo` och öppna `artifacts/NocLoop-demo.html`. I demon väljer du **Patrull → P2 → P1 → Återställning** eller låter den spela i 2×. At virtual 09:00:18 a confirmed P2 interrupts B. At 09:00:35 a P1 takes focus. The remaining terminal recovers at 09:02:30, and C resumes at 09:03:00. Choose the interruption branch to see a new P1 cancel recovery.
 
 ### Branding and translations / Tema och språk
+
+Use **Appearance** in the header to choose **Light**, **Dark** or **Use system setting**. A saved screen theme always keeps its own colours.
+
+Öppna **Utseende** i sidhuvudet för att välja **Ljust**, **Mörkt** eller **Följ systemet**. Ett sparat skärmtema behåller sina färger.
 
 **Offline** · `npm run build:demo` creates three independent files in `artifacts/`. Each opens directly in a modern browser.
 

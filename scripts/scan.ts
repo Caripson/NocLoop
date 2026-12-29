@@ -74,6 +74,9 @@ for (const file of [...git, ...dist, ...files('dist-local'), offline, editor, de
     )
   }
   if (!file.endsWith('.html')) continue
+  if (file === join('dist', 'demo', 'index.html')) {
+    requireCondition(!body.includes('assets/appearance-'), 'Demo preference isolation')
+  }
   requireCondition(
     body.includes("form-action 'none'") &&
       body.includes("script-src 'self'") &&

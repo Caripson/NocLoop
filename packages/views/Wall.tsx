@@ -490,6 +490,7 @@ export function Wall({
       aria-label={t('wall.wallboard')}
       style={palette}
       data-mode={w.mode}
+      data-branded={p.theme ? 'true' : undefined}
       class={'wall ' + w.mode + (bad ? ' uncertain' : '') + (p.portrait ? ' vertical' : '')}
     >
       <header class="wall-head">

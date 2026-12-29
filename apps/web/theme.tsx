@@ -8,6 +8,7 @@ import { Language, langFromURL, Mark } from '../../packages/views/Wall.tsx'
 import { standardTheme, themeStyle } from '../../packages/views/theme.ts'
 import { Identity } from '../../packages/views/Identity.tsx'
 import { Example } from './ExampleDisplay.tsx'
+import { Appearance } from '../../packages/views/Appearance.tsx'
 import '../../packages/views/common.css'
 import './operator.css'
 import { ThemeForm } from './ThemeEditor.tsx'
@@ -69,6 +70,7 @@ function Designer() {
           </a>
         )}
         <div class="end flex">
+          <Appearance l={l} />
           {!offline && (
             <a class="btn" href={'../app/#' + l}>
               {t('demo.openApp')}

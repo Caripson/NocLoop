@@ -61,8 +61,8 @@
 .studio .file-note {
   padding: 0.8rem 1rem;
   border-radius: 0.6rem;
-  color: #644116;
-  background: #fff5e3;
+  color: var(--warn);
+  background: var(--warn-bg);
 }
 .canvas {
   min-width: 0;
@@ -76,7 +76,7 @@
 }
 .scenes {
   gap: 0.15rem;
-  background: #e2e7e0;
+  background: var(--tint);
   border-radius: 0.75rem;
   padding: 0.25rem;
 }
@@ -86,11 +86,11 @@
   padding: 0.55em 0.9em;
 }
 .scenes button[aria-pressed='true'] {
-  background: white;
-  box-shadow: 0 1px 5px #1c311b18;
+  background: var(--raised);
+  box-shadow: 0 1px 5px var(--shadow-color);
 }
 .scenes button:hover {
-  background: #f6faf4;
+  background: var(--hover-ui);
 }
 .scene-controls > button {
   padding: 0.65rem;
@@ -100,7 +100,7 @@
   container-type: inline-size;
   border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 14px 35px #0f172326;
+  box-shadow: 0 14px 35px var(--shadow-color);
 }
 .studio-stage .wall {
   font-size: 1.44cqw;
@@ -124,7 +124,7 @@
 }
 .instructions {
   margin-top: 1.1rem;
-  border-top: 1px solid #d5dad3;
+  border-top: 1px solid var(--line);
   padding-top: 0.9rem;
 }
 .instructions summary {
@@ -236,7 +236,7 @@
     gap: 0.6em;
   }
 }
-@media (max-width: 390px) {
+@media (max-width: 440px) {
   .studio-nav .end {
     gap: 0.45rem;
   }
@@ -251,5 +251,23 @@
   .studio .presets button {
     padding: 0.55em;
     gap: 0.35em;
+  }
+}
+@media (max-width: 365px) {
+  .studio-nav {
+    gap: 0.35rem;
+  }
+  .studio-nav .brand {
+    font-size: 1.04rem;
+  }
+  .studio-nav .end {
+    gap: 0.22rem;
+  }
+  .studio-nav .btn {
+    font-size: 0.77rem;
+    padding-inline: 0.46em;
+  }
+  .studio-nav .lang {
+    padding-inline: 0.6rem;
   }
 }

@@ -19,6 +19,7 @@ import { Vault, blank, commit, exists, fresh, load, restore } from './vault.ts'
 import { Session } from './session.ts'
 import { Operator } from './Operator.tsx'
 import { ticker } from './runtime.ts'
+import { Appearance } from '../../packages/views/Appearance.tsx'
 import './operator.css'
 function Browser() {
   const [l, set] = useState(langFromURL()),
@@ -132,6 +133,7 @@ function Browser() {
           </span>
           {!s.leader && <span>{t('vault.viewerUsePrimaryTabForSettings')}</span>}
           <div class="end flex">
+            <Appearance l={l} custom={!!p?.theme} />
             {s.leader && (
               <button onClick={() => mode('verify')}>
                 <Settings />
@@ -167,6 +169,7 @@ function Browser() {
         </a>
         <span class="badge">{t('vault.browser')}</span>
         <div class="end flex">
+          <Appearance l={l} />
           <Language lang={l} set={set} />
         </div>
       </header>

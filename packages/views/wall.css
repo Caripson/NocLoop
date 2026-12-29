@@ -1,6 +1,16 @@
 .wall {
-  --line: #303640;
-  --light: #b3becb;
+  --line: light-dark(#dce4ef, #25344d);
+  --light: light-dark(#465873, #acbed9);
+  --text: light-dark(#0d1832, #f4f7ff);
+  --board: light-dark(#ffffff, #0b1322);
+  --panel: light-dark(#f1f5fb, #142139);
+  --hover: light-dark(#e2ecfc, #223454);
+  --patrol: light-dark(#2852d7, #9fbfff);
+  --incident: light-dark(#b01c34, #ff8e88);
+  --severity-text: light-dark(#fff, #260b0c);
+  --recovered: light-dark(#00705e, #68e5c4);
+  --positive: light-dark(#027154, #63e4b7);
+  --warning: light-dark(#925004, #ffd389);
   --green: var(--positive, #73e5bb);
   --accent: var(--patrol, #a9c5ff);
   --pad: 2em;
@@ -94,6 +104,12 @@
 .wall-head {
   border-top: 0.23em solid var(--accent);
 }
+.wall:not([data-branded]) .wall-head {
+  background: linear-gradient(112deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 80%);
+}
+.wall:not([data-branded]) .source {
+  background: color-mix(in srgb, var(--panel) 54%, transparent);
+}
 .wall-identity {
   display: inline-flex;
   gap: 0.55em;
@@ -157,7 +173,7 @@
   font-size: 2.6em;
   letter-spacing: -0.055em;
   line-height: 1.09;
-  font-weight: 610;
+  font-weight: 650;
   max-width: 100%;
   margin: 0.22em 0 0;
 }
@@ -201,7 +217,7 @@
 .people {
   background: var(--panel, #1b2129);
   border: 1px solid var(--line, #323a45);
-  border-radius: 0.55em;
+  border-radius: 0.7em;
   align-items: stretch;
   padding: 1.15em 1.35em;
   gap: 1.4em;
@@ -259,7 +275,7 @@
   font-weight: 540;
 }
 .facts small {
-  font-size: 0.82em;
+  font-size: 0.84em;
   margin-bottom: 0.3em;
 }
 .queue {
@@ -274,7 +290,11 @@
 .queue span {
   background: var(--panel, #212730);
   padding: 0.4em 0.7em;
-  border-radius: 0.4em;
+  border-radius: 0.54em;
+}
+.queue button:hover,
+.queue button:focus-visible {
+  background: var(--hover);
 }
 .source {
   margin-top: auto;
@@ -298,8 +318,8 @@
 }
 .wall .message,
 .caution {
-  color: #ffda8b;
-  background: #382d1a;
+  color: var(--warn);
+  background: var(--warn-bg);
   font-size: 1em;
   padding: 0.55em var(--pad);
 }
@@ -381,6 +401,27 @@
 }
 .wall.vertical .dense {
   grid-template-columns: 1fr;
+}
+/* The full-size display gets larger status and detail text. A miniature
+   editor preview and the demo transport keep their own scale. */
+@media (min-width: 1200px) and (min-aspect-ratio: 3/2) and (max-aspect-ratio: 19/10) {
+  :is(.presentation, .capture) .wall-head strong,
+  .wall:fullscreen .wall-head strong {
+    font-size: 1.72em;
+  }
+  :is(.presentation, .capture) :is(.source span, .past, .metric.heading, .queue),
+  .wall:fullscreen :is(.source span, .past, .metric.heading, .queue) {
+    font-size: 1em;
+  }
+  .capture .dense,
+  .wall:fullscreen .dense {
+    font-size: 1em;
+  }
+  .capture .dense .metric,
+  .wall:fullscreen .dense .metric {
+    min-height: 2.08em;
+    padding-block: 0.31em;
+  }
 }
 @media (min-aspect-ratio: 19/10) {
   .wall {

@@ -14,6 +14,12 @@
 
 NocLoop har ingen server för kunddata. Webbappen körs direkt i webbläsaren. Demon har ett eget startskript, egna mätpunkter och egen klocka. Den valfria tjänsten hämtar mätningar även om skärmen är avstängd. Båda använder samma incidentregler. Se [besluten](plan.md) för bakgrunden.
 
+### Appearance / Utseende
+
+Served pages use the device colour scheme by default. A manual selection writes only the literal `light` or `dark` to `nocloop.appearance.v1` in localStorage. The value is public, shared on this origin and independent of vaults and operator accounts. Choosing the system setting removes the entry. A same-origin script reads the preference before the first paint. The script accepts no CSS, names, filenames or arbitrary strings. Missing, invalid and blocked storage fall back to the device preference. The hosted demo and the three standalone HTML tools omit this script. They never read or write this preference.
+
+Utseendevalet är offentligt och skiljt från företagets profil. Namn, logotyp, egna färger, uppgifter om tjänster och nycklar går aldrig via detta val. En profil med sparade färger behåller dem även om operatören byter läge. Byt till **Följ systemet** för att rensa webbläsarens val.
+
 ## Schema 1
 
 The application version, HTTP protocol, provider v3 and stored schema are independent. The build writes JSON Schema 2020-12 files under `artifacts/schemas`. Runtime checks in `packages/contracts/model.ts` also enforce the graph, customer isolation and time bounds. The schema describes data shape. Reference integrity, retention and authorization remain runtime responsibilities.

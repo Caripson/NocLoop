@@ -1,4 +1,6 @@
-import { cpSync, writeFileSync, mkdirSync } from 'node:fs'
+import { cpSync, writeFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { dirname, relative, join, sep } from 'node:path'
 import { licenses } from './notices.ts'
 import { z } from 'zod'
 import {
@@ -15,6 +17,23 @@ import { brand } from '../brand.ts'
 import { evidenceSchema } from '../packages/views/evidence.ts'
 const local = process.argv.includes('--local')
 const target = local ? 'dist-local' : 'dist'
+// Load the preference before first paint, including on deep links. The demo
+// has no persistent storage access, even to the site's public colour setting.
+const script = readFileSync('site/appearance.js')
+const init = join(
+  target,
+  'assets',
+  'appearance-' + createHash('sha256').update(script).digest('hex').slice(0, 12) + '.js',
+)
+writeFileSync(init, script)
+for (const name of readdirSync(target, { recursive: true, encoding: 'utf8' })) {
+  if (!name.endsWith('.html') || name === join('demo', 'index.html')) continue
+  const file = join(target, name)
+  const src = relative(dirname(file), init).split(sep).join('/')
+  const html = readFileSync(file, 'utf8')
+  if (!html.includes('<title>')) throw Error('Missing document title')
+  writeFileSync(file, html.replace('<title>', '<script src="' + src + '"></script><title>'))
+}
 if (!local) {
   cpSync('site/generated', target, { recursive: true })
   cpSync('screens', 'dist/screens', { recursive: true })

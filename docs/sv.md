@@ -34,6 +34,14 @@ I Göteborg får betalväxeln en misstänkt observation. En matchande öppen inc
 
 Första urvalet fyller den första skärmen. Därefter påverkar nya mätpunkter bara tjänstekatalogen. Lägg till dem i rätt profil under **Skärmar**. Ett kundbyte tar bort tjänsten från alla skärmar och rensar tidigare mätserier. Tjänster med bevarade incidenter får inte flyttas mellan kunder.
 
+## Ljust och mörkt läge
+
+Öppna **Utseende** i sidhuvudet. Symbolen visar skärm, sol eller måne. **Följ systemet** är förvalt och reagerar direkt om enheten byter läge. Du kan också välja [Ljust](screens/home-light.webp) eller [Mörkt](screens/home-dark.webp). Escape stänger menyn. Lämna helskärmsläge för att komma åt sidhuvudet.
+
+Ett manuellt val gäller för flikarna på samma webbplats och sparas i den webbläsarprofilen. **Följ systemet** rensar valet. Demon och de fristående HTML-filerna är separata. Där gäller valet fram till nästa omladdning. Det gäller även om webbläsaren blockerar lagring.
+
+Skärmar utan eget tema följer valet. Ett sparat skärmtema har företräde, så operatören kan arbeta i mörkt läge medan en kundskärm fortfarande använder företagets ljusa färger. Välj **Återställ standard** och **Spara tema** om skärmen ska följa utseendet igen. Det tar även bort logotyp och företagsnamn från profilen.
+
 ## Eget skärmtema
 
 **Utan driftkonto** kan du välja **Prova ett tema** på startsidan eller öppna `artifacts/NocLoop-theme.html` på datorn. Välj färger, lägg in logotypen och växla mellan patrull, P1 och återställning med exempeltjänster. Förstora vyn för att granska den på skärmen. Välj **Ladda ned temafil** för att behålla ändringarna. Den fristående redigeraren sparar inget när fliken stängs. [Se ett exempel](screens/designer-sv.webp).

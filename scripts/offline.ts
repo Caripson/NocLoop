@@ -21,7 +21,7 @@ for (const target of ['demo', 'translate', 'theme'] as const) {
           pack.messages = Object.fromEntries(
             Object.entries(pack.messages).filter(
               ([key]) =>
-                /^(wall|fault|sample|demo|defaults)\./.test(key) ||
+                /^(wall|fault|sample|demo|defaults|appearance)\./.test(key) ||
                 (target === 'theme' && key.startsWith('theme.')),
             ),
           )
@@ -61,7 +61,7 @@ for (const target of ['demo', 'translate', 'theme'] as const) {
     'artifacts/' + brand.name + '-' + target + '.html',
     '<!doctype html><html lang="sv"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
       csp +
-      '"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
+      '"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
       brand.name +
       ' · ' +
       names[target] +

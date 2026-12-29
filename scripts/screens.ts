@@ -1,7 +1,8 @@
 import { uploadLogo } from '../tests/theme.fixture.ts'
 import { tx } from '../packages/contracts/language.ts'
 import { chromium } from 'playwright'
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { Resvg } from '@resvg/resvg-js'
 import { serve } from './server.ts'
 import { renderEvidence } from '../apps/companion/images.ts'
 import { replay } from '../fixtures/scenario.ts'
@@ -50,11 +51,37 @@ try {
     ]) {
       await page.goto(origin + '/demo/?frame=' + frame + '#' + l)
       await page.locator('[data-mode="' + mode + '"]').waitFor({ timeout: 5000 })
-      await save('screens/' + mode + '-' + l + '.webp')
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ reducedMotion: 'reduce', colorScheme })
+        await save('screens/' + mode + '-' + l + (colorScheme === 'light' ? '-light' : '') + '.webp')
+      }
       console.log(l, mode, await page.locator('.wall').evaluate((el) => [el.scrollHeight, el.clientHeight]))
     }
 
+  mkdirSync('docs/brand', { recursive: true })
+  const mark = readFileSync('mark.svg', 'utf8')
+  writeFileSync(
+    'docs/brand/NocLoop.svg',
+    mark.replace('aria-hidden="true"', 'role="img" aria-label="NocLoop"') + '\n',
+  )
+  writeFileSync('docs/brand/NocLoop-touch.png', readFileSync('touch.png'))
+  writeFileSync(
+    'docs/brand/NocLoop.png',
+    new Resvg(mark, { fitTo: { mode: 'width', value: 1200 } }).render().asPng(),
+  )
   mkdirSync('docs/screens', { recursive: true })
+  await page.setViewportSize({ width: 1440, height: 910 })
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme })
+    for (const [view, route] of [
+      ['home', '/'],
+      ['login', '/app/#sv'],
+    ]) {
+      await page.goto(origin + route)
+      await page.locator('.look-trigger').waitFor()
+      await save('docs/screens/' + view + '-' + colorScheme + '.webp')
+    }
+  }
   await page.setViewportSize({ width: 1420, height: 1010 })
   for (const l of ['sv', 'en'] as const) {
     const t = tx(l)
