@@ -4,6 +4,7 @@ import {
   normalizeMonitor,
   normalizeIncident,
   UptimeRobot,
+  allocate,
   quota,
   SourceError,
 } from '../packages/core/provider.ts'
@@ -172,6 +173,48 @@ test('bounded quotas, server deadlines and denial', async () => {
   h.advance()
   await h.api.listMonitors(null, h.ctx)
   assert.equal(h.calls.length, 9)
+})
+test('slow durable reservation starts the sliding window at dispatch, with a conservative restart', async () => {
+  let time = start,
+    saved = quota(),
+    calls = 0
+  const q = quota()
+  allocate(q, 1)
+  const api = new UptimeRobot(
+    key,
+    q,
+    async () => {
+      calls++
+      return Response.json(list(mon))
+    },
+    () => time,
+    () => 0,
+    async () => {
+      saved = structuredClone(q)
+      time += 2000
+    },
+  )
+  const ctx = { signal: new AbortController().signal, deadline: start + 45000 }
+  await api.listMonitors(null, ctx)
+  assert.deepEqual(saved.calls, [ctx.deadline])
+  time = start + 60000
+  assert.equal(api.remaining(), 0)
+  time += 2000
+  assert.equal(api.remaining(), 1)
+  assert.equal(calls, 1)
+  allocate(q, 8)
+  assert.equal(api.remaining(), 8)
+  q.providerLimit = 3
+  allocate(q, 6)
+  assert.equal(api.remaining(), 3)
+})
+test('optional history 403 is isolated, while 401 stops the account', async () => {
+  const h = harness(new Response(null, { status: 403 }), list(mon), new Response(null, { status: 401 }))
+  await assert.rejects(h.api.listIncidents({ after: start }, null, h.ctx), { code: 'auth' })
+  assert.equal((await h.api.listMonitors(null, h.ctx)).data.length, 1)
+  await assert.rejects(h.api.readStats({ id: '1', from: 0, to: 50 }, h.ctx), { code: 'auth' })
+  await assert.rejects(h.api.listMonitors(null, h.ctx), { code: 'auth' })
+  assert.equal(h.calls.length, 3)
 })
 test('optional stats denial does not revoke critical API. 64-bit identifiers stay exact', async () => {
   const h = harness(

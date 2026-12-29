@@ -85,7 +85,7 @@ async function run() {
       atomic(directory, 'uptimerobot.key', key)
       journal.write({
         ...journal.state,
-        quota: { ...journal.state.quota, denied: false },
+        quota: { ...journal.budget(), denied: false },
         model: { ...journal.state.model, revision: journal.state.model.revision + 1, error: 'cold' },
       })
     } finally {

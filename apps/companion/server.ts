@@ -8,7 +8,7 @@ import { Pictures } from './images.ts'
 import { screen } from './screens.ts'
 import { command, type Model, type Command } from '../../packages/contracts/model.ts'
 import { defaults, reduce } from '../../packages/core/engine.ts'
-import { UptimeRobot } from '../../packages/core/provider.ts'
+import { allocate, UptimeRobot } from '../../packages/core/provider.ts'
 import { Scheduler } from '../../packages/core/scheduler.ts'
 import { mime } from '../../scripts/server.ts'
 const rand = () => randomBytes(32).toString('hex')
@@ -61,12 +61,31 @@ export async function start(options: Options) {
   let broken = false,
     renderError = false,
     running = false
-  const pictures = new Pictures(directory)
+  let pictures: Pictures
   const clients = new Map<ServerResponse, string | undefined>()
   const sessions = new Map<string, { csrf: string; until: number }>()
-  const budget = structuredClone(state.quota)
-  budget.limit = Math.min(budget.limit, m.config.budget)
-  const api = new UptimeRobot(token, budget, options.fetch)
+  const api = (() => {
+    try {
+      pictures = new Pictures(directory)
+      const q = journal.budget()
+      allocate(q, m.config.budget)
+      return new UptimeRobot(token, q, options.fetch, Date.now, Math.random, async () => {
+        try {
+          journal.reserve(q)
+        } catch {
+          broken = true
+          m = { ...m, error: 'disk' }
+          control.abort()
+          publish()
+          throw Error('disk')
+        }
+      })
+    } catch (e) {
+      journal.close()
+      throw e
+    }
+  })()
+  const budget = api.budget
   const scheduler = new Scheduler(api, () => api.remaining())
   let tries: number[] = []
   const send = (res: ServerResponse, profile?: string) => {
@@ -157,7 +176,7 @@ export async function start(options: Options) {
   function act(cmd: Command, id: string) {
     const result = reduce(m, cmd, defaults, Date.now()).next
     if (result.error === 'clock') throw Error('clock')
-    budget.limit = Math.min(budget.limit, result.config.budget)
+    allocate(budget, result.config.budget)
     store(result, id)
     if (result.error === 'cold') scheduler.due = 0
   }

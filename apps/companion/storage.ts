@@ -174,6 +174,30 @@ export class Journal {
   private owned() {
     return !this.closed && secret(this.lock) === process.pid + ' ' + this.nonce
   }
+  // Only reservations from the current revision can be newer than the journal.
+  // Keep the reservation small so each request does not rewrite incident history.
+  budget() {
+    const path = join(this.directory, 'window.v1')
+    if (existsSync(path)) {
+      const saved = z
+        .strictObject({ revision: z.int().nonnegative(), quota: quotaSchema })
+        .parse(JSON.parse(secret(path)))
+      if (saved.revision === this.state.model.revision) return saved.quota
+      if (saved.revision > this.state.model.revision) throw Error('Newer reservation')
+    }
+    return structuredClone(this.state.quota)
+  }
+  reserve(q: State['quota']) {
+    if (!this.owned()) throw Error('Writer required')
+    atomic(
+      this.directory,
+      'window.v1',
+      JSON.stringify({
+        revision: this.state.model.revision,
+        quota: quotaSchema.parse(q),
+      }),
+    )
+  }
   write(next: State) {
     if (!this.owned() || next.model.revision !== this.state.model.revision + 1)
       throw Error('Revision conflict')

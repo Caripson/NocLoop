@@ -166,6 +166,27 @@ test('encrypted transfer is scoped, disarmed and cannot overwrite a monitored in
     rmSync(directory, { recursive: true })
   }
 })
+test('a stopped writer cannot lose reserved GET slots or replay a stale reservation', () => {
+  const directory = tmp()
+  let j = new Journal(directory)
+  try {
+    const q = j.budget()
+    q.calls.push(5000)
+    j.reserve(q)
+    j.close()
+    j = new Journal(directory)
+    assert.deepEqual(j.budget().calls, [5000])
+    j.write({ ...j.state, model: { ...j.state.model, revision: 1 }, quota: { ...q, calls: [4500] } })
+    j.close()
+    j = new Journal(directory)
+    assert.deepEqual(j.budget().calls, [4500])
+    writeFileSync(join(directory, 'window.v1'), '{')
+    assert.throws(() => j.budget())
+  } finally {
+    j.close()
+    rmSync(directory, { recursive: true })
+  }
+})
 test('external kiosk watchdog tolerates hidden screens and bounds reloads', async () => {
   const { Watch } = await import('../packaging/watchdog.ts')
   const check = new Watch()

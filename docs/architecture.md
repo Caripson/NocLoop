@@ -35,6 +35,12 @@ The reducer receives time as an argument. Evidence, service state, workflow and 
 
 Källfel och tjänstefel skiljs åt. En utebliven incident på en lista räcker inte för friskförklaring. Nya belägg krävs efter avbrott i datavägen. Underhåll är avgränsat i tid. Kvittens och tystnad ändrar arbetsflödet, inte hälsan. Ett avslutat historiskt avbrott tas med i historiken utan att skärmen avbryts.
 
+### Request reservations / Anropsbudget
+
+The provider limit and the operator's allocation are separate. A display never owns an extra quota. Each writer first commits a conservative slot through the request deadline and replaces it with dispatch time on the next commit. The companion uses a small owner-only `window.v1` file tied to the journal revision. The browser uses its encrypted envelope. A crash can delay a retry. The process refuses a corrupt or unexpectedly newer reservation. A 403 specific to history or statistics disables that optional read. A 401 stops the credential.
+
+Anrop reserveras före hämtningen. Vid en omstart kan en reservation därför ligga kvar lite längre. Ta med `window.v1` från samma stoppade installation vid återställning av journalen. Granska skadade filer innan tjänsten startas om. Flera skärmar på samma tjänst delar på en budget. Fördela budgeten separat mellan olika installationer.
+
 ## Conformance / Kontrakt
 
 A provider implements MonitoringProviderV1. Tests use an injected fetch and cancellation deadline. Require exact allowed origin, paths and parameters, no redirects, bounded data, repeated-cursor detection, typed failures and no secret-bearing objects. Add synthetic examples of a terminal missing nextLink, empty intermediate page, partial state, conflict, configuration error, duplicate, clock skew and explicit recovery. A NotificationChannelV1 shape is reserved for later milestones. No transport is installed. No code loading from configuration or external runtime configuration is allowed.

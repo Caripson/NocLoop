@@ -1,5 +1,5 @@
 import { Vault, encode, fresh, portable, type Data } from './vault.ts'
-import { UptimeRobot } from '../../packages/core/provider.ts'
+import { allocate, UptimeRobot } from '../../packages/core/provider.ts'
 import { defaults, reduce } from '../../packages/core/engine.ts'
 import { Scheduler } from '../../packages/core/scheduler.ts'
 import { download, raster, revoke } from './export.ts'
@@ -162,7 +162,7 @@ export class Session {
     this.controller.abort()
     this.controller = new AbortController()
     this.refreshed = false
-    this.data.quota.limit = Math.min(this.data.quota.limit, this.data.model.config.budget)
+    allocate(this.data.quota, this.data.model.config.budget)
     if (!this.data.token) {
       this.scheduler = undefined
       return
@@ -286,9 +286,10 @@ export class Session {
     this.writable()
     await this.queue(async () => {
       if (this.data.model.revision !== expected) throw Error('conflict')
+      const previousBudget = this.data.model.config.budget
       const next = reduce(this.data.model, cmd, defaults, Date.now()).next
       await this.accept(next)
-      if (cmd.type === 'configure' && (next.error === 'cold' || next.config.budget !== this.data.quota.limit))
+      if (cmd.type === 'configure' && (next.error === 'cold' || next.config.budget !== previousBudget))
         this.reset()
     })
     this.tick()

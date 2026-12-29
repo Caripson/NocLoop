@@ -154,11 +154,18 @@ export const quotaSchema = z.strictObject({
   calls: z.array(z.int().nonnegative()).max(8),
   until: z.int().nonnegative(),
   limit: z.int().min(1).max(8),
+  providerLimit: z.int().min(1).max(8).optional(),
   denied: z.boolean(),
 })
 export type Quota = z.infer<typeof quotaSchema>
 export function quota(): Quota {
-  return { calls: [], until: 0, limit: 8, denied: false }
+  return { calls: [], until: 0, limit: 8, providerLimit: 8, denied: false }
+}
+export function allocate(q: Quota, allowed: number) {
+  if (!Number.isInteger(allowed) || allowed < 1 || allowed > 8) throw new SourceError('format')
+  // Snapshots prior to the split may contain a lower limit reported by the provider.
+  q.providerLimit ??= q.limit
+  q.limit = Math.min(q.providerLimit, allowed)
 }
 export class UptimeRobot implements MonitoringProviderV1 {
   capabilities = { version: 1 as const, incidents: true, stats: true }
@@ -189,8 +196,17 @@ export class UptimeRobot implements MonitoringProviderV1 {
         Math.max(q.until, q.calls.length >= q.limit ? q.calls[q.calls.length - q.limit] + 60000 : now),
       )
     if (ctx.deadline <= now || ctx.signal.aborted) throw new SourceError('timeout')
-    q.calls.push(now)
-    if (this.before) await this.before()
+    if (this.before) {
+      // Persist the latest possible dispatch time. A crash may cost one slot,
+      // but even a slow flush cannot let another leader reuse it too soon.
+      q.calls.push(ctx.deadline)
+      try {
+        await this.before()
+      } finally {
+        q.calls[q.calls.length - 1] = this.clock()
+        q.calls.sort((a, b) => a - b)
+      }
+    } else q.calls.push(now)
     if (ctx.deadline <= this.clock() || ctx.signal.aborted) throw new SourceError('timeout')
     const timeout = AbortSignal.timeout(Math.max(1, Math.min(8000, ctx.deadline - this.clock())))
     const signal = AbortSignal.any([ctx.signal, timeout])
@@ -213,7 +229,10 @@ export class UptimeRobot implements MonitoringProviderV1 {
         left = header('X-RateLimit-Remaining'),
         reset = header('X-RateLimit-Reset'),
         retry = header('Retry-After')
-      if (limit) q.limit = Math.min(q.limit, limit)
+      if (limit) {
+        q.providerLimit = Math.min(8, limit)
+        q.limit = Math.min(q.limit, q.providerLimit)
+      }
       // A readable balance may reflect other clients. Reserve consumed slots until reset.
       if (left !== null && left > 0) {
         const reserve = Math.max(0, q.limit - q.calls.length - left)
@@ -231,7 +250,7 @@ export class UptimeRobot implements MonitoringProviderV1 {
         await res.body?.cancel()
         if (res.status === 429) throw new SourceError('rate', q.until)
         if ([401, 403].includes(res.status)) {
-          if (!optional) q.denied = true
+          if (!optional || res.status === 401) q.denied = true
           throw new SourceError('auth')
         }
         throw new SourceError(res.status >= 500 ? 'server' : 'format')
@@ -259,7 +278,7 @@ export class UptimeRobot implements MonitoringProviderV1 {
       if (!(path === 'monitors' ? /^\d{1,32}$/ : /^[a-zA-Z0-9_-]{1,512}$/).test(page)) return invalid()
       u.searchParams.set('cursor', page)
     }
-    const r = record(await this.read(u, ctx))
+    const r = record(await this.read(u, ctx, !!query && 'after' in query))
     if (!Array.isArray(r.data) || r.data.length > 200) return invalid()
     // Observed v3 omits nextLink on a short final page. Reject ambiguous full pages and schema drift.
     const terminal = !('nextLink' in r) && Object.keys(r).length === 1 && r.data.length < 100
