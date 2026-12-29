@@ -130,3 +130,17 @@ Use `finished` to check that the run ended and `failed` to check for errors. The
 The restart drill uses 13 rounds about one minute apart. The first six use the dark setting. The next seven use the light setting. Browser automation measures rendered styles and process state. Physical display, power, contrast at a distance and autostart still need a separate trial.
 
 Testerna använder fiktiva mätvärden och separata profiler. Med `--unbranded` följer skärmen det valda utseendet. Med `--cycle-appearance` växlar den simulerade enheten mellan ljust och mörkt var tredje minut. Testa också på den riktiga skärmen.
+
+### Device measurements
+
+Run the two editions separately on the reference display. Start with `npm run test:soak -- --mode web --hours 24` and repeat with `--mode local`. For a rehearsal use a short duration first. Check that the host provides process and temperature data before leaving it unattended. Keep a separate record of the board model, RAM, OS image, power supply, cooling, screen and viewing distance.
+
+On Raspberry Pi OS the harness can use the installed `vcgencmd` in `/usr/bin` or `/opt/vc/bin`. It reads `measure_temp` and `get_throttled` once per minute. The temperature is the [SoC reading](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#measure-temperatures). For the [firmware flags](https://www.raspberrypi.com/documentation/computers/os.html#get_throttled), the summary counts samples showing active limits or undervoltage. The two history fields are bit masks from the first and last readings. They may reflect events before the run. Compare them with the minute samples. A sample count is not a count of separate episodes.
+
+On macOS only the thermal warning status is read. An unavailable sensor stays unknown. The harness does not install software or request elevated privileges. Hardware acceptance remains open until the target system has been measured.
+
+### Mätningar på enheten
+
+Kör driftformerna var för sig på referensskärmen. Prova först en kort körning och kontrollera att mätvärdena går att läsa. Anteckna kortmodell, minne, operativsystem, strömförsörjning, kylning, skärm och läsavstånd separat.
+
+På Raspberry Pi OS hämtar testet om möjligt systemkretsens temperatur och aktuella begränsningar varje minut via `vcgencmd`. Historikflaggorna kan gälla händelser före testet. Jämför första och sista avläsningen med minutvärdena. På macOS registreras enbart varningsstatus. Saknade mätvärden är okända.

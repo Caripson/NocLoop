@@ -14,6 +14,7 @@ import { normalizeMonitor } from '../packages/core/provider.ts'
 import { serve } from './server.ts'
 import { checkLocalImages, checkWebImages, isLocalImage } from './soak-images.ts'
 import { brand } from '../brand.ts'
+import { thermalSample } from './thermal.ts'
 
 const value = (arg: string, defaultValue: string) =>
   process.argv.includes(arg) ? process.argv[process.argv.indexOf(arg) + 1] : defaultValue
@@ -54,30 +55,23 @@ const monitors = Array.from({ length: 50 }, (_, i) => ({
 }))
 function processUsage(root: number) {
   try {
-    const rows = execFileSync('ps', ['-axo', 'pid=,ppid=,%cpu=,rss='], { encoding: 'utf8' })
+    const rows = execFileSync('ps', ['-axo', 'pid=,ppid=,%cpu=,rss='], {
+      encoding: 'utf8',
+      env: { ...process.env, LC_ALL: 'C' },
+      timeout: 3000,
+    })
       .trim()
       .split('\n')
       .map((l) => l.trim().split(/\s+/).map(Number))
     const ids = new Set([root])
     for (let i = 0; i < 8; i++) for (const [pid, parent] of rows) if (ids.has(parent)) ids.add(pid)
     const selected = rows.filter(([pid]) => ids.has(pid))
+    if (!selected.length || selected.some((row) => row.length !== 4 || !row.every(Number.isFinite)))
+      return null
     return {
       cpu: selected.reduce((sum, r) => sum + r[2], 0) / cpus().length,
       rssMiB: selected.reduce((sum, r) => sum + r[3], 0) / 1024,
     }
-  } catch {
-    return null
-  }
-}
-function throttling() {
-  if (platform() !== 'darwin') return null
-  try {
-    const result = execFileSync('pmset', ['-g', 'therm'], { encoding: 'utf8', timeout: 3000 })
-    return result.includes('No thermal warning')
-      ? 'no-warning'
-      : /thermal warning/i.test(result)
-        ? 'warning'
-        : 'unknown'
   } catch {
     return null
   }
@@ -360,7 +354,6 @@ async function run(kind: 'local' | 'web') {
       blankMiB,
       browser: browser.version(),
       viewport: '1920x1080',
-      temperature: null,
     })
     const started = Date.now(),
       end = started + hours * 3600000
@@ -501,7 +494,7 @@ async function run(kind: 'local' | 'web') {
           unexpected,
           crashes,
           issues,
-          thermal: throttling(),
+          ...(await thermalSample()),
         })
         drift = 0
       }

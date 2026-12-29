@@ -42,7 +42,9 @@ type RecordLine = {
   finished?: boolean
   elapsedMs?: number
   heap?: number
-  thermal?: string
+  thermal?: string | null
+  temperature?: number | null
+  piFlags?: number | null
   warning?: boolean
   restart?: number
   mode?: string
@@ -103,6 +105,10 @@ export function analyze(path: string) {
       ),
     )
   const peak = (f: (s: RecordLine) => number) => quantile(samples.map(f), 1)
+  const thermal = samples.filter((s) => s.thermal === 'warning' || s.thermal === 'no-warning')
+  const degrees = samples.flatMap((s) => (Number.isFinite(s.temperature) ? [s.temperature!] : []))
+  const flags = samples.flatMap((s) => (Number.isInteger(s.piFlags) ? [s.piFlags!] : []))
+  const flagged = (bit: number) => flags.filter((mask) => mask & (1 << bit)).length
   return {
     kind: rows[0].kind,
     engine: rows[0].engine ?? 'chromium',
@@ -175,7 +181,21 @@ export function analyze(path: string) {
             storageBytes: trend('storage'),
           },
     warningMinutes: samples.filter((v) => v.warning).length,
-    thermalWarnings: samples.filter((v) => v.thermal === 'warning').length,
+    thermalSamples: thermal.length,
+    thermalWarnings: thermal.length ? thermal.filter((v) => v.thermal === 'warning').length : null,
+    temperatureSamples: degrees.length,
+    maxTemperatureC: quantile(degrees, 1),
+    pi: flags.length
+      ? {
+          samples: flags.length,
+          undervoltage: flagged(0),
+          frequencyCapped: flagged(1),
+          throttled: flagged(2),
+          softLimit: flagged(3),
+          historyAtFirstSample: (flags[0] >>> 16) & 15,
+          historyAtLastSample: (flags.at(-1)! >>> 16) & 15,
+        }
+      : null,
     restarts: restarts.size,
     calls: status.calls,
     peakCalls: status.peak,

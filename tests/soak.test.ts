@@ -5,10 +5,51 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { analyze } from '../scripts/results.ts'
+import { macThermalStatus, readPiSample } from '../scripts/thermal.ts'
 import { Pictures, png } from '../apps/companion/images.ts'
 import { blank } from '../apps/web/vault.ts'
 import { replay } from '../fixtures/scenario.ts'
 import { checkLocalImages, checkWebImages, isLocalImage } from '../scripts/soak-images.ts'
+
+test('device evidence keeps instantaneous temperature, active flags and past Pi events distinct', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'nocloop-thermal-'))
+  const path = join(dir, 'local.jsonl')
+  try {
+    const rows = [
+      { kind: 'local', time: '2026-01-01T10:00:00Z' },
+      { minute: 0, ...readPiSample("temp=53.2'C\n", 'throttled=0x50000') },
+      { minute: 1, ...readPiSample("temp=74.0'C", 'throttled=0xf000e') },
+      { minute: 2, ...readPiSample('', 'throttled=0xF0001') },
+      { minute: 3, ...readPiSample('unexpected text', 'error') },
+      { finished: true, time: '2026-01-01T10:04:00Z' },
+    ]
+    writeFileSync(path, rows.map((item) => JSON.stringify(item)).join('\n'))
+    const report = analyze(path)
+    assert.equal(report.maxTemperatureC, 74)
+    assert.equal(report.temperatureSamples, 2)
+    assert.equal(report.thermalWarnings, 1)
+    assert.equal(report.thermalSamples, 3)
+    assert.deepEqual(report.pi, {
+      samples: 3,
+      undervoltage: 1,
+      frequencyCapped: 1,
+      throttled: 1,
+      softLimit: 1,
+      historyAtFirstSample: 5,
+      historyAtLastSample: 15,
+    })
+    assert.deepEqual(readPiSample("temp=22.3'C\nextra", 'throttled=0x000000000'), {
+      temperature: null,
+      thermal: null,
+      piFlags: null,
+    })
+    assert.equal(macThermalStatus('Note: No thermal warning level has been recorded'), 'no-warning')
+    assert.equal(macThermalStatus('Thermal Warning Level: 1'), 'warning')
+    assert.equal(macThermalStatus(''), null)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
 
 test('a same-origin local preview is distinct from a network request', () => {
   const origin = 'http://127.0.0.1:4187'
@@ -59,6 +100,9 @@ test('unsupported engine metrics stay unknown and a finished run can still fail'
     assert.equal(report.peakListeners, null)
     assert.equal(report.peakDOM, null)
     assert.equal(report.rss95AfterWarmup, null)
+    assert.equal(report.thermalWarnings, null)
+    assert.equal(report.maxTemperatureC, null)
+    assert.equal(report.pi, null)
     for (const failure of [
       { issues: 1 },
       { unexpected: 1 },
