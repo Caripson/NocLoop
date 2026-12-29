@@ -3,6 +3,8 @@ import { tx } from '../packages/contracts/language.ts'
 import { chromium } from 'playwright'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { serve } from './server.ts'
+import { renderEvidence } from '../apps/companion/images.ts'
+import { replay } from '../fixtures/scenario.ts'
 const { server, origin } = await serve()
 const browser = await chromium.launch()
 try {
@@ -20,6 +22,9 @@ try {
   async function save(target: string, fullPage = false, source = page) {
     await source.evaluate(() => document.fonts.ready)
     const png = await source.screenshot({ fullPage })
+    await saveWebP(target, png)
+  }
+  async function saveWebP(target: string, png: Buffer) {
     const webp = await canvas.evaluate(
       async (url) => {
         const im = new Image()
@@ -52,6 +57,12 @@ try {
   await page.setViewportSize({ width: 1420, height: 1010 })
   for (const l of ['sv', 'en'] as const) {
     const t = tx(l)
+    const report = replay(150, l).m.reports.find((v) => v.key === 'p1' && v.phase === 'resolved')!
+    for (const audience of ['operator', 'customer'] as const)
+      await saveWebP(
+        'docs/screens/report-' + audience + '-' + l + '.webp',
+        renderEvidence(report, audience, l),
+      )
     await page.goto(origin + '/translate/#' + l)
     await page.fill('input[name=language]', 'fi')
     await page.fill('[name="wall.patrol"]', 'Kierros')

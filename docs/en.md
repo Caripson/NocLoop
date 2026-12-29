@@ -58,6 +58,8 @@ P1 precedes P2–P4. **Incidents** records acknowledgement, operator, notes, 15-
 
 Unlock and open **Reports**. Select operator, staff or a pre-approved recipient view. External previews require a recipient, support route and approval before capture. Review permissions and audience again before any export. Files are unencrypted. Images are regenerated from approved fields. Text remains available on image failure. No automatic dispatch.
 
+Compare the [operator report](screens/report-operator-en.webp) and [customer report](screens/report-customer-en.webp) for the same fictional event. Only the operator sees acknowledgement and mute times. API response age measures the interval between a complete fetch and report generation. Last successful probe time is separate and may be unknown. Read the text version before exporting because long labels can be shortened in the image.
+
 ## Privacy and recovery
 
 GitHub Pages receives ordinary hosting traffic and logs IP addresses. NocLoop operates no telemetry, incident or credential service. Your key travels directly to UptimeRobot over HTTPS. Its terms apply. Administrators, extensions and running scripts may observe an unlocked session.

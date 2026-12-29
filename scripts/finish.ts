@@ -12,6 +12,7 @@ import {
   outage,
 } from '../packages/contracts/model.ts'
 import { brand } from '../brand.ts'
+import { evidenceSchema } from '../packages/views/evidence.ts'
 const local = process.argv.includes('--local')
 const target = local ? 'dist-local' : 'dist'
 if (!local) {
@@ -28,6 +29,7 @@ for (const [name, schema] of Object.entries({
   'theme-file': themeFile,
   command,
   packet,
+  evidence: evidenceSchema,
   config: configSchema,
   observation,
   outage,

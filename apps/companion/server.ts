@@ -102,8 +102,7 @@ export async function start(options: Options) {
   function images() {
     if (control.signal.aborted) return
     try {
-      pictures.sync(m, Date.now())
-      renderError = false
+      renderError = pictures.sync(m, Date.now()).unavailable
     } catch {
       renderError = true
       console.error('Image unavailable. Text report retained.')

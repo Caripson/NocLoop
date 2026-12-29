@@ -725,7 +725,15 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
   const allowed = r.approved && !!recipient
   const [src, show] = useState('')
   const external = scope === 'supplier' || scope === 'customer'
-  const e = external && !allowed ? null : project(r, scope, external ? r.language : l)
+  let e: ReturnType<typeof project> | null = null
+  let invalid = false
+  if (!external || allowed) {
+    try {
+      e = project(r, scope, external ? r.language : l)
+    } catch {
+      invalid = true
+    }
+  }
   const [permit, approve] = useState(false)
   const [pngFailed, failed] = useState(false)
   const current = useRef(0)
@@ -734,7 +742,7 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
     return () => {
       current.current++
     }
-  }, [scope, allowed, permit, l, r.created])
+  }, [scope, allowed, invalid, permit, l, r.created])
   useLayoutEffect(() => {
     approve(false)
     failed(false)
@@ -745,8 +753,8 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
     const u = url(preview(e))
     show(u)
     return () => release(u)
-  }, [r.key, r.phase, r.created, scope, allowed, l])
-  if (!e) return <p role="alert">{t('report.permissionRevoked')}</p>
+  }, [r.key, r.phase, r.created, scope, allowed, invalid, l])
+  if (!e) return <p role="alert">{t(invalid ? 'report.invalid' : 'report.permissionRevoked')}</p>
   return (
     <>
       <select
@@ -774,7 +782,8 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
       )}
       {src && <img class="report" src={src} alt={e.title} onError={() => failed(true)} />}
       {pngFailed && <p role="alert">{t('report.imageUnavailableReviewTheTextVersion')}</p>}
-      <details>
+      <p>{t('report.fullText')}</p>
+      <details open={pngFailed || undefined}>
         <summary>{t('report.textVersion')}</summary>
         <pre>{textReport(e)}</pre>
       </details>
@@ -785,7 +794,7 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
       <div class="flex">
         {['png', 'json', 'html', 'txt'].map((ext) => (
           <button
-            disabled={!permit}
+            disabled={!permit || (ext === 'png' && pngFailed)}
             onClick={() =>
               run(async () => {
                 const generation = current.current
@@ -803,7 +812,10 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
                               ? htmlReport(e)
                               : textReport(e),
                         ],
-                        { type: ext === 'html' ? 'text/html' : 'text/plain' },
+                        {
+                          type:
+                            ext === 'html' ? 'text/html' : ext === 'json' ? 'application/json' : 'text/plain',
+                        },
                       )
                 if (!blob || !permit || generation !== current.current) return
                 download(blob, ext)

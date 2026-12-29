@@ -23,7 +23,8 @@ The application version, HTTP protocol, provider v3 and stored schema are indepe
 |outage|Provider episode ID, linked monitor, start and optional explicit resolution in UTC milliseconds. An open event alone cannot establish DOWN.|
 |config|One primary monitor per service. Directed same-customer dependencies must form a DAG. Profile service IDs and view sites must exist. Dwell 5–300 seconds. Membership and selection are distinct.|
 |command|A version-checked configure, ack, snooze or packet deletion with operator and reason. Lock and pairing have separate authority.|
-|packet|Transition-specific allowlist, provider start/end, confirmation, role, requested action and bounded latency samples. Only the audience projection can be exported. Contact and agreement fields never enter images.|
+|packet|Transition-specific allowlist, provider start/end, confirmation, role, requested action and bounded latency samples. Optional timing captures fetch, first observation and operator action instants without storing notes. Earlier packets stay readable without inventing timestamps.|
+|evidence|Only the validated audience projection can be exported. No contract, contact, operator identity, acknowledgement note, raw monitor ID or company branding. The metadata clock describes the age of the API snapshot at report creation. It is never a successful probe timestamp.|
 
 Okänd version nekas. Spara alltid en fungerande kopia före byte av version. En framtida migrering ska först verifiera källformatet, skriva en ny ögonblicksbild, läsa tillbaka den och därefter byta atomärt. Automatisk nedgradering stöds inte.
 

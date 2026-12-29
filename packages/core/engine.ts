@@ -311,6 +311,13 @@ export function reduce(previous: Model, event: Event, policy: Policy, now: numbe
     return { id: s.id, values: previous.last === event.at ? values : [...values, sample].slice(-24) }
   })
   const packet = (i: Episode, s: Service, phase: Packet['phase']) => {
+    // Sample only this service. A metric history is context, never a success timestamp.
+    const stats = next.stats.find((v) => v.id === s.id && v.to <= event.at && v.from < v.to)
+    const points = stats?.points
+      .filter(([at]) => at >= stats.from && at <= stats.to)
+      .sort((a, b) => a[0] - b[0])
+      .slice(-24)
+    const history = points?.some(([, ms]) => ms !== null) ? points : undefined
     decisions.push({ key: i.id, phase, monitor: s.id })
     next.reports.push({
       key: i.id,
@@ -329,7 +336,14 @@ export function reduce(previous: Model, event: Event, policy: Policy, now: numbe
       phase,
       language: s.language,
       zone: active(previous).zone,
-      latency: next.samples.find((v) => v.id === s.id)?.values ?? [],
+      timing: {
+        fetched: event.at,
+        seen: i.seen,
+        acknowledged: i.ack,
+        snoozedUntil: i.snooze,
+        window: history ? { from: history[0][0], to: history.at(-1)![0] } : null,
+      },
+      latency: history?.map(([, ms]) => ms) ?? next.samples.find((v) => v.id === s.id)?.values ?? [],
       approved: s.approved,
     })
   }

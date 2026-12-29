@@ -56,6 +56,8 @@ P1 går före P2–P4. **Incidenter** innehåller kvittens med ansvarig och ante
 
 Granska **Rapporter** efter ny upplåsning. Välj operatör, personal eller en i förväg godkänd extern vy. Externa vyer kräver mottagare, supportväg och godkännande före händelsen. Kontrollera rättigheter och mottagare före varje export. Nedladdade filer saknar kryptering. Bilden återges från rapportens egna fält. Ingen skärmdump tas. Om bilden inte kan skapas finns texten kvar. Ingen fil skickas automatiskt.
 
+Jämför [operatörens rapport](screens/report-operator-sv.webp) och [kundens rapport](screens/report-customer-sv.webp) för samma fiktiva händelse. Bara operatören ser tidpunkter för kvittens och tystnad. Åldern på API-svaret anger tiden mellan en komplett hämtning och rapportens skapande. Den säger inget om när tjänsten senast testades. Mätvärden kan saknas. Läs alltid hela textversionen eftersom långa namn kan bli förkortade i bilden.
+
 ## Integritet och återställning
 
 GitHub Pages tar emot vanliga webbfrågor och loggar IP-adresser. NocLoop samlar inte in telemetri, nycklar eller incidenter på en server. Nyckeln skickas direkt till UptimeRobot via HTTPS, vars villkor gäller för dina mätningar. En upplåst profil kan läsas av den som kontrollerar datorn, tillägg eller webbplatsens kod.

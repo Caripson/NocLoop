@@ -187,6 +187,13 @@ export const episode = z.strictObject({
 export type Episode = z.infer<typeof episode>
 export const audience = z.enum(['operator', 'staff', 'customer', 'supplier'])
 export type Audience = z.infer<typeof audience>
+const packetTiming = z.strictObject({
+  fetched: time,
+  seen: time,
+  acknowledged: time.nullable(),
+  snoozedUntil: time.nullable(),
+  window: z.strictObject({ from: time, to: time }).nullable(),
+})
 export const packet = z.strictObject({
   key: id,
   monitor: id,
@@ -202,6 +209,7 @@ export const packet = z.strictObject({
   end: time.nullable(),
   success: time.nullable(),
   confirmed: time.nullable(),
+  timing: packetTiming.optional(),
   latency: z.array(z.number().nonnegative().nullable()).max(24),
   approved: z.boolean(),
   language: locale,

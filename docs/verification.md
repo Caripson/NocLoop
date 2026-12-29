@@ -90,3 +90,9 @@ Varje prov höll 15 sekunder till varning och 10 sekunder till återanslutning. 
 * At 0c77203 the theme transfer tests saved a synthetic logo, colours and title from the browser and previewed the file on an inactive local screen. It was applied only after saving, survived reopening the local journal and stayed out of the main display. Unknown fields, remote images and unsupported versions were rejected. Initial portrait tests with eight neutral readings clipped the source strip. Reflow and paging adjustments kept it visible at 1080 × 1920, 1920 × 1080, 3840 × 2160 and 1366 × 768. Two display clients shared the same monitor and open-incident calls. These are viewport tests on the Mac.
 
 Temafiler och översättningsutkast har provats med fiktiva uppgifter. En komplett språkfil kräver dessutom mänsklig granskning. De enda medföljande språken är svenska och engelska. Prov på en fysisk skylt och med en riktig arbetsgrupp återstår.
+
+## Standalone and report checks · 2026-12-29
+
+The two standalone files at 9ca9521 passed their content checks and checksums. Browser tests exercised the editor with network access disabled in Chromium, Firefox and WebKit. Each test created and reopened a one-line JSON draft, checked language switching and observed zero HTTP requests. An early artifact scan flagged an ambiguous translation key. The key was renamed and the original storage-use check retained.
+
+Report tests use mutually distinct fake operator, customer and supplier fields. Replacing hidden values left the scoped output byte-for-byte identical in the installed renderer. Altered timing or a revoked destination prevented an export. Injected rendering failures retained readable text and allowed deletion of obsolete local images. In three browsers a simulated canvas failure disabled PNG and exposed the text alternative. The JSON export still used the reviewed scope. These tests do not authorize any delivery.
