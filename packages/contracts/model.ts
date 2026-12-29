@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { validLogo, logoLimit } from './logo.ts'
 
 export const id = z.string().regex(/^[A-Za-z0-9_-]{1,96}$/)
 export const time = z.int().min(0).max(8640000000000000)
@@ -56,6 +57,15 @@ export const serviceSchema = z.strictObject({
     .nullable(),
 })
 export type Service = z.infer<typeof serviceSchema>
+const color = z.string().regex(/^#[0-9a-f]{6}$/i)
+export const themeSchema = z.strictObject({
+  background: color,
+  accent: color,
+  title: z.union([publicLabel.max(36), z.literal('')]),
+  logo: z.string().max(logoLimit).refine(validLogo).nullable(),
+  plate: z.boolean(),
+})
+export type Theme = z.infer<typeof themeSchema>
 export const profileSchema = z.strictObject({
   id,
   name: label,
@@ -70,6 +80,7 @@ export const profileSchema = z.strictObject({
   slow: z.boolean(),
   sound: z.boolean(),
   portrait: z.boolean(),
+  theme: themeSchema.optional(),
 })
 export type Profile = z.infer<typeof profileSchema>
 export const configSchema = z

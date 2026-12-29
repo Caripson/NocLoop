@@ -34,6 +34,12 @@ I Göteborg får betalväxeln en misstänkt observation. En matchande öppen inc
 
 Första urvalet fyller den första skärmen. Därefter påverkar nya mätpunkter bara tjänstekatalogen. Lägg till dem i rätt profil under **Skärmar**. Ett kundbyte tar bort tjänsten från alla skärmar och rensar tidigare mätserier. Tjänster med bevarade incidenter får inte flyttas mellan kunder.
 
+## Eget skärmtema
+
+Öppna **Inställningar → Tema** i webbappen eller **Tema** som parkopplad lokal operatör. Välj profil och ett färgpar, eller ange bakgrund och accent med färgväljaren eller hexkod. Förhandsvisningen visar om kontrasten behöver justeras. Statusfärger för avbrott och återställning styrs av driftläget. Lägg till ett publikt företagsnamn och en logotyp som du har rätt att visa. Välj vit bakgrund om logotypen är mörk. Tryck **Spara tema**. **Återställ standard** följt av **Spara tema** tar bort anpassningen.
+
+Bilden läses på enheten. Använd PNG, JPEG eller WebP upp till 4 MiB och 16 megapixlar. En ny PNG på högst 480 × 128 pixlar och 24 KiB sparas i det krypterade IndexedDB-valvet eller i den lokala tjänstens privata datakatalog. Den ingår i konfigurationskopior och visas på just den profilens skärmar. Originalfil, metadata och filnamn sparas inte. Logotypen ingår aldrig i incidentrapporter. Nya profiler börjar utan företagsmärkning.
+
 ## Åtgärder och rapporter
 
 P1 går före P2–P4. **Incidenter** innehåller kvittens med ansvarig och anteckning, tystnad i 15 minuter och historik. Vid underhåll väljer du tidszonen och anger både start och slut. Kontrollera den visade tiden i UTC och fönstrets längd. Tidpunkter som hoppas över eller inträffar två gånger vid tidsomställning behöver anges i UTC. Byter du zon tolkas båda klockslagen i den valda zonen. Motivera alla ändringar. Ett tidigare avbrott ligger kvar under underhållet.

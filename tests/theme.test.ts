@@ -1,0 +1,48 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { replay } from '../fixtures/scenario.ts'
+import { screen } from '../apps/companion/screens.ts'
+import { project } from '../packages/views/evidence.ts'
+import { themeSchema, modelSchema } from '../packages/contracts/model.ts'
+import { standardTheme, themeStyle, contrast } from '../packages/views/theme.ts'
+
+test('theming belongs to one profile and cannot enter reports or a different screen', () => {
+  const { m } = replay(35)
+  const theme = { ...standardTheme, title: 'One profile only', accent: '#aceace' }
+  m.config.profiles[0].theme = theme
+  assert.equal(modelSchema.safeParse(m).success, true)
+  assert.deepEqual(screen(m, 'fixture').config.profiles[0].theme, theme)
+  assert.doesNotMatch(JSON.stringify(screen(m, 'fixture', 'B')), /One profile only|aceace/)
+  assert.doesNotMatch(JSON.stringify(project(m.reports[0], 'supplier', 'en')), /One profile only|aceace/)
+  for (const malicious of [
+    { accent: 'url(https://example.invalid)' },
+    { logo: 'https://example.invalid/test.png' },
+    { title: 'me@example.invalid' },
+    { logo: 'data:image/svg+xml;base64,abc' },
+    { logo: 'data:image/png;base64,AAAA' },
+  ])
+    assert.equal(themeSchema.safeParse({ ...theme, ...malicious }).success, false)
+})
+test('auto contrast keeps labels readable across light, dark and intermediate backgrounds', () => {
+  for (const bg of [
+    '#ffcc11',
+    '#083850',
+    '#779966',
+    '#ee66ff',
+    ...Array.from({ length: 256 }, (_, i) => '#' + i.toString(16).padStart(2, '0').repeat(3)),
+  ]) {
+    const palette = themeStyle({ ...standardTheme, background: bg, accent: bg })!
+    for (const key of [
+      '--patrol',
+      '--incident',
+      '--recovered',
+      '--text',
+      '--light',
+      '--warning',
+      '--positive',
+    ] as const) {
+      assert.ok(contrast(bg, palette[key]) >= 4.5, bg + ' ' + key)
+    }
+    assert.ok(contrast(palette['--severity-text'], palette['--incident']) >= 4.5)
+  }
+})

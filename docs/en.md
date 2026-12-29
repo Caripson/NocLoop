@@ -34,6 +34,12 @@ A suspect payment observation precedes a confirmed P2 in Gothenburg. A dependent
 
 The first selection fills your first screen. Later additions only change the directory. Explicitly add them to the intended profile under **Displays**. Changing the customer removes the service from every display and clears its cached metric series. A service with retained incidents cannot be reassigned to a different customer.
 
+## Display branding
+
+Open **Settings → Theme** in the browser or **Theme** as a paired local operator. Pick a profile and palette or enter background and accent colors with the picker or hex codes. The preview indicates any adjustments for readability. Incident and recovery status colors remain distinct. Add a public company name and a logo you have permission to display. Use the white backing for dark logos. Choose **Save theme**. To remove the customization, choose **Restore default** and save.
+
+Use a PNG, JPEG or WebP up to 4 MiB and 16 megapixels. Your device creates a fresh PNG up to 480 × 128 pixels and 24 KiB. It stays in the encrypted IndexedDB vault or in the companion's private data directory. It travels with configuration backups and is visible on screens for that profile. The original, filename and metadata are discarded. Reports exclude the logo. New profiles start without branding.
+
 ## Triage and reporting
 
 P1 precedes P2–P4. **Incidents** records acknowledgement, operator, notes, 15-minute snooze and local history. Select the maintenance zone, start, finite end and reason. Check the UTC preview and duration. Use UTC for skipped or repeated local times at daylight-saving boundaries. Switching zones reinterprets both times in the selected zone. Earlier outages remain visible. Muting never creates healthy status.

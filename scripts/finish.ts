@@ -3,6 +3,7 @@ import { licenses } from './notices.ts'
 import { z } from 'zod'
 import {
   modelSchema,
+  themeSchema,
   command,
   packet,
   configSchema,
@@ -22,6 +23,7 @@ writeFileSync(target + '/licenses.txt', licenses())
 mkdirSync('artifacts/schemas', { recursive: true })
 for (const [name, schema] of Object.entries({
   model: modelSchema,
+  theme: themeSchema,
   command,
   packet,
   config: configSchema,

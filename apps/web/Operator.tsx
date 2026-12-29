@@ -12,6 +12,7 @@ import {
   Server,
   Layers,
   ArrowUp,
+  Palette,
 } from 'lucide-preact'
 import { active, health, mapping, queue, select } from '../../packages/core/engine.ts'
 import { civil, instantFor } from '../../packages/core/calendar.ts'
@@ -31,8 +32,9 @@ import { project, htmlReport, textReport } from '../../packages/views/evidence.t
 import { brand } from '../../brand.ts'
 import { download, preview, url, release, raster } from './export.ts'
 import type { Operator as API } from './runtime.ts'
+import { ThemeEditor } from './ThemeEditor.tsx'
 type Run = (task: () => Promise<void>, success?: string) => Promise<void>
-type Props = { api: API; l: Lang; run: Run }
+export type Props = { api: API; l: Lang; run: Run }
 const value = (form: HTMLFormElement, key: string) => String(new FormData(form).get(key) ?? '').trim()
 const fields = (t: ReturnType<typeof tx>) => ({
   alias: t('Publikt tjänstenamn', 'Public service alias'),
@@ -457,6 +459,7 @@ function Profiles({ api, l, run }: Props) {
                 {
                   ...p,
                   id: crypto.randomUUID(),
+                  theme: undefined,
                   name: 'TV ' + (c.profiles.length + 1),
                   scope: [],
                   views: [{ site: '*', seconds: 20 }],
@@ -1031,11 +1034,14 @@ export function Operator({ api }: { api: API }) {
     { name: t('Källa', 'Source'), view: Source, icon: Server },
     { name: t('Tjänster', 'Services'), view: Directory, icon: Layers },
     { name: t('Skärmar', 'Displays'), view: Profiles, icon: Monitor },
+    { name: t('Tema', 'Theme'), view: ThemeEditor, icon: Palette },
     { name: t('Incidenter', 'Incidents'), view: Incidents, icon: Activity },
     { name: t('Rapporter', 'Reports'), view: Reports, icon: FileText },
     ...(api.browser ? [{ name: t('Valv', 'Vault'), view: Storage, icon: LockKeyhole }] : []),
   ]
-  const [index, show] = useState(m.config.services.length && queue(m).all.length ? 3 : 0)
+  const [index, show] = useState(
+    m.config.services.length && queue(m).all.length ? tabs.findIndex((v) => v.view === Incidents) : 0,
+  )
   const [msg, message] = useState(''),
     [busy, wait] = useState(false)
   const Current = tabs[index].view

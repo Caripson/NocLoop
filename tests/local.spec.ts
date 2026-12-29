@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { mime } from '../scripts/server.ts'
 import { screen } from '../apps/companion/screens.ts'
 import { replay } from '../fixtures/scenario.ts'
+import { uploadLogo } from './theme.fixture.ts'
 import { tmpdir } from 'node:os'
 import { start, pairCode } from '../apps/companion/server.ts'
 test('silent heartbeat loss removes healthy styling within 15 s and a ready server recovers within 10 s', async ({
@@ -110,6 +111,13 @@ test('anonymous TV and separate operator, SSE, background restart and recovery',
     await admin.getByText('Parkoppla', { exact: true }).click()
     await admin.locator('input[name=code]').fill(pairCode(directory))
     await admin.getByText('Parkoppla', { exact: true }).click()
+    await admin.getByRole('button', { name: 'Tema', exact: true }).click()
+    await admin.getByRole('button', { name: 'Hav', exact: true }).click()
+    await admin.locator('[name=displayTitle]').fill('Fjord Sverige')
+    const logo = await uploadLogo(admin)
+    await admin.getByRole('button', { name: 'Spara tema' }).click()
+    await expect(page.locator('.wall-identity')).toHaveText('Fjord Sverige')
+    await admin.getByRole('button', { name: 'Källa', exact: true }).click()
     await admin.getByText('Välj alla', { exact: true }).click()
     await admin.getByText('Starta driftvy', { exact: true }).click()
     await expect(page.locator('.wall')).toHaveAttribute('data-mode', 'incident')
@@ -119,6 +127,8 @@ test('anonymous TV and separate operator, SSE, background restart and recovery',
     state = 'UP'
     service = await start({ ...opts, port })
     await expect(page.locator('.wall')).toHaveAttribute('data-mode', 'recovery', { timeout: 10000 })
+    await expect(page.locator('.wall-identity img')).toHaveAttribute('src', logo!)
+    await expect(page.locator('.wall')).toHaveCSS('background-color', 'rgb(9, 36, 60)')
   } finally {
     await admin.close()
     await page.close()

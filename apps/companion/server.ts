@@ -33,12 +33,12 @@ function json(res: ServerResponse, status: number, body: unknown = {}) {
   res.writeHead(status, { ...headers, 'Content-Type': 'application/json' })
   res.end(JSON.stringify(body))
 }
-async function body(req: IncomingMessage) {
+async function body(req: IncomingMessage, limit = 4096) {
   let size = 0
   const chunks: Buffer[] = []
   for await (const buf of req) {
     size += buf.length
-    if (size > 256 * 1024) throw Error('size')
+    if (size > limit) throw Error('size')
     chunks.push(buf)
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown
@@ -267,7 +267,7 @@ export async function start(options: Options) {
         if (path !== '/api/v1/actions') return json(res, 404)
         const data = z
           .strictObject({ revision: z.int().nonnegative(), id: z.uuid(), command })
-          .parse(await body(req))
+          .parse(await body(req, 2 * 1024 * 1024))
         if (sessions.get(cookie) !== session || session.until <= Date.now()) return json(res, 403)
         if (journal.state.commands.includes(data.id)) return json(res, 200, { model: m })
         if (data.revision !== m.revision) return json(res, 409)

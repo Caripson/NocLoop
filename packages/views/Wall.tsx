@@ -27,6 +27,8 @@ import type { Lang, Model, Service, Episode } from '../contracts/model.ts'
 import { active, health, maintained, recent, reliable, stale, wall, type Health } from '../core/engine.ts'
 import { rotation, playlist, type Position } from '../core/rotation.ts'
 import { stamp, tx, line, duration, reason } from './format.ts'
+import { Identity } from './Identity.tsx'
+import { themeStyle } from './theme.ts'
 import './wall.css'
 
 export function Mark() {
@@ -118,6 +120,7 @@ export function Wall({
     lang = p.lang,
     t = tx(lang)
   const [size, resize] = useState(innerWidth < 680 ? 4 : innerHeight > innerWidth ? 8 : 6)
+  const palette = useMemo(() => themeStyle(p.theme), [p.theme])
   const limit = mode === 'demo' ? 18 : size
   const [previous, save] = useState<Position>()
   const [focus, choose] = useState<{ root: string; id: string }>()
@@ -454,10 +457,12 @@ export function Wall({
   return (
     <section
       aria-label={t('Driftvy', 'Wallboard')}
+      style={palette}
       data-mode={w.mode}
       class={'wall ' + w.mode + (bad ? ' uncertain' : '') + (p.portrait ? ' vertical' : '')}
     >
       <header class="wall-head">
+        <Identity theme={p.theme} />
         <strong role="status">
           {w.mode === 'incident' ? (
             <>

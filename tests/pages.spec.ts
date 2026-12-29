@@ -1,6 +1,7 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { brand } from '../brand.ts'
+import { uploadLogo } from './theme.fixture.ts'
 const origin = 'http://127.0.0.1:4187'
 const token = 'only-TEST-KEY-012345',
   phrase = 'testing the vault for this device'
@@ -264,6 +265,51 @@ test('service map, acknowledgement, history, scoped preview and explicit PNG', a
   await expect(page.locator('option[value=supplier]')).toBeDisabled()
   await expect(page.locator('option[value=customer]')).toBeDisabled()
   expect((await inspect(page)).serialized).not.toMatch(/CANARY|Private note|Public alias/)
+  expect(f.violations).toEqual([])
+})
+test('screen theme validates the logo, stays in the vault, respects lock and restores defaults', async ({
+  page,
+  context,
+}) => {
+  const f = await fake(context)
+  await create(page)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await unlock(page)
+  const editor = page.getByRole('button', { name: 'Theme', exact: true })
+  await editor.click()
+  await page.getByRole('button', { name: 'Light', exact: true }).click()
+  await page.locator('[name=accent]').fill('#faf8f3')
+  await expect(page.getByText('For readability', { exact: false })).toBeVisible()
+  await page.locator('[name=accent]').fill('#88340b')
+  await page.locator('[name=displayTitle]').fill('Fjord studio')
+  await page
+    .locator('#profile-logo')
+    .setInputFiles({ name: 'ignore.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg></svg>') })
+  await expect(page.getByRole('alert')).toContainText('Cannot read')
+  const data = await uploadLogo(page)
+  await page.getByText('White backing for the logo').click()
+  await page.getByRole('button', { name: 'Save theme' }).click()
+  await expect(page.locator('.notice')).toHaveText('Done')
+  await page.getByRole('button', { name: 'Wallboard', exact: true }).click()
+  const identity = page.locator('.wall-identity')
+  await expect(identity).toHaveText('Fjord studio')
+  await expect(page.locator('.wall')).toHaveCSS('background-color', 'rgb(250, 248, 243)')
+  await expect(page.locator('.wall-head strong')).toHaveCSS('color', 'rgb(136, 52, 11)')
+  const saved = await inspect(page)
+  expect(saved.serialized).not.toMatch(/Fjord studio|PRIVATE-file|#88340b|image\/png/)
+  expect(saved.serialized).not.toContain(data!)
+  await page.reload()
+  await expect(identity).toHaveCount(0)
+  await unlock(page)
+  await expect(identity.locator('img.plate')).toHaveAttribute('src', data!)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await unlock(page)
+  await editor.click()
+  await page.getByRole('button', { name: 'Restore default' }).click()
+  await page.getByRole('button', { name: 'Save theme' }).click()
+  await expect(page.locator('.notice')).toHaveText('Done')
+  await page.getByRole('button', { name: 'Wallboard', exact: true }).click()
+  await expect(identity).toHaveCount(0)
   expect(f.violations).toEqual([])
 })
 test.describe('maintenance', () => {
