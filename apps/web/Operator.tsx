@@ -14,6 +14,7 @@ import {
   ArrowUp,
 } from 'lucide-preact'
 import { active, health, mapping, queue, select } from '../../packages/core/engine.ts'
+import { civil, instantFor } from '../../packages/core/calendar.ts'
 import {
   command,
   configSchema,
@@ -199,6 +200,84 @@ function Source({ api, l, run }: Props) {
     </>
   )
 }
+function Maintenance({
+  current,
+  displayZone,
+  l,
+}: {
+  current: Service['maintenance']
+  displayZone: string
+  l: Lang
+}) {
+  const t = tx(l)
+  const device = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const [zone, setZone] = useState(current?.zone ?? displayZone)
+  const [dates, setDates] = useState({
+    from: current ? civil(current.from, zone) : '',
+    to: current ? civil(current.to, zone) : '',
+  })
+  const zones = Array.from(new Set([zone, displayZone, device, 'UTC', ...(current ? [current.zone] : [])]))
+  let summary = '',
+    invalid = false
+  if (dates.from && dates.to) {
+    try {
+      const start = instantFor(dates.from, zone),
+        end = instantFor(dates.to, zone)
+      if (start >= end) throw Error()
+      summary =
+        civil(start, 'UTC').replace('T', ' ') +
+        ' — ' +
+        civil(end, 'UTC').replace('T', ' ') +
+        ' UTC · ' +
+        duration(end - start)
+    } catch {
+      invalid = true
+    }
+  }
+  return (
+    <>
+      <h3>{t('Underhåll', 'Maintenance')}</h3>
+      <div class="grid">
+        <label>
+          {t('Tidszon för underhåll', 'Maintenance time zone')}
+          <select name="maintenanceZone" value={zone} onChange={(e) => setZone(e.currentTarget.value)}>
+            {zones.map((z) => (
+              <option key={z} value={z}>
+                {z}
+              </option>
+            ))}
+          </select>
+        </label>
+        {(['from', 'to'] as const).map((k) => (
+          <label key={k}>
+            {k === 'from' ? t('Start', 'From') : t('Slut', 'Until')}
+            <input
+              name={k}
+              type="datetime-local"
+              value={dates[k]}
+              aria-invalid={invalid}
+              required={!!(dates.from || dates.to)}
+              onInput={(e) => setDates({ ...dates, [k]: e.currentTarget.value })}
+            />
+          </label>
+        ))}
+      </div>
+      {invalid && (
+        <p role="alert">
+          {t(
+            'Kontrollera tidsordningen. Om klockslaget saknas eller inträffar två gånger vid tidsomställning, ange tiderna i UTC.',
+            'Check the order. For skipped or repeated local times at a clock change, enter both times in UTC.',
+          )}
+        </p>
+      )}
+      {summary && (
+        <p class="info" role="status">
+          {summary}
+        </p>
+      )}
+    </>
+  )
+}
 function Directory({ api, l, run }: Props) {
   const t = tx(l),
     m = api.model
@@ -249,16 +328,15 @@ function Directory({ api, l, run }: Props) {
             next.language = value(f, 'language') as Lang
             next.approved = form.has('approved') && !!next.contact && !!next.route
             const from = value(f, 'from'),
-              to = value(f, 'to')
-            next.maintenance =
-              from || to
-                ? {
-                    from: Date.parse(from),
-                    to: Date.parse(to),
-                    zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                    reason: value(f, 'note'),
-                  }
-                : null
+              to = value(f, 'to'),
+              zone = value(f, 'maintenanceZone')
+            if (from || to) {
+              const a = instantFor(from, zone),
+                b = instantFor(to, zone)
+              if (a >= b) throw Error('local-time')
+              if (s.maintenance?.from !== a || s.maintenance.to !== b || s.maintenance.zone !== zone)
+                next.maintenance = { from: a, to: b, zone, reason: value(f, 'note') }
+            } else next.maintenance = null
             const config =
               next.customer !== s.customer
                 ? select(
@@ -338,27 +416,7 @@ function Directory({ api, l, run }: Props) {
               </label>
             ))}
         </details>
-        <h3>
-          {t('Underhåll', 'Maintenance')} · {Intl.DateTimeFormat().resolvedOptions().timeZone}
-        </h3>
-        <div class="grid">
-          {(['from', 'to'] as const).map((k) => (
-            <label>
-              {k === 'from' ? t('Start', 'From') : t('Slut', 'Until')}
-              <input
-                name={k}
-                type="datetime-local"
-                defaultValue={
-                  s.maintenance
-                    ? stamp(s.maintenance[k], Intl.DateTimeFormat().resolvedOptions().timeZone, true)
-                        .replace(' ', 'T')
-                        .slice(0, 16)
-                    : ''
-                }
-              />
-            </label>
-          ))}
-        </div>
+        <Maintenance l={l} current={s.maintenance} displayZone={active(m).zone} />
         <OperatorFields l={l} />
         <button class="primary">{t('Spara tjänst', 'Save service')}</button>
       </form>
@@ -621,6 +679,13 @@ function Incidents({ api, l, run }: Props) {
   const title = (i: Model['incidents'][number]) =>
     m.config.services.find((s) => s.id === i.monitor && s.customer === i.customer)?.alias ?? '—'
   const all = m.incidents.filter((i) => i.end === null)
+  const actions = {
+    ack: t('Kvittens', 'Acknowledgement'),
+    snooze: t('Tystad', 'Muted'),
+    maintenance: t('Underhåll', 'Maintenance'),
+    mapping: t('Konfiguration', 'Configuration'),
+    delete: t('Raderade rapporter', 'Reports deleted'),
+  }
   return (
     <>
       <div class="box">
@@ -695,7 +760,7 @@ function Incidents({ api, l, run }: Props) {
           .reverse()
           .map((v) => (
             <div class="info">
-              {stamp(v.at, zone, true)} · {v.by} · {v.action} · {v.note}{' '}
+              {stamp(v.at, zone, true)} · {v.by} · {actions[v.action]} · {v.note}{' '}
               {v.until !== null && ' → ' + stamp(v.until, zone, true)}
             </div>
           ))}

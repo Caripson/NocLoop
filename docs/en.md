@@ -36,7 +36,7 @@ The first selection fills your first screen. Later additions only change the dir
 
 ## Triage and reporting
 
-P1 precedes P2–P4. **Incidents** records acknowledgement, operator, notes, 15-minute snooze and local history. Give maintenance a start, finite end and reason in the displayed device zone. Double-check daylight-saving boundaries. Earlier outages remain visible. Muting never creates healthy status.
+P1 precedes P2–P4. **Incidents** records acknowledgement, operator, notes, 15-minute snooze and local history. Select the maintenance zone, start, finite end and reason. Check the UTC preview and duration. Use UTC for skipped or repeated local times at daylight-saving boundaries. Switching zones reinterprets both times in the selected zone. Earlier outages remain visible. Muting never creates healthy status.
 
 Unlock and open **Reports**. Select operator, staff or a pre-approved recipient view. External previews require a recipient, support route and approval before capture. Review permissions and audience again before any export. Files are unencrypted. Images are regenerated from approved fields. Text remains available on image failure. No automatic dispatch.
 

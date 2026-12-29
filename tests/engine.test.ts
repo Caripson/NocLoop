@@ -168,6 +168,19 @@ test('maintenance does not mask an earlier failure and stale observations never 
     'unknown',
   )
 })
+test('maintenance rejects missing or ambiguous local minutes and accepts explicit UTC across midnight', async () => {
+  const { civil, instantFor } = await import('../packages/core/calendar.ts')
+  const zone = 'Europe/Stockholm'
+  assert.throws(() => instantFor('2026-03-29T02:25', zone), /local-time/)
+  assert.throws(() => instantFor('2026-10-25T02:25', zone), /local-time/)
+  assert.throws(() => instantFor('2026-02-30T12:00', zone), /local-time/)
+  assert.equal(instantFor('2026-10-25T01:25', 'UTC'), Date.parse('2026-10-25T02:25:00+01:00'))
+  const from = instantFor('2026-03-28T23:30', zone)
+  const to = instantFor('2026-03-29T03:30', zone)
+  assert.equal(to - from, 3 * 3600000)
+  assert.equal(civil(to, zone), '2026-03-29T03:30')
+  assert.equal(civil(to, 'Asia/Kathmandu'), '2026-03-29T07:15')
+})
 test('DST gaps and folds retain UTC ordering', async () => {
   const { stamp } = await import('../packages/views/format.ts')
   assert.equal(stamp(Date.parse('2026-03-29T00:59:59Z'), 'Europe/Stockholm'), '01:59:59')
