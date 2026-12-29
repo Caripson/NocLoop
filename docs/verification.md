@@ -147,3 +147,13 @@ With 64 unchanged pictures a routine theme edit wrote one encrypted root of 78,2
 All three browsers preserved the old envelope when an injected quota failure interrupted migration after queuing the image inserts. A later successful edit preserved all pictures. Replacing a record ID behind the editor prevented the next write, even with an unchanged root and record count. Tests cover missing, swapped and truncated rows, targeted removal, portable backups, passphrase change and full vault deletion. The test data is fictional.
 
 Webbläsaren kan behålla oförändrade rapportbilder när ett tema sparas. Provet mäter hur mycket krypterad text som skickats till IndexedDB. Faktiska diskskrivningar och slitage har inte mätts. Vid byte till en tidigare programversion behövs en kontrollerad säkerhetskopia från före uppgraderingen.
+
+## Editing while monitoring, offline tools and mobile preview · 2026-12-29
+
+At dd487cb Firefox reported a revision conflict when a background read completed during a theme reset. The change in 73cfe6d scopes a theme command to one named profile. An injected pause of the monitor response forced the collision. Three repetitions each of the reset and in-flight case passed in all three engines. The new incident and the theme survived reload. The local service test held the confirming list during a paired edit, rejected a stale reset, committed all three incidents, kept the inactive profile's colours and made one monitor request. Existing shared-screen and scope checks still apply.
+
+The new offline theme file was tested with networking disabled. Each browser saved a fictional logo and colours, reopened the file and handed it to an already loaded, unlocked browser app with no provider account. All three kept the source warning visible. The static designer was tested in Swedish and English at 320, 390, 768 and 1440 px wide. Earlier checks exposed a clipped partial row on phones and lost keyboard focus after closing an enlarged preview in WebKit. The sample now uses five services per site. Focus returns to the initiating control.
+
+Two attempts to run the complete suite had unrelated translation test failures. An edit during a local run compared a rebuilt 370-message test catalog to a prior 360-message bundle. An isolated checkout then exposed two overlapping test handlers for WebKit's draft replacement prompt. Both dialog decisions now finish before the next import begins. Ten repetitions in WebKit passed, followed by 21 translation and designer cases across three engines.
+
+Den fristående temaredigeraren och översättningsfilen har testats utan nätverk. Ingen fil skickades in. Den installerade redigeraren kräver fortfarande en upplåst eller parkopplad operatör för att spara ett tema på en skärm.

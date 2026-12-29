@@ -4,21 +4,26 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { brand } from '../brand.ts'
 import { licenses } from './notices.ts'
-for (const target of ['demo', 'translate'] as const) {
+const names = { demo: 'Demo', translate: 'Translate', theme: 'Theme' }
+for (const target of ['demo', 'translate', 'theme'] as const) {
   const result = await build({
     configFile: false,
     envDir: false,
     publicDir: false,
     plugins: [
       {
-        name: 'simulation-messages-only',
+        name: 'offline-messages-only',
         enforce: 'pre',
         load(id) {
-          if (target !== 'demo') return null
+          if (target === 'translate') return null
           if (!id.endsWith('.json') || resolve(dirname(id)) !== resolve('locales')) return null
           const pack = JSON.parse(readFileSync(id, 'utf8'))
           pack.messages = Object.fromEntries(
-            Object.entries(pack.messages).filter(([key]) => /^(wall|fault|sample|demo|defaults)\./.test(key)),
+            Object.entries(pack.messages).filter(
+              ([key]) =>
+                /^(wall|fault|sample|demo|defaults)\./.test(key) ||
+                (target === 'theme' && key.startsWith('theme.')),
+            ),
           )
           return JSON.stringify(pack)
         },
@@ -30,7 +35,7 @@ for (const target of ['demo', 'translate'] as const) {
       lib: {
         entry: 'apps/web/' + target + '.tsx',
         formats: ['iife'],
-        name: target === 'demo' ? 'Tour' : 'Translations',
+        name: names[target],
       },
       minify: true,
     },
@@ -49,6 +54,7 @@ for (const target of ['demo', 'translate'] as const) {
     hash(js) +
     '; style-src ' +
     hash(css) +
+    (target === 'theme' ? '; img-src data:' : '') +
     "; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"
   mkdirSync('artifacts', { recursive: true })
   writeFileSync(
@@ -57,7 +63,8 @@ for (const target of ['demo', 'translate'] as const) {
       csp +
       '"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
       brand.name +
-      (target === 'demo' ? ' · Demo' : ' · Translate') +
+      ' · ' +
+      names[target] +
       '</title><style>' +
       css +
       '</style><div id="root"></div><details class="credits"><summary>Licenser · Licenses</summary><pre>' +

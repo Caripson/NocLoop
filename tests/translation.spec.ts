@@ -210,11 +210,12 @@ test('contribute one line in either UI language, reopen it locally and keep draf
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(patrol).toHaveValue('Kierros')
   await patrol.fill('Luonnos')
-  page.once('dialog', (d) => void d.dismiss())
-  await input.setInputFiles(path)
+  // The text is still unchanged while File.text() is pending. Wait for the
+  // first prompt to close before attaching a handler for the second import.
+  await Promise.all([page.waitForEvent('dialog').then((d) => d.dismiss()), input.setInputFiles(path)])
+  await expect(page.getByRole('button', { name: 'Open draft' })).toBeEnabled()
   await expect(patrol).toHaveValue('Luonnos')
-  page.once('dialog', (d) => void d.accept())
-  await input.setInputFiles(path)
+  await Promise.all([page.waitForEvent('dialog').then((d) => d.accept()), input.setInputFiles(path)])
   await expect(patrol).toHaveValue('Kierros')
   expect(
     await page.evaluate(async () => [

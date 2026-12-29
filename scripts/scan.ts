@@ -18,7 +18,8 @@ const git = existsSync('.git')
 const dist = files('dist')
 const offline = 'artifacts/' + brand.name + '-demo.html'
 const editor = 'artifacts/' + brand.name + '-translate.html'
-for (const file of [...git, ...dist, ...files('dist-local'), offline, editor]) {
+const designer = 'artifacts/' + brand.name + '-theme.html'
+for (const file of [...git, ...dist, ...files('dist-local'), offline, editor, designer]) {
   requireCondition(!/(?:^|\/)\.env|\.key$|\.pem$|\.log$|\.vault$|\.har$/.test(file), 'Private file: ' + file)
   const body = readFileSync(file, 'utf8')
   requireCondition(
@@ -27,7 +28,7 @@ for (const file of [...git, ...dist, ...files('dist-local'), offline, editor]) {
     ),
     'Potential credential in ' + file,
   )
-  if (file === editor || file === offline) {
+  if (file === editor || file === offline || file === designer) {
     for (const tag of ['script', 'style']) {
       const code = body.split('<' + tag + '>')[1]?.split('</' + tag + '>')[0]
       const hash = code && createHash('sha256').update(code).digest('base64')
@@ -42,8 +43,14 @@ for (const file of [...git, ...dist, ...files('dist-local'), offline, editor]) {
       'Standalone file: ' + file,
     )
   }
-  if (file === editor)
+  if (file === editor || file === designer)
     requireCondition(body.includes('json-bigint 1.0.0') && body.includes('bignumber.js '), 'Editor licenses')
+  if (file === designer)
+    requireCondition(
+      body.includes('img-src data:;') &&
+        !/indexedDB|api\/v1\/|127\.0\.0\.1|localhost|data:font\/ttf/i.test(body),
+      'Theme file isolation',
+    )
   if (file === offline)
     requireCondition(
       body.includes("connect-src 'none'") &&
@@ -95,6 +102,7 @@ for (const route of [
   'en/about/',
   'app/',
   'demo/',
+  'theme/',
   'translate/',
 ]) {
   const html = readFileSync('dist/' + route + 'index.html', 'utf8')

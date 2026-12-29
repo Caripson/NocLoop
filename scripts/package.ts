@@ -11,7 +11,12 @@ const sbom = execFileSync(process.execPath, [
   '--omit=dev',
 ])
 writeFileSync('artifacts/sbom.cdx.json', sbom)
-const files = ['sbom.cdx.json', brand.name + '-demo.html', brand.name + '-translate.html']
+const files = [
+  'sbom.cdx.json',
+  brand.name + '-demo.html',
+  brand.name + '-translate.html',
+  brand.name + '-theme.html',
+]
 for (const type of ['source', 'pages']) {
   const out = name + '-' + type + '.tar.gz'
   if (type === 'source')

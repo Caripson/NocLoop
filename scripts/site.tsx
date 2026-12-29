@@ -356,6 +356,18 @@ function site(lang: Lang, page: string) {
                   )}
                 </p>
                 <p>{privacyText}</p>
+                <h2>{t('Anpassa era skärmar', 'Brand your displays')}</h2>
+                <p>
+                  {t(
+                    'Välj färger, lägg in en logotyp och prova temat med fiktiva mätvärden. Du kan lämna över en temafil utan att dela kontot.',
+                    'Choose colours, add a logo and preview a theme with fictional readings. Pass the file to an operator without sharing account access.',
+                  )}
+                </p>
+                <p>
+                  <a class="btn" href={root + 'theme/#' + lang}>
+                    {t('Prova ett tema', 'Try a theme')}
+                  </a>
+                </p>
                 <h2>{t('Saknar du ditt språk?', 'Missing your language?')}</h2>
                 <p>
                   {t(
@@ -386,6 +398,7 @@ function site(lang: Lang, page: string) {
         <a href={home + '#compare'}>{modes}</a>
         <a href={home + '#privacy'}>{privacy}</a>
         <a href={home + 'about/'}>{t('Om', 'About')}</a>
+        <a href={root + 'theme/#' + lang}>{t('Prova ett tema', 'Try a theme')}</a>
         <a href={root + 'translate/#' + lang}>{t('Hjälp till att översätta', 'Help translate')}</a>
       </footer>
     </>
@@ -395,7 +408,7 @@ const pages = ['', 'guide/', 'about/', 'en/', 'en/guide/', 'en/about/']
 const mark =
   '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#fa552e"/><path d="M7 21h6l4-11 6 20 4-11h6" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 writeFileSync('mark.svg', mark)
-for (const route of [...pages, 'app/', 'demo/', 'translate/', 'local/']) {
+for (const route of [...pages, 'app/', 'demo/', 'theme/', 'translate/', 'local/']) {
   const isSite = pages.includes(route),
     lang = route.startsWith('en/') ? 'en' : 'sv',
     t = tx(lang)
@@ -412,7 +425,9 @@ for (const route of [...pages, 'app/', 'demo/', 'translate/', 'local/']) {
           ? t('Driftövervakning på en skärm', 'Operations wallboard')
           : entry === 'translate'
             ? t('Översätt', 'Translate')
-            : entry)
+            : entry === 'theme'
+              ? t('Skärmtema', 'Display theme')
+              : entry)
   const connect =
     entry === 'browser' ? 'https://api.uptimerobot.com' : entry === 'local' ? "'self'" : "'none'"
   const csp =

@@ -9,6 +9,7 @@ const { server, origin } = await serve()
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   page.on('pageerror', (err) => console.error(err.message))
   await page.route('**/*', (r) =>
     r
@@ -70,9 +71,17 @@ try {
     await page.fill('[name="wall.recovered"]', 'Palautunut')
     await page.locator('h1').click()
     await save('docs/screens/translate-' + l + '.webp')
+    await page.goto(origin + '/theme/#' + l)
+    await page.getByRole('button', { name: t('theme.ocean'), exact: true }).click()
+    await page.fill('[name=displayTitle]', l === 'sv' ? 'Fjord Drift' : 'Fjord Operations')
+    await uploadLogo(page, '.studio-stage img')
+    await page.locator('.canvas .scenes button').nth(1).click()
+    await page.locator('.studio-title h1').click()
+    await save('docs/screens/designer-' + l + '.webp', true)
     // Use a clean, synthetic vault per locale. Never open a persistent profile.
     const demo = await browser.newPage({ viewport: { width: 1420, height: 1030 } })
     try {
+      await demo.emulateMedia({ reducedMotion: 'reduce' })
       await demo.route('**/*', (r) =>
         r
           .request()

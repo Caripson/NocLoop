@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-export async function uploadLogo(page: Page) {
+export async function uploadLogo(page: Page, selector = '.theme-preview img') {
   const raw = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 1200
@@ -15,7 +15,7 @@ export async function uploadLogo(page: Page) {
   await page
     .locator('#profile-logo')
     .setInputFiles({ name: 'PRIVATE-file.png', mimeType: 'image/png', buffer: Buffer.from(raw, 'base64') })
-  const image = page.locator('.theme-preview img')
+  const image = page.locator(selector)
   await expect(image).toBeVisible()
   await image.evaluate(async (node: HTMLImageElement) => node.decode())
   expect(await image.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([

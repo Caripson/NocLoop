@@ -36,6 +36,8 @@ The first selection fills your first screen. Later additions only change the dir
 
 ## Display branding
 
+**Without an operator account** choose **Try a theme** on the home page or open `artifacts/NocLoop-theme.html` on your computer. Add a logo and colours, switch between patrol, P1 and recovery with example services and expand the view to check it on a display. Choose **Download theme file** to keep your work. The designer keeps no changes when the tab closes. [See the standalone editor](screens/designer-en.webp).
+
 [Preview the editor with a fictional logo](screens/theme-en.webp)
 
 Open **Settings → Theme** in the browser or **Theme** as a paired local operator. Pick a profile and palette or enter background and accent colors with the picker or hex codes. The preview indicates any adjustments for readability. Incident and recovery status colors remain distinct. Add a public company name and a logo you have permission to display. Use the white backing for dark logos. Choose **Save theme**. To remove the customization, choose **Restore default** and save.

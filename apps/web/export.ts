@@ -1,20 +1,6 @@
 import font from '../../packages/views/fonts/Lato-Regular.ttf?inline'
 import { svgReport, type Evidence } from '../../packages/views/evidence.ts'
-import { brand } from '../../brand.ts'
-const urls = new Set<string>()
-export const revoke = () => {
-  for (const u of urls) URL.revokeObjectURL(u)
-  urls.clear()
-}
-export function url(blob: Blob) {
-  const u = URL.createObjectURL(blob)
-  urls.add(u)
-  return u
-}
-export function release(u: string) {
-  URL.revokeObjectURL(u)
-  urls.delete(u)
-}
+import { url, release } from './files.ts'
 export function preview(e: Evidence) {
   return new Blob([svgReport(e, font)], { type: 'image/svg+xml' })
 }
@@ -36,11 +22,4 @@ export async function raster(e: Evidence) {
   } finally {
     release(u)
   }
-}
-export function download(blob: Blob, extension: string) {
-  const a = document.createElement('a')
-  a.download = brand.export + '-' + crypto.randomUUID() + '.' + extension
-  a.href = url(blob)
-  a.click()
-  setTimeout(() => release(a.href), 3000)
 }

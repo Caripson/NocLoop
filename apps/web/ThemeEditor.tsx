@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useState, type Dispatch, type StateUpdater } from 'preact/hooks'
 import {
   Activity,
   Check,
@@ -9,12 +9,12 @@ import {
   Trash2,
   Download,
 } from 'lucide-preact'
-import { themeSchema, type Theme, type Profile } from '../../packages/contracts/model.ts'
+import { themeSchema, type Theme, type Profile, type Lang } from '../../packages/contracts/model.ts'
 import { tx } from '../../packages/views/format.ts'
 import { standardTheme, themeStyle } from '../../packages/views/theme.ts'
 import { Identity } from '../../packages/views/Identity.tsx'
 import { renderLogo, exportTheme, importTheme } from './logo.ts'
-import { download } from './export.ts'
+import { download } from './files.ts'
 import type { Props } from './Operator.tsx'
 import './theme.css'
 
@@ -47,11 +47,38 @@ export function ThemeEditor(props: Props) {
 }
 
 function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
-  const t = tx(l)
   const [theme, set] = useState<Theme>(profile.theme ?? standardTheme)
+  function save(saved: Theme) {
+    const reset =
+      !saved.logo &&
+      !saved.title &&
+      !saved.plate &&
+      saved.background.toLowerCase() === standardTheme.background &&
+      saved.accent.toLowerCase() === standardTheme.accent
+    void run(() =>
+      api.dispatch({
+        type: 'theme',
+        target: profile.id,
+        theme: reset ? null : saved,
+        by: 'Operator',
+        note: tx(l)('theme.displayTheme'),
+      }),
+    )
+  }
+  return <ThemeForm l={l} theme={theme} set={set} save={save} />
+}
+
+type ThemeFields = {
+  l: Lang
+  theme: Theme
+  set: Dispatch<StateUpdater<Theme>>
+  save?: (value: Theme) => void
+}
+export function ThemeForm({ l, theme, set, save }: ThemeFields) {
+  const t = tx(l)
   const [failed, fail] = useState(false),
     [busy, wait] = useState(false)
-  const [fileStatus, notify] = useState<'invalid' | 'preview'>()
+  const [fileStatus, notify] = useState<'invalid' | 'preview' | 'downloaded'>()
   function change(patch: Partial<Theme>) {
     notify(undefined)
     set((prev) => ({ ...prev, ...patch }))
@@ -73,46 +100,37 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
       onSubmit={(e) => {
         e.preventDefault()
         if (busy || !valid.success) return
-        void run(async () => {
-          const saved = valid.data
-          const reset =
-            !saved.logo &&
-            !saved.title &&
-            !saved.plate &&
-            saved.background.toLowerCase() === standardTheme.background &&
-            saved.accent.toLowerCase() === standardTheme.accent
-          await api.dispatch({
-            type: 'theme',
-            target: profile.id,
-            theme: reset ? null : saved,
-            by: 'Operator',
-            note: t('theme.displayTheme'),
-          })
-        })
+        if (save) save(valid.data)
+        else {
+          download(exportTheme(valid.data), 'theme.json')
+          notify('downloaded')
+        }
       }}
     >
-      <div class="theme-preview" style={palette} aria-label={t('theme.preview')} role="group">
-        <div class="sample-head">
-          <Identity theme={theme} />
-          <b>
-            <Activity />
-            {t('theme.patrol')}
-          </b>
-          <span>09:00:12</span>
-        </div>
-        <div class="sample-body">
-          <strong>{t('theme.overview')}</strong>
-          <div>
-            <CircleCheck />
-            {t('theme.healthy')}
+      {save && (
+        <div class="theme-preview" style={palette} aria-label={t('theme.preview')} role="group">
+          <div class="sample-head">
+            <Identity theme={theme} />
+            <b>
+              <Activity />
+              {t('theme.patrol')}
+            </b>
+            <span>09:00:12</span>
           </div>
-          <div>
-            <ShieldAlert />
-            {t('theme.down')}
+          <div class="sample-body">
+            <strong>{t('theme.overview')}</strong>
+            <div>
+              <CircleCheck />
+              {t('theme.healthy')}
+            </div>
+            <div>
+              <ShieldAlert />
+              {t('theme.down')}
+            </div>
           </div>
+          <div class="sample-caption">{t('theme.previewExampleData')}</div>
         </div>
-        <div class="sample-caption">{t('theme.previewExampleData')}</div>
-      </div>
+      )}
       <div class="presets">
         {presets.map(([label, background, accent]) => {
           const selected = theme.background === background && theme.accent === accent
@@ -239,9 +257,11 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
         </div>
       )}
       <p>{t('theme.useAPNGJPEGOrWebPUp')}</p>
+      {!save && <p class="file-note">{t('theme.fileNotice')}</p>}
       <div class="flex theme-actions">
         <button class="primary" disabled={!valid.success || busy}>
-          {t('theme.saveTheme')}
+          {!save && <Download aria-hidden="true" />}
+          {t(save ? 'theme.saveTheme' : 'theme.download')}
         </button>
         <button
           type="button"
@@ -257,16 +277,20 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
         </button>
       </div>
       <details class="theme-transfer">
-        <summary>{t('theme.move')}</summary>
-        <p>{t('theme.fileNotice')}</p>
-        <button
-          type="button"
-          disabled={busy || !valid.success}
-          onClick={() => download(exportTheme(theme), 'theme.json')}
-        >
-          <Download aria-hidden="true" />
-          {t('theme.download')}
-        </button>
+        <summary>{t(save ? 'theme.move' : 'theme.open')}</summary>
+        {save && (
+          <>
+            <p>{t('theme.fileNotice')}</p>
+            <button
+              type="button"
+              disabled={busy || !valid.success}
+              onClick={() => download(exportTheme(theme), 'theme.json')}
+            >
+              <Download aria-hidden="true" />
+              {t('theme.download')}
+            </button>
+          </>
+        )}
         <label>
           {t('theme.open')}
           <input
@@ -293,9 +317,14 @@ function Editor({ api, profile, l, run }: Props & { profile: Profile }) {
           />
         </label>
       </details>
+      {fileStatus === 'downloaded' && (
+        <p class="info" role="status">
+          {t('theme.useFile')}
+        </p>
+      )}
       {fileStatus === 'preview' && (
         <p class="info" role="status">
-          {t('theme.previewImported')}
+          {t(save ? 'theme.previewImported' : 'theme.openedFile')}
         </p>
       )}
       {fileStatus === 'invalid' && (

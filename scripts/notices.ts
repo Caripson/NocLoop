@@ -1,5 +1,5 @@
 import { readFileSync, existsSync } from 'node:fs'
-export function licenses(offline?: 'demo' | 'translate') {
+export function licenses(offline?: 'demo' | 'translate' | 'theme') {
   const notices = [
     '@fontsource-variable/inter',
     '@fontsource/ibm-plex-mono',

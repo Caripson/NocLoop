@@ -36,6 +36,8 @@ Första urvalet fyller den första skärmen. Därefter påverkar nya mätpunkter
 
 ## Eget skärmtema
 
+**Utan driftkonto** kan du välja **Prova ett tema** på startsidan eller öppna `artifacts/NocLoop-theme.html` på datorn. Välj färger, lägg in logotypen och växla mellan patrull, P1 och återställning med exempeltjänster. Förstora vyn för att granska den på skärmen. Välj **Ladda ned temafil** för att behålla ändringarna. Den fristående redigeraren sparar inget när fliken stängs. [Se ett exempel](screens/designer-sv.webp).
+
 [Se redigeraren med en fiktiv logotyp](screens/theme-sv.webp)
 
 Öppna **Inställningar → Tema** i webbappen eller **Tema** som parkopplad lokal operatör. Välj profil och ett färgpar, eller ange bakgrund och accent med färgväljaren eller hexkod. Förhandsvisningen visar om kontrasten behöver justeras. Statusfärger för avbrott och återställning styrs av driftläget. Lägg till ett publikt företagsnamn och en logotyp som du har rätt att visa. Välj vit bakgrund om logotypen är mörk. Tryck **Spara tema**. **Återställ standard** följt av **Spara tema** tar bort anpassningen.

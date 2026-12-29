@@ -8,7 +8,7 @@ import { Wall, Language, Mark } from '../../packages/views/Wall.tsx'
 import { tx } from '../../packages/views/format.ts'
 import { brand } from '../../brand.ts'
 import { Operator } from './Operator.tsx'
-import { revoke } from './export.ts'
+import { revoke } from './files.ts'
 import './operator.css'
 type Session = { csrf: string; until: number; model: Model }
 async function request(
