@@ -108,3 +108,26 @@ Headless Apple Silicon runs, five repetitions per cell, synthetic 50-service con
 |WebKit 27.2|88 / 156|173 / 189|121 / 182|
 
 Values are medians. The small column uses the updated build. The change uses the browser's built-in Base64 byte conversion when available. It retains the existing fallback and round-trip validation. Encryption, key derivation and the stored format are unchanged. Reproduce after a build with `npm run benchmark:vault` in an isolated checkout with Playwright installed. The resulting times are specific to this Mac. Measure again on each intended kiosk and operator device.
+
+## Draft collaboration, stale displays and layout · 2026-12-29
+
+A fresh GitHub CLI checkout of c6a9f15 passed the package audit, build, 39 Node tests and 72 browser cases. Two subsequent regression tests reproduced a theme save incorrectly clearing uncertainty after a suspended poll and a clock rollback appearing to save discarded changes. At 25ee42e, six repetitions of each case per engine passed. The rollback test submits using the keyboard because the clock banner can move a pointer target. After the fix, the second display must wait for an actual new read. Denied access, a cold credential and successful list reads now have distinct diagnostics. All subsequent requests in these tests were synthetic.
+
+At e863b69 all 15 language-editor cases passed across Chromium, Firefox and WebKit. Offline contributors combined two German drafts, cancelled review, rejected invalid data and a different language code, chose between competing versions and downloaded exactly the selected text. The check observed no HTTP traffic. A separate local accessibility inspection of the review dialog at four sizes reported no automated violations.
+
+A disposable third-language fixture used selected longer Finnish phrases and English fallback text in its test file. Its long neutral status pushed source information 70–356 pixels below the screen on desktop and portrait layouts. The initial repair passed the 105 combinations of three engines, five viewport sizes and seven scenes, including a separate local neutral display. The phone check allows scrolling vertically. The fixture is not a distributed language pack.
+
+A second test combined 80-character Swedish service names with long instructions, a company title and a dependency. Incident content initially extended below the display and rapid arrow keys could reuse the previous page. The new layout and input handling passed 18 repetitions across three engines. All 50 names were reachable while paused on the live display, with a single monitor-list request. The focused run at 931e8ee exercised an additional denied audio context, touch navigation, reduced motion across both languages and rejected fullscreen. Physical readability, screen power management and audio output remain unverified.
+
+### Held incident measurements
+
+Headless Chromium 161 on this Apple M5 Pro, 1920 × 1080, the actual companion with the synthetic scene at second 35. After one second of settling, three consecutive ten-second intervals were sampled per build. Chromium DevTools Protocol Performance counters report accumulated renderer script and task time, rounded to milliseconds. The harness counted window keydown registrations separately. These are counts of registrations during the interval, not concurrent listener counts.
+
+|Build|Script ms per interval|Task ms per interval|New keydown registrations|
+|---|---|---|---|
+|c6a9f15|42, 21, 20|286, 194, 190|617, 620, 621|
+|931e8ee|1, 1, 1|17, 14, 22|0, 0, 0|
+
+The held playlist used to change its timer on each render. It now resets only at the two transitions, while the actual incident clock continues updating. These small samples on a shared machine are diagnostics. They cannot certify energy use or kiosk performance.
+
+Testerna använder fiktiva mätvärden och företagsuppgifter. De omfattar samarbete med lokala översättningsfiler, omstart, läsbehörighet, skärmarnas sidindelning och ett avbrott med långa namn. Jämförelsen ovan gäller tre intervall om tio sekunder. Den säger inget om fysisk läsbarhet på tre till fem meters avstånd.
