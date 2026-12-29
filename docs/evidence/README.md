@@ -10,8 +10,12 @@ The tests use 50 simulated monitors, real polling intervals and 100 outage and r
 |---|---|---:|---:|---:|---:|
 |Chromium · company theme · `37c59a2`|[Browser](transitions/web.jsonl.gz)|100 / 100|26 / 43|200 / 64|8|
 |Chromium · company theme · `37c59a2`|[Local](transitions/local.jsonl.gz)|100 / 100|76 / 142|200 / 200|6|
+|Firefox · automatic appearance · `13ea168`|[Browser](firefox/web.jsonl.gz)|100 / 100|38 / 112|200 / 64|8|
+|Firefox · automatic appearance · `13ea168`|[Local](firefox/local.jsonl.gz)|100 / 100|71 / 103|200 / 200|6|
 
 The first two rows used an Ocean palette, a fictional company name and a test logo. Both editions kept the saved identity in view. All opening and recovery reports were checked after the last transition. Image counts follow the respective retention settings. The browser keeps the most recent 64 encrypted pictures. The companion retains pictures within its disk budget.
+
+The automatic appearance runs start in English with a Swedish browser locale. Light and dark alternate every three minutes. Each Firefox run recorded 66 switches and checked the display header and source strip throughout.
 
 ### Resources on the development Mac
 
@@ -21,15 +25,19 @@ Apple M5 Pro, macOS 27 arm64, Node 24.24.0, headless browsers at 1920 × 1080. T
 |---|---|---:|---:|---:|---:|
 |Chromium · company theme|Browser|1.62%|433.86|367.81 / 375.16|+2.00%|
 |Chromium · company theme|Local|1.61%|391.03|358.03 / 327.41|−8.55%|
+|Firefox · automatic appearance|Browser|0.01%|472.44|422.94 / 408.39|−3.44%|
+|Firefox · automatic appearance|Local|0.01%|429.61|393.63 / 374.39|−4.89%|
 
-Each file in `transitions/` has 201 minute samples. No minute was skipped. No crashes, unexpected requests, readback mismatches or thermal warnings were recorded. Numeric temperatures were unavailable. No Raspberry Pi, physical TV or end-user performance claim follows from these numbers.
+One Firefox 162.0.1 sample per process tree before navigation measured 1,066 and 1,080 MiB, respectively, including the harness and an empty tab. Budget for startup separately. The CPU column uses periodic samples from `ps` and includes idle periods. It cannot describe brief spikes.
+
+Each file in `transitions/` and `firefox/` has 201 minute samples. No minute was skipped. No crashes, unexpected requests, readback mismatches or thermal warnings were recorded. Numeric temperatures were unavailable. No Raspberry Pi, physical TV or end-user performance claim follows from these numbers.
 
 ## Reproduce the summaries
 
 After `npm ci`, run from the project root.
 
 ```sh
-npm run --silent results -- docs/evidence/transitions
+npm run --silent results -- docs/evidence/transitions docs/evidence/firefox
 npm run --silent results -- --mode web docs/evidence/baseline
 ```
 
