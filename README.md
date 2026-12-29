@@ -33,6 +33,10 @@ Open [the local site](http://127.0.0.1:4173/), [English](http://127.0.0.1:4173/e
 
 ### Branding and translations / Tema och språk
 
+**Offline** · `npm run build:demo` writes two self-contained HTML files under `artifacts/`. Open `NocLoop-translate.html` in a browser to contribute without a server or account. The separate `NocLoop-demo.html` runs the fictional scenario.
+
+Öppna `artifacts/NocLoop-translate.html` direkt i webbläsaren för att bidra utan konto eller internet. Verktyget och demon är två separata filer.
+
 Open **Settings → Theme** to add a logo and choose colours per screen. The browser vault or the local service stores the theme. **Help translate** opens a separate [translation editor](http://127.0.0.1:4173/translate/#en) during preview. A single phrase is welcome. [Read the contribution guide](locales/README.md).
 
 Välj **Inställningar → Tema** för att anpassa färger och logotyp per skärmprofil. Temat sparas i det krypterade valvet eller hos den lokala tjänsten. Under **Hjälp till att översätta** kan du [föreslå en enda rad](http://127.0.0.1:4173/translate/#sv) när förhandsvisningen körs. [Så här bidrar du](locales/README.md).

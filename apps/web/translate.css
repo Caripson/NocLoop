@@ -13,7 +13,7 @@
   font-weight: 560;
   text-decoration: none;
 }
-.translator header .end:hover {
+.translator header a.end:hover {
   text-decoration: underline;
 }
 .intro {

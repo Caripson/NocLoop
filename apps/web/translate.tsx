@@ -2,6 +2,7 @@ import { render } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Download, FolderOpen, Search } from 'lucide-preact'
 import { brand } from '../../brand.ts'
+import { Mark } from '../../packages/views/Mark.tsx'
 import { catalog } from '../../locales/catalog.ts'
 import type { Message } from '../../packages/contracts/language.ts'
 import {
@@ -61,6 +62,7 @@ const suggestions: Record<string, string> = {
   ja: '日本語',
 }
 const size = 6
+const offline = location.protocol === 'file:'
 const editorLanguage = () => (location.hash === '#en' ? 'en' : 'sv')
 
 function Editor() {
@@ -172,13 +174,25 @@ function Editor() {
   return (
     <div class="translator">
       <header class="flex">
-        <a class="brand" href={sv ? '../' : '../en/'}>
-          <img class="mark" src="../mark.svg" width="38" height="38" alt="" />
-          {brand.name}
-        </a>
-        <a class="end" href={'../demo/#' + language}>
-          {t('Se demon', 'View demo')}
-        </a>
+        {offline ? (
+          <>
+            <span class="brand">
+              <Mark />
+              {brand.name}
+            </span>
+            <span class="end">Offline</span>
+          </>
+        ) : (
+          <>
+            <a class="brand" href={sv ? '../' : '../en/'}>
+              <Mark />
+              {brand.name}
+            </a>
+            <a class="end" href={'../demo/#' + language}>
+              {t('Se demon', 'View demo')}
+            </a>
+          </>
+        )}
         <a class="btn lang" href={sv ? '#en' : '#sv'} lang={sv ? 'en' : 'sv'}>
           {sv ? 'EN' : 'SV'}
         </a>
@@ -311,10 +325,15 @@ function Editor() {
             <div class="share">
               <h2>{t('Dela ditt förslag', 'Share your suggestion')}</h2>
               <p>
-                {t(
-                  'Klistra in texten från filen i ett ärende på GitHub. Du behöver tillgång till projektet. Ta aldrig med nycklar eller kunduppgifter.',
-                  'Paste the file contents into a GitHub issue. You need repository access. Never include keys or customer data.',
-                )}
+                {offline
+                  ? t(
+                      'Granska filen och lämna den till den som gav dig verktyget. Ta aldrig med nycklar eller kunduppgifter.',
+                      'Review the file and share it with the person who gave you this editor. Never include keys or customer data.',
+                    )
+                  : t(
+                      'Klistra in texten från filen i ett ärende på GitHub. Du behöver tillgång till projektet. Ta aldrig med nycklar eller kunduppgifter.',
+                      'Paste the file contents into a GitHub issue. You need repository access. Never include keys or customer data.',
+                    )}
               </p>
               {ready && (
                 <details>
@@ -328,9 +347,11 @@ function Editor() {
                   />
                 </details>
               )}
-              <a href={issues} target="_blank" rel="noopener noreferrer">
-                {t('Öppna formuläret', 'Open the issue form')} <ArrowUpRight aria-hidden="true" />
-              </a>
+              {!offline && (
+                <a href={issues} target="_blank" rel="noopener noreferrer">
+                  {t('Öppna formuläret', 'Open the issue form')} <ArrowUpRight aria-hidden="true" />
+                </a>
+              )}
             </div>
           </aside>
           <section class="paper phrases" aria-labelledby="list-title">

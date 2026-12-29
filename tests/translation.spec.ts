@@ -1,10 +1,68 @@
 import { test, expect } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { languages, tx } from '../packages/contracts/language.ts'
 import { brand } from '../brand.ts'
 import { messageIds } from '../packages/contracts/translation.ts'
 const origin = 'http://127.0.0.1:4187'
 const url = origin + brand.base
+test('standalone contributor file works without a server or internet and round-trips a single line', async ({
+  page,
+  context,
+}) => {
+  const traffic: string[] = [],
+    errors: string[] = []
+  page.on('request', (req) => {
+    if (/^https?:/.test(req.url())) traffic.push(req.url())
+  })
+  page.on('pageerror', (err) => errors.push(err.message))
+  await context.setOffline(true)
+  const path = pathToFileURL(resolve('artifacts/' + brand.name + '-translate.html')).href
+  await page.goto(path)
+  await expect(page.locator('.brand')).toHaveText(brand.name)
+  await expect(page.locator('a:not([href^="#"])')).toHaveCount(0)
+  await page.getByRole('link', { name: 'EN' }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.locator('input[name=language]').fill('de')
+  await page.locator('[name="wall.recovered"]').fill('Wiederhergestellt')
+  const file = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save JSON file' }).click()
+  const raw = await readFile(await (await file).path(), 'utf8')
+  expect(JSON.parse(raw)).toEqual({
+    language: 'de',
+    name: 'Deutsch',
+    messages: { 'wall.recovered': 'Wiederhergestellt' },
+  })
+  await page.reload()
+  await expect(page.locator('[name="wall.recovered"]')).toHaveValue('')
+  await page
+    .locator('[type=file]')
+    .setInputFiles({ name: 'de.json', mimeType: 'application/json', buffer: Buffer.from(raw) })
+  await expect(page.locator('[name="wall.recovered"]')).toHaveValue('Wiederhergestellt')
+  expect(traffic).toEqual([])
+  expect(errors).toEqual([])
+})
+test('each registered language is selectable in a new vault, the demo and its standalone file', async ({
+  page,
+}) => {
+  for (const lang of languages) {
+    const t = tx(lang)
+    for (const base of [
+      url + 'app/',
+      url + 'demo/',
+      pathToFileURL(resolve('artifacts/' + brand.name + '-demo.html')).href,
+    ]) {
+      await page.goto(base + '#' + lang)
+      await expect(page.locator('html')).toHaveAttribute('lang', lang)
+      if (languages.length > 2) await expect(page.locator('select.lang')).toHaveValue(lang)
+      if (base === url + 'app/')
+        await expect(page.locator('.login form button')).toContainText(t('vault.createVault'))
+      else await expect(page.locator('.wall-head')).toContainText(t('wall.patrol'))
+    }
+  }
+})
 test('contribute one line in either UI language, reopen it locally and keep drafts out of requests and storage', async ({
   page,
   context,

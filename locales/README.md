@@ -4,6 +4,8 @@
 
 [Se ett exempel i redigeraren](../docs/screens/translate-sv.webp)
 
+Har du fått filen `NocLoop-translate.html`? Öppna den i en modern webbläsare. Du kan arbeta helt offline och lämna tillbaka enbart JSON-filen. Verktyget visar inga externa länkar i det läget.
+
 **En rad räcker.** Välj **Hjälp till att översätta** på startsidan, i demon eller vid webbläsarens valv. När [förhandsvisningen](../README.md#start) körs fungerar även [översättningssidan direkt](http://127.0.0.1:4173/translate/#sv). Du kan delta utan att skapa ett valv eller ansluta en övervakningstjänst.
 
 1. Ange språkkod och språkets eget namn, exempelvis `fi` och `Suomi`. Du kan också förbättra en text på svenska eller engelska.
@@ -17,6 +19,8 @@ Skriv kort och tydligt. Läs högt som om du stod framför en TV. Skilj på miss
 
 [View an example in the editor](../docs/screens/translate-en.webp)
 
+If you received `NocLoop-translate.html`, open it in a current browser. You can work entirely offline and return just your JSON file. The standalone version has no external links.
+
 **One line is enough.** Choose **Help translate** on the site, in the online demo or at the browser vault. [Open the editor](http://127.0.0.1:4173/translate/#en) while the [local preview](../README.md#start) runs. No vault or monitoring account is needed.
 
 1. Enter a locale code and the language's own name, such as `fi` and `Suomi`. Corrections to Swedish and English are welcome too.
@@ -27,6 +31,8 @@ Skriv kort och tydligt. Läs högt som om du stod framför en TV. Skilj på miss
 Use concise text that reads well on a TV. Distinguish suspected and confirmed outages, uncertain evidence and verified recovery. Keep P1–P4, UTC and product names. Contribute your own text under the [MIT license](../LICENSE). Leave keys, company names, monitoring data and screenshots of real installations out of proposals.
 
 ## Maintainer review · Granskning
+
+`npm run build:demo` produces `artifacts/NocLoop-translate.html` alongside the separate demo. Both carry their own fonts, scripts, styles and license notices.
 
 A small, illustrative draft / Ett kort exempel
 

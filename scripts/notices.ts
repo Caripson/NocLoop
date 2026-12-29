@@ -1,12 +1,12 @@
 import { readFileSync, existsSync } from 'node:fs'
-export function licenses(offline = false) {
+export function licenses(offline?: 'demo' | 'translate') {
   const notices = [
     '@fontsource-variable/inter',
     '@fontsource/ibm-plex-mono',
     'lucide-preact',
-    ...(offline ? [] : ['json-bigint', 'bignumber.js']),
+    ...(offline === 'demo' ? [] : ['json-bigint', 'bignumber.js']),
     'preact',
-    'zod',
+    ...(offline === 'translate' ? [] : ['zod']),
   ]
   let text = readFileSync('LICENSE', 'utf8')
   for (const n of notices) {

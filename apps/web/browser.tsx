@@ -102,7 +102,7 @@ function Browser() {
       )
       .finally(() => wait(false))
   }
-  if (state === 'wait') return <main class="pending">{t('vault.readingLocalStorage')}</main>
+  if (state === 'wait') return <main class="pending">{t('vault.readingStorage')}</main>
   if (s && m && state === 'admin' && s.leader)
     return (
       <Operator
@@ -172,7 +172,7 @@ function Browser() {
       </header>
       <main class="gate-main">
         <div class="gate-intro">
-          <span class="eyebrow">{t('vault.localStorage')}</span>
+          <span class="eyebrow">{t('vault.storageLabel')}</span>
           <h1>{t('vault.yourWallboardInThisBrowser')}</h1>
           <div>
             <Database />

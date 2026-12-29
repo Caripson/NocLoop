@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { join, dirname, resolve } from 'node:path'
 import { brand } from '../brand.ts'
 function requireCondition(condition: boolean, reason: string) {
@@ -16,7 +17,8 @@ const git = existsSync('.git')
   : []
 const dist = files('dist')
 const offline = 'artifacts/' + brand.name + '-demo.html'
-for (const file of [...git, ...dist, ...files('dist-local'), offline]) {
+const editor = 'artifacts/' + brand.name + '-translate.html'
+for (const file of [...git, ...dist, ...files('dist-local'), offline, editor]) {
   requireCondition(!/(?:^|\/)\.env|\.key$|\.pem$|\.log$|\.vault$|\.har$/.test(file), 'Private file: ' + file)
   const body = readFileSync(file, 'utf8')
   requireCondition(
@@ -25,6 +27,23 @@ for (const file of [...git, ...dist, ...files('dist-local'), offline]) {
     ),
     'Potential credential in ' + file,
   )
+  if (file === editor || file === offline) {
+    for (const tag of ['script', 'style']) {
+      const code = body.split('<' + tag + '>')[1]?.split('</' + tag + '>')[0]
+      const hash = code && createHash('sha256').update(code).digest('base64')
+      requireCondition(!!hash && body.includes(tag + "-src 'sha256-" + hash + "'"), 'Embedded hash: ' + file)
+    }
+    requireCondition(
+      body.includes("connect-src 'none'") &&
+        body.includes("form-action 'none'") &&
+        !/\bfetch\(|indexedDB\.open|localStorage|sessionStorage|BroadcastChannel|api\.uptimerobot\.com|unsafe-inline|unsafe-eval/i.test(
+          body,
+        ),
+      'Standalone file: ' + file,
+    )
+  }
+  if (file === editor)
+    requireCondition(body.includes('json-bigint 1.0.0') && body.includes('bignumber.js '), 'Editor licenses')
   if (file === offline)
     requireCondition(
       body.includes("connect-src 'none'") &&
