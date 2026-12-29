@@ -175,3 +175,27 @@ At 575891a the clean private checkout passed 48 Node tests, the 36 contract case
 In a temporary copy of the same commit, a partial Finnish proposal and then a complete but unregistered language both failed validation as intended. A disposable 370-message test pack combined 37 sample substitutions and English filler. After registry generation the suite passed 117 browser cases. Separate checks exercised the temporary language in both versions of the theme designer and demo, the browser app, a saved screen profile, local wallboard and report projection. Chromium, Firefox and WebKit showed no horizontal overflow in 105 combinations of five viewport sizes and seven scenes. The small-screen check allows vertical scrolling. No extra locale or contributor text was shipped.
 
 Språkprovet använde ett tillfälligt testpaket. Det visar att ett granskat språk kan byggas in, väljas och sparas. Språklig granskning och läsbarhet på en fysisk skylt behöver fortfarande bedömas separat. Vid ombygge från källarkivet blev webbplatsen, den lokala appen och alla tre fristående filer identiska med originalbygget.
+
+## Installed health command and staged files · 2026-12-29
+
+At 1909843 the health command returned exit code 0 even when a test endpoint sent HTTP 500 with a valid-looking JSON object. The Dockerfile uses this command for health checks. The command at 43932f7 now fails on non-success HTTP, invalid schemas and negative readiness. Regression tests run the CLI as a separate process against successful, denied and unavailable synthetic upstreams and against malformed local responses. Only validated diagnostics are printed. The endpoint remains readable during an upstream failure.
+
+A local staging check built with the Dockerfile's source file selection, installed packages from the local npm cache and copied just the runtime file set to a separate directory on macOS. The first fixture accidentally modified the journal's live revision and correctly failed with a revision conflict. Using a copied fixture, the real loopback service returned all assets, a synthetic incident and successful CLI diagnostics. Reopening its journal and rendering a 1600 × 900 panel succeeded. No Docker daemon, Linux container, mounted credential or host networking was tested.
+
+Kommandot för driftstatus kontrollerar nu även att övervakningen är aktuell. Ett svar från en tjänst som saknar läsbehörighet ger felkod. Filerna i paketeringen har provats separat på Mac. Ett riktigt containerprov återstår.
+
+## Process restarts with a saved theme · 2026-12-29
+
+At 1909843 the [recorded run](evidence/restarts.jsonl) used real process restarts with persistent test profiles, synthetic data and separate one-minute quota windows. Three concurrent incidents on 50 services survived ten consecutive restarts in each browser engine and the companion. The fifth restart simulated a provider rate limit. Further restarts displayed recovery and then patrol. Each locked browser had to be unlocked. The logo, public title, exact palette, scope and six report images were checked. A separate 18-service profile retained its own scope without the logo.
+
+The 12 restart samples per engine had the following times from process launch to the expected display. These include startup and scripted entry of a test passphrase. They are separate from incident presentation latency.
+
+|Engine on Apple M5 Pro|Median ms|Maximum ms|
+|---|---:|---:|
+|Chromium|892.5|1717|
+|Firefox|2148.5|4817|
+|WebKit|1648.5|3087|
+
+A separate 48-minute branded diagnostic at 2ab7dba used Chromium with the browser and local editions. Both recorded five incident takeovers, a simulated network interruption and one planned restart. Both finished without a crash or a failed check. This was a short rehearsal on the development Mac.
+
+Med en testlogotyp och tre samtidiga incidenter fick varje webbläsare starta om tolv gånger. De sista två omstarterna visade återställning och därefter patrull. Skärmprofil, färger, logotyp och rapportbilder fanns kvar. Riktiga strömavbrott och fysisk kioskdrift återstår att prova.
