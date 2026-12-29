@@ -34,7 +34,7 @@ export const serviceSchema = z.strictObject({
   alias: publicLabel,
   site: publicLabel,
   customer: label,
-  group: optionalLabel,
+  group: z.union([publicLabel, z.literal('')]),
   priority: severity,
   owner: publicLabel,
   next: publicLabel,

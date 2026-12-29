@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import {
   ArrowRight,
   Monitor,
@@ -36,7 +36,7 @@ const value = (form: HTMLFormElement, key: string) => String(new FormData(form).
 const fields = (t: ReturnType<typeof tx>) => ({
   alias: t('Publikt tjänstenamn', 'Public service alias'),
   site: t('Plats', 'Site'),
-  group: t('Grupp', 'Group'),
+  group: t('Publikt gruppnamn', 'Public group name'),
   owner: t('Ansvarig roll', 'Owner role'),
   next: t('Nästa åtgärd', 'Next action'),
   supplier: t('Leverantörsalias', 'Supplier alias'),
@@ -269,6 +269,11 @@ function Directory({ api, l, run }: Props) {
               <input
                 name={field}
                 defaultValue={s[field]}
+                onInput={(event) => {
+                  if (!['customer', 'supplier', 'contact', 'route'].includes(field)) return
+                  const check = event.currentTarget.form?.elements.namedItem('approved')
+                  if (check instanceof HTMLInputElement) check.checked = false
+                }}
                 required={['alias', 'site', 'customer', 'owner', 'next', 'supplier'].includes(field)}
                 maxLength={80}
               />
@@ -683,26 +688,39 @@ function Incidents({ api, l, run }: Props) {
 function Report({ api, l, run, r }: { r: Packet } & Props) {
   const t = tx(l)
   const [scope, set] = useState<Audience>('operator')
-  const allowed =
-    r.approved &&
-    api.model.config.services.some(
-      (s) => s.id === r.monitor && s.customer === r.customer && s.approved && s.contact && s.route,
-    )
+  const recipient = api.model.config.services.find(
+    (s) => s.id === r.monitor && s.customer === r.customer && s.approved && s.contact && s.route,
+  )
+  const allowed = r.approved && !!recipient
   const [src, show] = useState('')
-  const actual = allowed ? scope : scope === 'staff' ? 'staff' : 'operator'
-  const e = project(r, actual, actual === 'supplier' || actual === 'customer' ? r.language : l)
-  useEffect(() => {
+  const external = scope === 'supplier' || scope === 'customer'
+  const e = external && !allowed ? null : project(r, scope, external ? r.language : l)
+  const [permit, approve] = useState(false)
+  const [pngFailed, failed] = useState(false)
+  const current = useRef(0)
+  useLayoutEffect(() => {
+    // Cancel a pending canvas export when this exact preview disappears or is revoked.
+    return () => {
+      current.current++
+    }
+  }, [scope, allowed, permit, l, r.created])
+  useLayoutEffect(() => {
+    approve(false)
+    failed(false)
+    if (!e) {
+      show('')
+      return
+    }
     const u = url(preview(e))
     show(u)
     return () => release(u)
-  }, [r.key, r.phase, actual, l])
-  const [permit, approve] = useState(false)
-  const [pngFailed, failed] = useState(false)
+  }, [r.key, r.phase, r.created, scope, allowed, l])
+  if (!e) return <p role="alert">{t('Behörigheten har återkallats.', 'Permission revoked.')}</p>
   return (
     <>
       <select
         aria-label={t('Mottagarvy', 'Audience')}
-        value={actual}
+        value={scope}
         onChange={(event) => {
           set(event.currentTarget.value as Audience)
           approve(false)
@@ -723,6 +741,11 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
             'Externa vyer kräver godkänd mottagare när händelsen registreras.',
             'External previews require recipient approval at event time.',
           )}
+        </p>
+      )}
+      {external && recipient && (
+        <p class="info">
+          {t('Granska mottagare', 'Review recipient')} · {recipient.contact} · {recipient.route}
         </p>
       )}
       {src && <img class="report" src={src} alt={e.title} onError={() => failed(true)} />}
@@ -751,6 +774,7 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
             disabled={!permit}
             onClick={() =>
               run(async () => {
+                const generation = current.current
                 const blob =
                   ext === 'png'
                     ? await raster(e).catch(() => {
@@ -767,7 +791,7 @@ function Report({ api, l, run, r }: { r: Packet } & Props) {
                         ],
                         { type: ext === 'html' ? 'text/html' : 'text/plain' },
                       )
-                if (!blob || !document.querySelector('.report')) return
+                if (!blob || !permit || generation !== current.current) return
                 download(blob, ext)
               })
             }
