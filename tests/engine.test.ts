@@ -2,8 +2,38 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { replay, start, moments, branches } from '../fixtures/scenario.ts'
 import { health, wall, reduce, defaults, queue, select } from '../packages/core/engine.ts'
-import { availability, evidenceVotes, aggregate } from '../packages/core/rotation.ts'
+import { availability, evidenceVotes, aggregate, rotation, playlist } from '../packages/core/rotation.ts'
 import { modelSchema, configSchema } from '../packages/contracts/model.ts'
+test('repagination keeps the current site, service anchor, pause and remaining dwell', () => {
+  const { m, now } = replay(5)
+  const display = m.config.profiles[0]
+  display.views = [display.views[0], display.views[1], display.views[0]]
+  const wide = playlist(m, 6)
+  const index = wide.findIndex((v) => v.slot === 2 && v.page === 2)
+  const initial = { ...rotation(m, now, undefined, undefined, 6), index }
+  const paused = rotation(m, now + 1500, initial, 'pause', 6)
+  const narrow = rotation(m, now + 50000, paused, undefined, 4)
+  const current = playlist(m, 4)[narrow.index]
+  assert.equal(current.slot, 2)
+  assert.ok(current.items.includes(wide[index].items[0]))
+  assert.equal(narrow.paused, now + 1500)
+  assert.equal(narrow.since, now)
+  const running = rotation(m, now + 50500, narrow, 'pause', 4)
+  assert.equal(rotation(m, now + 58999, running, undefined, 4).index, narrow.index)
+  assert.equal(rotation(m, now + 59000, running, undefined, 4).index, narrow.index + 1)
+})
+test('a held screen has a stable playlist position across monotonic renders', () => {
+  const { m, now } = replay(25)
+  const held = rotation(m, now, undefined, undefined, 6, 1000)
+  assert.equal(held.hold, true)
+  for (const tick of [1000.001, 1010, 1100, 60000, 300000]) {
+    assert.deepEqual(rotation(m, now, held, undefined, 6, tick), held)
+  }
+  const resumed = replay(180)
+  const next = rotation(resumed.m, resumed.now, held, undefined, 6, 300001)
+  assert.equal(next.hold, false)
+  assert.equal(next.since, 300001)
+})
 test('two scopes, deterministic decisions and exact hold', () => {
   const first = replay(0)
   assert.equal(first.m.observations.length, 50)

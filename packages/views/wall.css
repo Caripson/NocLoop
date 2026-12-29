@@ -222,6 +222,32 @@
   font-weight: 580;
   margin-top: 0.32em;
 }
+.wall[data-fit] .incident-body {
+  gap: 0.85em;
+  padding-block: 0.85em;
+}
+.wall[data-fit] .incident-top h1 {
+  font-size: clamp(2em, 3.15vw, 2.5em);
+}
+.wall[data-fit] .people {
+  padding: 0.8em 1em;
+  gap: 0.8em;
+}
+.wall[data-fit] .people strong {
+  font-size: 1.32em;
+}
+.wall[data-fit='dense'] .incident-body {
+  font-size: max(16px, 0.85em);
+  gap: 0.65em;
+}
+.wall[data-fit='dense'] .people > div:first-child {
+  width: 43%;
+}
+@media (max-aspect-ratio: 4/5) {
+  .wall[data-fit='dense'] .people > div:first-child {
+    width: 100%;
+  }
+}
 .facts {
   justify-content: space-between;
   align-items: flex-start;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import {
   Activity,
   ArrowRight,
@@ -28,6 +28,7 @@ import { active, health, maintained, recent, reliable, stale, wall, type Health 
 import { rotation, playlist, type Position } from '../core/rotation.ts'
 import { stamp, tx, line, duration, reason } from './format.ts'
 import { Identity } from './Identity.tsx'
+import { fitDisplay } from './fit.ts'
 import { themeStyle } from './theme.ts'
 import { languages, languageName } from '../contracts/language.ts'
 import './wall.css'
@@ -134,6 +135,7 @@ export function Wall({
     lang = p.lang,
     t = tx(lang)
   const [size, resize] = useState(pageSize)
+  const panel = useRef<HTMLElement>(null)
   const palette = useMemo(() => themeStyle(p.theme), [p.theme])
   const limit = mode === 'demo' ? 18 : size
   const [previous, save] = useState<Position>()
@@ -144,6 +146,7 @@ export function Wall({
   const [audio, sound] = useState(false)
   const [wake, awake] = useState(false)
   const player = useRef<AudioContext | null>(null)
+  const keyboard = useRef<((e: KeyboardEvent) => void) | null>(null)
   const sounded = useRef(new Set<string>())
   const clock = mode === 'demo' ? now : performance.now()
   const model = lost ? { ...m, error: 'offline' as const } : m
@@ -157,11 +160,17 @@ export function Wall({
   const pos = position ?? rotation(model, now, previous, undefined, limit, clock)
   const views = useMemo(() => playlist(m, limit), [m.config, limit])
   const view = views[pos.index] ?? views[0]
+  useEffect(() => resize(pageSize()), [p.id, lang, full])
   const services = m.config.services.filter((s) => p.scope.includes(s.id))
   const hmap = new Map(services.map((s) => [s.id, health(model, s, now)]))
   const unknown = services.filter((s) => !['up', 'down'].includes(hmap.get(s.id)!)).length
   const bad = lost || !reliable(model, now)
   const issue = model.error ?? (stale(model, now) ? 'gap' : null)
+  useLayoutEffect(() => {
+    if (!panel.current || mode === 'demo') return
+    // Keep page sizes stable until a viewport or profile change.
+    return fitDisplay(panel.current, (count) => resize((current) => Math.min(current, count)))
+  }, [size, mode, w.mode, pos.index, full, m.revision, issue, warning, lang, current?.id])
   const get = (i: Episode) => services.find((s) => s.id === i.monitor)!
   function move(action: 'pause' | 'prev' | 'next') {
     const n = rotation(model, now, pos, action, limit, clock)
@@ -243,9 +252,9 @@ export function Wall({
       document.removeEventListener('visibilitychange', request)
     }
   }, [full])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!position && JSON.stringify(pos) !== JSON.stringify(previous)) save(pos)
-    const key = (e: KeyboardEvent) => {
+    keyboard.current = (e: KeyboardEvent) => {
       if (
         locked ||
         e.altKey ||
@@ -260,9 +269,12 @@ export function Wall({
         move(e.key === ' ' ? 'pause' : e.key === 'ArrowRight' ? 'next' : 'prev')
       }
     }
+  })
+  useLayoutEffect(() => {
+    const key = (e: KeyboardEvent) => keyboard.current?.(e)
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  })
+  }, [])
   const time = (at: number | null) => (
     <time title={at === null ? '' : new Date(at).toISOString()}>{stamp(at, zone)}</time>
   )
@@ -470,6 +482,7 @@ export function Wall({
         : t('wall.recovered')
   return (
     <section
+      ref={panel}
       aria-label={t('wall.wallboard')}
       style={palette}
       data-mode={w.mode}

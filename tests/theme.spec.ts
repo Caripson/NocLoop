@@ -208,3 +208,114 @@ test('branded portrait and landscape screens fit neutral readings and share one 
     rmSync(directory, { recursive: true, force: true })
   }
 })
+for (const scene of [12, 25]) {
+  test(
+    'long public fields keep the source visible and preserve the full scope at scene ' + scene,
+    async ({ page }) => {
+      const directory = mkdtempSync(join(tmpdir(), 'nocloop-long-'))
+      const journal = new Journal(directory)
+      const model = configuredModel()
+      model.revision = 1
+      model.config = replay(0, 'sv').m.config
+      const display = model.config.profiles[0]
+      display.sound = true
+      display.theme = {
+        title: 'Fjord Industries International',
+        logo: null,
+        background: '#09243c',
+        accent: '#7ce2f9',
+        plate: false,
+      }
+      display.views = [{ site: '*', seconds: 120 }]
+      for (const [i, s] of model.config.services.entries()) {
+        s.alias =
+          'Larm, styrning och behörighetskontroll · produktionslinje i Västra verkstaden ' +
+          String(i + 1).padStart(2, '0')
+        s.owner = 'Samordnare för teknisk drift och säkerhet i Västra verkstaden'
+        s.next = 'Kontrollera status för huvudlänken och växla till reservlänken vid behov'
+        s.supplier = 'Nätverkstjänster och övervakning i Västsverige'
+      }
+      journal.write({ ...journal.state, model })
+      journal.close()
+      let polls = 0
+      const service = await start({
+        directory,
+        port: 0,
+        token: 'fake-long-display',
+        fetch: async (url) => {
+          if (new URL(String(url)).pathname === '/v3/monitors') polls++
+          const result = sample(scene, String(url))
+          return Response.json(result.json ?? {}, { status: result.status })
+        },
+      })
+      try {
+        await page.addInitScript(() => {
+          Object.defineProperty(window, 'AudioContext', {
+            value: class {
+              async resume() {
+                throw new DOMException('Denied', 'NotAllowedError')
+              }
+              async close() {}
+            },
+          })
+        })
+        await page.goto('http://127.0.0.1:' + service.port)
+        const footer = page.locator('.source')
+        const visible = async () => {
+          await expect
+            .poll(() => footer.evaluate((el) => el.getBoundingClientRect().bottom + scrollY - innerHeight))
+            .toBeLessThanOrEqual(2)
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+            await page.evaluate(() => innerWidth + 1),
+          )
+        }
+        await expect(page.locator('.wall-identity')).toHaveText(display.theme.title)
+        if (scene === 25) {
+          const service = model.config.services[16]
+          await expect(page.locator('.wall h1')).toHaveText(service.alias)
+          await expect(page.locator('.people')).toContainText(service.owner)
+          await expect(page.locator('.people')).toContainText(service.next)
+          await expect(page.locator('.facts')).toContainText(service.supplier)
+        } else {
+          await expect(page.locator('.metric.neutral').first()).toBeVisible()
+        }
+        await page.evaluate(() => document.fonts.ready)
+        for (const [width, height] of [
+          [1920, 1080],
+          [3840, 2160],
+          [1080, 1920],
+          [1366, 768],
+        ]) {
+          await page.setViewportSize({ width, height })
+          await visible()
+        }
+        if (scene === 12) {
+          const rows = page.locator('.metric strong')
+          await page.keyboard.press('Space')
+          await expect(page.locator('.wall-head')).toContainText('Paus')
+          const seen = new Set<string>()
+          for (let index = 0; index < 50 && seen.size < 50; index++) {
+            await visible()
+            const names = await rows.allTextContents()
+            for (const name of names) seen.add(name)
+            await page.keyboard.press('ArrowRight')
+            await expect(rows.first()).not.toHaveText(names[0])
+          }
+          expect(seen).toEqual(new Set(model.config.services.map((s) => s.alias)))
+          await page.keyboard.press('ArrowLeft')
+          await expect(rows.last()).toHaveText(model.config.services.at(-1)!.alias)
+        }
+        expect(polls).toBe(1)
+        const sound = page.getByRole('button', { name: 'Testa ljud' })
+        await sound.click()
+        await expect(sound).toHaveAttribute('aria-pressed', 'false')
+        await expect(page.locator('.wall .message')).toHaveText('Ljud blockerat')
+        await visible()
+      } finally {
+        await page.close()
+        await service.close()
+        rmSync(directory, { recursive: true, force: true })
+      }
+    },
+  )
+}

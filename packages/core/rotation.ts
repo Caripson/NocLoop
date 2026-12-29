@@ -6,14 +6,16 @@ export type Position = {
   paused: number | null
   hold: boolean
   signature: string
+  size: number
 }
 export function playlist(m: Model, size: number, p = active(m)) {
   const all = m.config.services.filter((s) => p.scope.includes(s.id))
-  return p.views.flatMap((view) => {
+  return p.views.flatMap((view, slot) => {
     const items = all.filter((s) => view.site === '*' || s.site === view.site)
     const pages = Math.max(1, Math.ceil(items.length / size))
     return Array.from({ length: pages }, (_, i) => ({
       ...view,
+      slot,
       page: i + 1,
       pages,
       items: items.slice(i * size, (i + 1) * size),
@@ -31,12 +33,23 @@ export function rotation(
   const p = active(m),
     views = playlist(m, size, p),
     hold = wall(m, now, p).mode !== 'patrol'
-  const signature = JSON.stringify([p.id, p.views, p.scope, size])
+  const signature = JSON.stringify([p.id, p.views, p.scope])
   if (!old || old.signature !== signature || clock < old.since)
-    return { signature, index: 0, since: clock, paused: null, hold }
+    return { signature, size, index: 0, since: clock, paused: null, hold }
   let { index, since, paused } = old
+  if (old.size !== size) {
+    // Keep the first service on screen, even for repeated visits to the same site.
+    const anchor = playlist(m, old.size, p)[index]
+    if (anchor) {
+      const page = 1 + Math.floor(((anchor.page - 1) * old.size) / size)
+      index = views.findIndex((v) => v.slot === anchor.slot && v.page === page)
+    }
+  }
+  if (!views[index]) index = 0
   if (hold && !old.hold) index = (index + 1) % views.length
-  if (hold || old.hold) return { signature, index, since: clock, paused: null, hold }
+  // Hold has no running dwell timer. Rebase once on entry and once on exit.
+  if (hold || old.hold)
+    return { signature, size, index, since: hold && old.hold ? since : clock, paused: null, hold }
   if (move === 'pause') {
     if (paused === null) paused = clock
     else {
@@ -55,7 +68,7 @@ export function rotation(
       index = (index + 1) % views.length
     }
   }
-  return { signature, index, paused, since, hold }
+  return { signature, size, index, paused, since, hold }
 }
 
 export function evidenceVotes(
