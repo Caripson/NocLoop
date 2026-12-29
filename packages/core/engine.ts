@@ -401,7 +401,8 @@ export function queue(m: Model, profile = active(m), policy = defaults) {
     )
     if (parent) parents.set(child.id, parent.id)
   }
-  return { all, parents, roots: all.filter((i) => !parents.has(i.id)) }
+  // Correlation explains relationships. It cannot lower a child's takeover priority.
+  return { all, parents, lead: all[0], roots: all.filter((i) => !parents.has(i.id)) }
 }
 export function recent(m: Model, p = active(m)) {
   return m.incidents

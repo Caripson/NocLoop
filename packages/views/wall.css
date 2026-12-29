@@ -287,6 +287,9 @@
 .state {
   color: #ebc87f;
 }
+.neutral .state {
+  color: #c4ccda;
+}
 .up .state,
 .up .trace {
   color: var(--green);

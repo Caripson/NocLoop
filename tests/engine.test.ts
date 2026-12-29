@@ -32,6 +32,24 @@ test('two scopes, deterministic decisions and exact hold', () => {
       assert.deepEqual(r, replay(t, 'sv', b))
     }
 })
+test('a more urgent dependent preempts its parent without losing the relationship or crossing scope', () => {
+  const { m, now } = replay(25)
+  const child = m.incidents.find((i) => i.id === 'pos')!
+  const parent = m.incidents.find((i) => i.id === 'pay')!
+  child.priority = 1
+  parent.priority = 4
+  const view = wall(m, now)
+  assert.equal(view.lead.id, child.id)
+  assert.equal(view.parents.get(child.id), parent.id)
+  assert.deepEqual(
+    view.roots.map((v) => v.id),
+    [parent.id],
+  )
+  const isolated = queue(m, { ...m.config.profiles[0], scope: [child.monitor] })
+  assert.equal(isolated.all.length, 1)
+  assert.equal(isolated.parents.size, 0)
+  assert.equal(isolated.lead.id, child.id)
+})
 test('gap, conflict, missing probe, late and failed reads never invent health', () => {
   const r = replay(150, 'sv', 'unknown')
   assert.equal(health(r.m, r.m.config.services[17], r.now), 'neutral')

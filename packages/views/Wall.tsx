@@ -9,6 +9,7 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
+  Info,
   CornerDownRight,
   Layers,
   Maximize2,
@@ -84,7 +85,15 @@ export function Spark({ points }: { points: (number | null)[] }) {
   )
 }
 const icon = (h: Health) =>
-  h === 'up' ? <CircleCheck /> : h === 'suspect' || h === 'down' ? <TriangleAlert /> : <CircleAlert />
+  h === 'up' ? (
+    <CircleCheck />
+  ) : h === 'neutral' ? (
+    <Info />
+  ) : h === 'suspect' || h === 'down' ? (
+    <TriangleAlert />
+  ) : (
+    <CircleAlert />
+  )
 type Props = {
   m: Model
   now: number
@@ -122,9 +131,12 @@ export function Wall({
   const clock = mode === 'demo' ? now : performance.now()
   const model = lost ? { ...m, error: 'offline' as const } : m
   const w = wall(model, now),
-    root = w.roots[0],
+    root = w.lead,
     zone = utc ? 'UTC' : p.zone
   const current = w.all.find((i) => focus?.root === root?.id && focus?.id === i.id) ?? root
+  useEffect(() => {
+    if (focus && (focus.root !== root?.id || focus.id !== current?.id)) choose(undefined)
+  }, [root?.id, current?.id, focus])
   const pos = position ?? rotation(model, now, previous, undefined, limit, clock)
   const views = useMemo(() => playlist(m, limit), [m.config, limit])
   const view = views[pos.index] ?? views[0]
@@ -320,8 +332,9 @@ export function Wall({
     const s = get(i),
       stats = m.stats.find((v) => v.id === s.id)
     const elapsed = (i.end ?? now) - i.start
+    const parent = w.all.find((v) => v.id === w.parents.get(i.id))
     const children = w.all.filter((v) => w.parents.get(v.id) === i.id)
-    const other = w.roots.filter((v) => v !== i)
+    const other = w.roots.filter((v) => v !== i && v !== parent)
     return (
       <div class="incident-body">
         <div class="incident-top">
@@ -397,13 +410,20 @@ export function Wall({
             </span>
           )}
           {maintained(s, now) && <span>{t('Underhåll', 'Maintenance')}</span>}
-          {children.map((v) => (
+          {parent && (
+            <button onClick={() => choose({ root: root.id, id: parent.id })}>
+              <CornerDownRight />
+              {t('Möjligt beroende', 'Suspected dependency')} · P{parent.priority} · {get(parent).alias}
+            </button>
+          )}
+          {children.slice(0, 1).map((v) => (
             <button key={v.id} onClick={() => choose({ root: root.id, id: v.id })}>
               <CornerDownRight />
-              {t('Möjligt beroende', 'Suspected dependency')} · {get(v).alias}
+              {t('Möjligt beroende', 'Suspected dependency')} · P{v.priority} · {get(v).alias}
+              {children.length > 1 && ' +' + (children.length - 1)}
             </button>
           ))}
-          {other.slice(0, 3).map((v) => (
+          {other.slice(0, parent || children.length ? 1 : 3).map((v) => (
             <button key={v.id} onClick={() => choose({ root: root.id, id: v.id })}>
               P{v.priority} · {get(v).alias}
               <ArrowRight />
