@@ -166,3 +166,16 @@ test('encrypted transfer is scoped, disarmed and cannot overwrite a monitored in
     rmSync(directory, { recursive: true })
   }
 })
+test('external kiosk watchdog tolerates hidden screens and bounds reloads', async () => {
+  const { Watch } = await import('../packaging/watchdog.ts')
+  const check = new Watch()
+  assert.equal(check.inspect('09:00:00', true, 1), 'ok')
+  assert.equal(check.inspect('09:00:00', true, 15000), 'ok')
+  assert.equal(check.inspect('09:00:00', true, 15001), 'stalled')
+  assert.equal(check.inspect('09:00:00', false, 120000), 'ok')
+  assert.equal(check.inspect('09:02:01', true, 121000), 'ok')
+  assert.deepEqual(
+    [1, 2000, 3000, 4000, 125000].map((t) => check.retry(t)),
+    [true, true, true, false, true],
+  )
+})

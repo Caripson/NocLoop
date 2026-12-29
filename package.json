@@ -48,8 +48,8 @@
     "start:local": "node --import tsx apps/companion/cli.ts start",
     "pair": "node --import tsx apps/companion/cli.ts pair",
     "diagnostics": "node --import tsx apps/companion/cli.ts diagnostics",
-    "check": "tsc --noEmit && eslint apps packages fixtures scripts tests *.ts && prettier --check apps packages fixtures scripts tests *.ts package.json",
-    "format": "prettier --write apps packages fixtures scripts tests *.ts package.json",
+    "check": "tsc --noEmit && eslint apps packages fixtures scripts tests packaging/watchdog.ts *.ts && prettier --check apps packages fixtures scripts tests packaging/watchdog.ts *.ts package.json",
+    "format": "prettier --write apps packages fixtures scripts tests packaging/watchdog.ts *.ts package.json",
     "test": "node --import tsx --test \"tests/*.test.ts\"",
     "test:contracts": "node --import tsx --test tests/provider.test.ts tests/engine.test.ts tests/evidence.test.ts",
     "test:e2e": "playwright test",
@@ -62,6 +62,7 @@
     "package:preview": "node --import tsx scripts/package.ts",
     "import:local": "node --import tsx apps/companion/cli.ts import",
     "smoke:cors": "node --experimental-transform-types scripts/cors.ts",
-    "results": "node --import tsx scripts/results.ts"
+    "results": "node --import tsx scripts/results.ts",
+    "kiosk": "node --import tsx packaging/watchdog.ts"
   }
 }
