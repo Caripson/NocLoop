@@ -43,7 +43,7 @@ npm run --silent results -- --mode web docs/evidence/baseline
 
 The [earlier baseline](../verification.md#first-timed-synthetic-baseline--2026-12-29) used a different timing interval and stopped at the last incident frame. Compare its source-to-frame times separately. The appearance and hardware test commands are in the [operations guide](../operations.md#rehearse-a-restart-or-change-of-display-colours).
 
-The [initial restart drill](restarts.jsonl) and the [branded](restart-branded.jsonl) and [unbranded](restart-unbranded.jsonl) repeats each contain thirteen rounds. These are separate process tests, independent of the timing runs.
+The [initial restart drill](restarts.jsonl) and the [branded](restart-branded.jsonl) and [unbranded](restart-unbranded.jsonl) repeats each contain thirteen rounds. The [vault readback repeat](restart-vault.jsonl) used `24ac6ad` and verified all six saved images after the final restart. These are separate process tests, independent of the timing runs.
 
 ## Svenska
 
