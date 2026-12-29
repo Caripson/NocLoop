@@ -4,6 +4,9 @@ import { join } from 'node:path'
 type RecordLine = {
   time: string
   kind?: string
+  engine?: 'chromium' | 'firefox' | 'webkit'
+  browser?: string
+  blankMiB?: number
   branded?: boolean
   cycleAppearance?: boolean
   appearance?: 'dark' | 'light'
@@ -30,6 +33,7 @@ type RecordLine = {
   storage?: number
   driftMs?: number
   dom?: number
+  connected?: number
   listeners?: number
   peak?: number
   completed?: number
@@ -43,12 +47,13 @@ type RecordLine = {
   mode?: string
   calls?: number
 }
-function quantile(values: number[], q: number) {
+function quantile(raw: number[], q: number) {
+  const values = raw.filter(Number.isFinite)
   if (!values.length) return null
   const v = values.slice().sort((a, b) => a - b)[Math.max(0, Math.ceil(q * values.length) - 1)]
   return Math.round(v * 100) / 100
 }
-function analyze(path: string) {
+export function analyze(path: string) {
   const raw = existsSync(path)
     ? readFileSync(path)
     : gunzipSync(readFileSync(path + '.gz'), { maxOutputLength: 16 * 1024 * 1024 })
@@ -84,9 +89,12 @@ function analyze(path: string) {
   const recent = rows.at(-1)!
   const status = recent.finished ? recent : samples.at(-1)!
   if (!status || !samples.length) throw Error('Run has no complete measurements')
+  const failed = rows.some(
+    (v) => v.failed || v.crashes || v.issues || v.unexpected || v.verified?.mismatches || (v.peak ?? 0) > 8,
+  )
   const restarts = new Set(rows.flatMap((r) => (r.restart === undefined ? [] : [r.restart])))
   const missing = samples.at(-1)!.minute! + 1 - new Set(samples.map((s) => s.minute)).size
-  const trend = (field: 'heap' | 'dom' | 'listeners' | 'storage') =>
+  const trend = (field: 'heap' | 'dom' | 'connected' | 'listeners' | 'storage') =>
     [first, last].map((hour) =>
       quantile(
         hour.map((v) => v[field]!),
@@ -96,6 +104,9 @@ function analyze(path: string) {
   const peak = (f: (s: RecordLine) => number) => quantile(samples.map(f), 1)
   return {
     kind: rows[0].kind,
+    engine: rows[0].engine ?? 'chromium',
+    browser: rows[0].browser,
+    blankMiB: rows[0].blankMiB ?? null,
     branded: rows[0].branded ?? false,
     appearance: rows[0].cycleAppearance
       ? {
@@ -109,7 +120,7 @@ function analyze(path: string) {
     from: rows[0].time,
     to: recent.time,
     finished: !!recent.finished,
-    failed: rows.some((v) => v.failed),
+    failed,
     elapsedHours: recent.elapsedMs ? recent.elapsedMs / 3600000 : null,
     minutes: samples.length,
     metrics: valid.length,
@@ -144,6 +155,7 @@ function analyze(path: string) {
     peakHeapMiB: peak((s) => s.heap! / 1048576),
     peakStorageMiB: peak((s) => s.storage! / 1048576),
     peakDOM: peak((s) => s.dom!),
+    peakConnectedNodes: peak((s) => s.connected!),
     peakListeners: peak((s) => s.listeners!),
     maxDriftMs: peak((s) => s.driftMs!),
     maxDriftOutsideRestartsMs: quantile(
@@ -156,6 +168,7 @@ function analyze(path: string) {
         : {
             heapBytes: trend('heap'),
             dom: trend('dom'),
+            connected: trend('connected'),
             listeners: trend('listeners'),
             storageBytes: trend('storage'),
           },
@@ -169,5 +182,17 @@ function analyze(path: string) {
     issues: status.issues,
   }
 }
-for (const folder of process.argv.slice(2))
-  for (const kind of ['web', 'local']) console.log(JSON.stringify(analyze(join(folder, kind + '.jsonl'))))
+if (import.meta.main) {
+  const args = process.argv.slice(2)
+  let kinds = ['web', 'local']
+  if (args[0] === '--mode') {
+    const mode = args[1]
+    if (mode !== 'web' && mode !== 'local' && mode !== 'both') throw Error('Use --mode web, local or both')
+    if (mode !== 'both') kinds = [mode]
+    args.splice(0, 2)
+  }
+  if (!args.length) throw Error('Provide at least one results folder')
+  const lines = args.flatMap((folder) => kinds.map((kind) => analyze(join(folder, kind + '.jsonl'))))
+  console.log(lines.map((line) => JSON.stringify(line)).join('\n'))
+  if (lines.some((line) => line.failed)) process.exitCode = 1
+}

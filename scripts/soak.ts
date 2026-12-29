@@ -3,7 +3,7 @@ import { tmpdir, cpus, platform, release, arch } from 'node:os'
 import { execFileSync, spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { join, resolve } from 'node:path'
-import { chromium, type Page } from 'playwright'
+import { chromium, firefox, webkit, type Page } from 'playwright'
 import { Journal } from '../apps/companion/storage.ts'
 import { start, pairCode, type Options } from '../apps/companion/server.ts'
 import { readVault } from './read-fixture.ts'
@@ -21,6 +21,10 @@ const hours = Number(value('--hours', '24'))
 if (!Number.isFinite(hours) || hours <= 0 || hours > 72)
   throw Error('Use --hours 24 or 72 (positive fractions for diagnostics)')
 const mode = value('--mode', 'both')
+const engine = value('--engine', 'chromium')
+if (engine !== 'chromium' && engine !== 'firefox' && engine !== 'webkit')
+  throw Error('Use --engine chromium, firefox or webkit')
+const browserType = { chromium, firefox, webkit }[engine]
 const benchmark = process.argv.includes('--transitions')
 const branded = process.argv.includes('--branded')
 const cycleAppearance = process.argv.includes('--cycle-appearance')
@@ -91,15 +95,20 @@ async function run(kind: 'local' | 'web') {
     appendFileSync(file, JSON.stringify({ time: new Date().toISOString(), ...row }) + '\n')
   const directory = mkdtempSync(join(tmpdir(), 'nocloop-soak-'))
   const staticHost = await serve()
-  const server = await chromium.launchServer({ headless: true })
-  const browser = await chromium.connect(server.wsEndpoint())
+  const server = await browserType.launchServer({
+    headless: true,
+    executablePath: engine === 'firefox' ? process.env.PW_FIREFOX_PATH : undefined,
+  })
+  const browser = await browserType.connect(server.wsEndpoint())
   const page = await browser.newPage({
     viewport: { width: 1920, height: 1080 },
     locale: 'sv-SE',
     serviceWorkers: 'block',
   })
-  const cdp = await page.context().newCDPSession(page)
-  await cdp.send('Performance.enable')
+  const cdp = engine === 'chromium' ? await page.context().newCDPSession(page) : undefined
+  await cdp?.send('Performance.enable')
+  // This includes the harness and an empty tab. Never subtract it from a budget.
+  const blankMiB = processUsage(process.pid)?.rssMiB
   let first = Date.now(),
     calls = 0,
     lastSync = 0,
@@ -341,6 +350,8 @@ async function run(kind: 'local' | 'web') {
       cpu: cpus()[0]?.model,
       cores: cpus().length,
       node: process.version,
+      engine,
+      blankMiB,
       browser: browser.version(),
       viewport: '1920x1080',
       temperature: null,
@@ -449,9 +460,20 @@ async function run(kind: 'local' | 'web') {
 
       if (n !== minute) {
         minute = n
-        const counters = await cdp.send('Memory.getDOMCounters')
-        const heap = await cdp.send('Runtime.getHeapUsage')
-        const usage = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0)
+        const counters = await cdp?.send('Memory.getDOMCounters')
+        const heap = await cdp?.send('Runtime.getHeapUsage')
+        // A connected node count is comparable across engines. CDP's counters
+        // include detached nodes and are recorded separately on Chromium.
+        const { connected, usage } = await page.evaluate(async () => {
+          const walker = document.createTreeWalker(document, NodeFilter.SHOW_ALL)
+          let connected = 1
+          while (walker.nextNode()) connected++
+          const usage = await navigator.storage
+            ?.estimate?.()
+            .then((v) => v.usage)
+            .catch(() => undefined)
+          return { connected, usage }
+        })
         log({
           minute,
           mode: state.mode,
@@ -461,9 +483,10 @@ async function run(kind: 'local' | 'web') {
           ageMs: Date.now() - lastSync,
           driftMs: drift,
           tree: processUsage(process.pid),
-          heap: heap.usedSize,
-          dom: counters.nodes,
-          listeners: counters.jsEventListeners,
+          connected,
+          heap: heap?.usedSize,
+          dom: counters?.nodes,
+          listeners: counters?.jsEventListeners,
           storage: local ? bytes(directory) : usage,
           calls,
           peak,
@@ -604,6 +627,8 @@ if (mode === 'both') {
               stamp,
               '--mode',
               kind,
+              '--engine',
+              engine,
               ...(benchmark ? ['--transitions', '--count', String(target)] : []),
               ...(branded ? ['--branded'] : []),
               ...(cycleAppearance ? ['--cycle-appearance'] : []),

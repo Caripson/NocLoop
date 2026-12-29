@@ -3,10 +3,58 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { analyze } from '../scripts/results.ts'
 import { Pictures, png } from '../apps/companion/images.ts'
 import { blank } from '../apps/web/vault.ts'
 import { replay } from '../fixtures/scenario.ts'
 import { checkLocalImages, checkWebImages } from '../scripts/soak-images.ts'
+
+test('unsupported engine metrics stay unknown and a finished run can still fail', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'nocloop-results-'))
+  const path = join(dir, 'local.jsonl')
+  const rows = [
+    { kind: 'local', time: '2026-01-01T10:00:00Z', engine: 'webkit', browser: '27.2', blankMiB: 112.5 },
+    { minute: 0, connected: 210, tree: { cpu: 5, rssMiB: 230 }, driftMs: 1, peak: 5 },
+    { minute: 1, connected: 251, tree: { cpu: 2, rssMiB: 244 }, driftMs: 0, peak: 7 },
+    { time: '2026-01-01T10:02:00Z', finished: true, peak: 7, issues: 0 },
+  ]
+  try {
+    const save = (final: Record<string, unknown>) =>
+      writeFileSync(
+        path + '.gz',
+        gzipSync(
+          [...rows.slice(0, -1), { ...rows.at(-1), ...final }].map((r) => JSON.stringify(r)).join('\n') +
+            '\n',
+        ),
+      )
+    save({})
+    const report = analyze(path)
+    assert.equal(report.finished, true)
+    assert.equal(report.failed, false)
+    assert.equal(report.engine, 'webkit')
+    assert.equal(report.peakConnectedNodes, 251)
+    assert.equal(report.blankMiB, 112.5)
+    assert.equal(report.peakStorageMiB, null)
+    assert.equal(report.peakHeapMiB, null)
+    assert.equal(report.peakListeners, null)
+    assert.equal(report.peakDOM, null)
+    assert.equal(report.rss95AfterWarmup, null)
+    for (const failure of [
+      { issues: 1 },
+      { unexpected: 1 },
+      { crashes: 1 },
+      { peak: 9 },
+      { verified: { mismatches: 1 } },
+      { failed: true },
+    ]) {
+      save(failure)
+      assert.equal(analyze(path).failed, true)
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
 
 test('soak readback checks the newest 64 browser images against report identity, phase and time', () => {
   const data = blank('en')

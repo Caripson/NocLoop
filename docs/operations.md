@@ -119,7 +119,12 @@ Build first with `npm run build` and install the matching Playwright browsers. A
 |`npm run test:restarts`|Confirm an English first run even on a simulated Swedish device. Restart three browser processes and the local service through an outage, a rate limit and recovery. Verify that manually selected light and dark modes survive process exits and that a saved company palette stays fixed.|
 |`npm run test:restarts -- --unbranded`|Repeat without a company theme. The browser wallboard must follow the saved choice. The anonymous local display must follow the simulated operating system.|
 |`npm run test:soak -- --hours 24 --cycle-appearance`|Use two opposite colour schemes, switching every three minutes. Check the header, wallboard colour, language and source visibility while simulated incidents, partitions and restarts occur. Add `--branded` to hold company colours fixed.|
-|`npm run results -- artifacts/soak-RUN`|Replace RUN with the generated number. Read the completion state, sample counts, timings, image checks and resource usage.|
+|`npm run test:soak -- --engine firefox --hours 3.65 --transitions --cycle-appearance`|Measure 100 synthetic takeovers and their recoveries with a real polling interval. Select `chromium` (default), `firefox` or `webkit`.|
+|`npm run results -- artifacts/soak-RUN`|Replace RUN with the generated number. Read the completion state, sample counts, timings, image checks and resource usage. When testing just one edition, put the same `--mode web` or `--mode local` before the folder.|
+
+The timing log identifies the engine and version. `blankMiB` samples the harness and an empty tab once before navigation. The full process tree is still counted after the one-hour warm-up. `connected` counts nodes attached to the document. Chromium also exposes heap, total DOM nodes and event listeners via CDP. Missing measurements are unknown. They stay null in the summary. Process-tree RSS sums resident pages, can count shared pages more than once and may omit helpers outside that tree. Measure on the target machine before sizing a kiosk.
+
+Use `finished` to check that the run ended and `failed` to check for errors. The summary exits unsuccessfully on a recorded failure, unexpected request, crash, failed readback or a rate over the fixture budget. Check missing samples, resource drift and latency separately. A short timing run is distinct from a 24-hour soak.
 
 The restart drill uses 13 rounds about one minute apart. The first six use the dark setting. The next seven use the light setting. Browser automation measures rendered styles and process state. Physical display, power, contrast at a distance and autostart still need a separate trial.
 
