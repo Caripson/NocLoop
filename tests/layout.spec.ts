@@ -43,7 +43,7 @@ for (const lang of languages)
       [390, 844],
     ]) {
       await page.setViewportSize({ width, height })
-      for (const frame of [5, 25, 35, 65, 155]) {
+      for (const frame of [5, 12, 25, 35, 65, 155, 180]) {
         await page.goto('http://127.0.0.1:4187/demo/?frame=' + frame + '#' + lang)
         await page.locator('.wall').waitFor()
         await expect(page.locator('html')).toHaveAttribute('lang', lang)
@@ -59,7 +59,7 @@ for (const lang of languages)
           for (const [selector, minimum] of [
             ['.wall-head strong', 48],
             ['.source span', 28],
-            [frame === 5 ? '.metric strong' : '.facts small', 28],
+            [frame <= 12 || frame === 180 ? '.metric strong' : '.facts small', 28],
           ] as const) {
             const size = await page
               .locator(selector)
@@ -67,10 +67,47 @@ for (const lang of languages)
               .evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
             expect(size, selector).toBeGreaterThanOrEqual(minimum * ratio)
           }
+          if (frame === 12) {
+            await expect(page.locator('.caution')).toBeVisible()
+            await expect(page.locator('.metric:not(.heading)')).toHaveCount(18)
+            const lists = await page
+              .locator('.dense>div')
+              .evaluateAll((nodes) =>
+                nodes.map((el) => [...el.children].map((c) => Math.round(c.getBoundingClientRect().bottom))),
+              )
+            expect(lists[0]).toEqual(lists[1])
+          }
         }
       }
     }
   })
+test('a missing wake lock leaves the dense patrol, source and warning visible together', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.addInitScript(() => Object.defineProperty(navigator, 'wakeLock', { value: undefined }))
+  for (const lang of languages) {
+    await page.goto('http://127.0.0.1:4187/demo/#' + lang)
+    const seek = page.locator('input[type=range]')
+    await seek.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    for (const frame of ['12', '180']) {
+      await seek.fill(frame)
+      const panel = page.locator('.wall')
+      await expect(panel).toHaveAttribute('data-mode', 'patrol')
+      await panel.locator('.wall-tools button').last().click()
+      await expect(panel.locator('.message')).toBeVisible()
+      // Some headless hosts block fullscreen, which has its own recovery path.
+      if (!(await page.evaluate(() => !!document.fullscreenElement))) {
+        await expect(panel.locator('.wall-tools')).toBeVisible()
+        continue
+      }
+      await expect(panel.locator('.source')).toBeInViewport({ ratio: 0.99 })
+      await expect(panel.locator('.message')).toBeInViewport({ ratio: 0.99 })
+      expect(await panel.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(2)
+      await page.evaluate(() => document.exitFullscreen())
+      await expect(panel.locator('.message')).toHaveCount(0)
+    }
+  }
+})
 test('blocked fullscreen keeps the manual controls visible', async ({ page }) => {
   await page.goto('http://127.0.0.1:4187/demo/#en')
   await page.evaluate(() => {

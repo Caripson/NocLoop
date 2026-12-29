@@ -402,6 +402,18 @@
 .wall.vertical .dense {
   grid-template-columns: 1fr;
 }
+/* The rehearsal shows two groups of up to nine services. Keep opposite
+   rows aligned when one public name or translated status needs two lines. */
+@media (min-width: 851px) and (min-aspect-ratio: 1/1) {
+  .wall:not(.vertical) .dense {
+    row-gap: 0;
+  }
+  .wall:not(.vertical) .dense > div {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: 1 / span 10;
+  }
+}
 /* The full-size display gets larger status and detail text. A miniature
    editor preview and the demo transport keep their own scale. */
 @media (min-width: 1200px) and (min-aspect-ratio: 3/2) and (max-aspect-ratio: 19/10) {
@@ -419,8 +431,23 @@
   }
   .capture .dense .metric,
   .wall:fullscreen .dense .metric {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.12fr) 5.6em 3.4em;
     min-height: 2.08em;
     padding-block: 0.31em;
+  }
+  :is(.capture .wall, .wall:fullscreen) .patrol-body:has(.dense) {
+    padding-block: 0.8em;
+    gap: 0.48em;
+  }
+  :is(.capture .wall, .wall:fullscreen) .patrol-body:has(.caution),
+  .wall:fullscreen:has(.message) .patrol-body:has(.dense) {
+    padding-block: 0.55em;
+    gap: 0.38em;
+  }
+  :is(.capture .wall, .wall:fullscreen) .patrol-body:has(.caution) .dense .metric,
+  .wall:fullscreen:has(.message) .dense .metric {
+    min-height: 1.7em;
+    padding-block: 0.16em;
   }
 }
 @media (min-aspect-ratio: 19/10) {
