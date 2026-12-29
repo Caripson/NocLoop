@@ -8,7 +8,26 @@ import { analyze } from '../scripts/results.ts'
 import { Pictures, png } from '../apps/companion/images.ts'
 import { blank } from '../apps/web/vault.ts'
 import { replay } from '../fixtures/scenario.ts'
-import { checkLocalImages, checkWebImages } from '../scripts/soak-images.ts'
+import { checkLocalImages, checkWebImages, isLocalImage } from '../scripts/soak-images.ts'
+
+test('a same-origin local preview is distinct from a network request', () => {
+  const origin = 'http://127.0.0.1:4187'
+  const url = 'blob:' + origin + '/synthetic'
+  assert.equal(isLocalImage(url, 'image', 'GET', origin), true)
+  assert.equal(isLocalImage(url, 'fetch', 'GET', origin), false)
+  assert.equal(isLocalImage(url, 'image', 'POST', origin), false)
+  for (const raw of [
+    url + '?x',
+    url + '#x',
+    origin + '/synthetic',
+    'blob:' + origin + '0/synthetic',
+    'blob:https://example.invalid/synthetic',
+    'blob:null/id',
+    'data:image/png;base64,',
+  ]) {
+    assert.equal(isLocalImage(raw, 'image', 'GET', origin), false)
+  }
+})
 
 test('unsupported engine metrics stay unknown and a finished run can still fail', () => {
   const dir = mkdtempSync(join(tmpdir(), 'nocloop-results-'))

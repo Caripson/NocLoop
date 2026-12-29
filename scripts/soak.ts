@@ -12,7 +12,7 @@ import { active, empty, select, mapping } from '../packages/core/engine.ts'
 import type { Model } from '../packages/contracts/model.ts'
 import { normalizeMonitor } from '../packages/core/provider.ts'
 import { serve } from './server.ts'
-import { checkLocalImages, checkWebImages } from './soak-images.ts'
+import { checkLocalImages, checkWebImages, isLocalImage } from './soak-images.ts'
 import { brand } from '../brand.ts'
 
 const value = (arg: string, defaultValue: string) =>
@@ -262,7 +262,9 @@ async function run(kind: 'local' | 'web') {
     await page.route('**/*', async (r) => {
       const req = r.request(),
         url = req.url()
-      if (url.startsWith(origin + '/') && req.method() === 'GET') return r.continue()
+      if (isLocalImage(url, req.resourceType(), req.method(), origin)) return r.continue()
+      if (url.startsWith(origin + '/') && req.method() === 'GET' && !(await req.allHeaders()).authorization)
+        return r.continue()
       if (
         !local &&
         url.startsWith('https://api.uptimerobot.com/v3/') &&

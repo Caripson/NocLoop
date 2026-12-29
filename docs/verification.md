@@ -274,3 +274,11 @@ Each run had one initial launch and 12 real restarts. Three concurrent incidents
 These are cold-start timings on the development Mac. The incident timing budget uses a different measurement. The synthetic restarts do not validate device boot or a physical screen.
 
 Båda färglägena klarade omstarterna. Företagsprofilen behöll sina färger medan standardprofilen följde användarens val. Tangentbordsstyrning och låsning testades i webbläsare. Fysisk TV, riktiga användare och omstart av själva datorn återstår.
+
+## Cross-engine rehearsal · 2026-12-29
+
+The first timed WebKit browser rehearsal rejected two image loads. An isolated image test showed that Playwright in WebKit passes a page's own local `blob:` images through its request interceptor. Blocking the locally generated SVG prevented two PNG captures. The synthetic harness now allows only same-origin blob images loaded with GET and continues to block unrelated traffic. Repeating one incident and recovery in WebKit and Firefox returned one confirmed incident, two reports, two valid PNGs and zero unexpected requests in each edition. No provider traffic was used.
+
+Cross-engine logs count the nodes attached to the document separately from Chromium's total DOM counters. Unsupported heap or listener metrics are unknown. The results command now reports failure when a finished run contains a crash, an unexpected request, an invalid readback, a fixture budget breach or another recorded error. Old logs that predate the engine field were all collected using Chromium.
+
+A comparison with a clean clone also found user and group names in the previous local tar headers and a checkout-dependent root name in the SBOM. The package now normalises those values. Neither archive was deployed.

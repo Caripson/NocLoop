@@ -4,6 +4,14 @@ import { digest } from '../apps/companion/storage.ts'
 import type { Data } from '../apps/web/vault.ts'
 import type { Model } from '../packages/contracts/model.ts'
 
+// WebKit routes blob-backed SVG previews through the Playwright interceptor.
+// Only an image owned by this page may pass, never an HTTP request.
+export function isLocalImage(raw: string, type: string, method: string, origin: string) {
+  if (type !== 'image' || method !== 'GET' || !raw.startsWith('blob:')) return false
+  const url = new URL(raw)
+  return url.origin === origin && !url.search && !url.hash
+}
+
 const keyFor = (id: string, phase: string, created: number) => digest(JSON.stringify([id, phase, created]))
 const keyOf = (p: Model['reports'][number]) => keyFor(p.key, p.phase, p.created)
 
