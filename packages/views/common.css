@@ -1,0 +1,24 @@
+@font-face{font-family:Inter;src:url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Plex;src:url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');font-weight:500;font-display:swap}
+:root{--ink:#17201f;--muted:#586460;--paper:#f7f8f4;--accent:#fa552e;--line:#dce1dc;--mono:Plex,ui-monospace,monospace;font:16px/1.55 Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper);font-synthesis:none;letter-spacing:-.015em;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,figure,dl,dd{margin:0}
+svg{display:block;width:1.22em;height:1.22em;flex:none}
+a{color:inherit;text-underline-offset:.2em}
+button,input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit;min-width:0}
+button,.btn{cursor:pointer;min-height:44px;background:white;border:1px solid #c9d1cc;color:var(--ink);font-weight:560;padding:.62em 1em;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.55em;border-radius:9px;line-height:1.35;transition:background .15s,box-shadow .15s}
+button:hover,.btn:hover{background:#edf0eb}
+:focus-visible{outline:3px solid #2260d4;outline-offset:3px}
+button:disabled{opacity:.55;cursor:not-allowed}
+.primary,.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.primary:hover,.btn.primary:hover{background:#35423f}
+.lang{font:500 14px var(--mono);letter-spacing:.03em}
+.brand{font-size:23px;font-weight:720;letter-spacing:-.06em;text-decoration:none;display:inline-flex;align-items:center;gap:.42em}
+.mark{width:1.48em;height:1.48em;color:var(--accent)}
+.eyebrow{font:500 .78rem var(--mono);letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:.7em}
+.eyebrow:before{content:"";width:.65em;height:.65em;border-radius:50%;background:var(--accent)}
+.flex{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.end{margin-left:auto}
+.muted{color:var(--muted)}
+h1,h2,h3{letter-spacing:-.045em;line-height:1.15;font-weight:640}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

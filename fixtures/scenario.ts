@@ -13,7 +13,8 @@ function names(l:Lang){
 function initial(lang:Lang){
  const m=empty(lang)
  const services=Array.from({length:50},(_,i)=>{
- const n=names(lang)[i===16?1:i===17?2:i===34?4:(i*5)%18]
+ const ix=i<16?i*5%18:i<34?((i-16)+1)%18:((i-34)+4)%18
+ const n=ix===4&&i!==34?(lang==='sv'?'Butiksportal':'Store portal'):names(lang)[ix]
  const s=mapping({name:n,id:String(i+1)} as Observation,lang)
  return {...s,site:site(i),customer:i<34?'Fjord':'Lumen',priority:i===34?1:i===17?3:2,dependencies:i===17?['17']:[],supplier:i===34?'Atlas Cloud':'Nordlink',owner:i===34?(lang==='sv'?'Plattformsteam':'Platform team'):(lang==='sv'?'Nätjour':'Network on-call'),next:i===34?(lang==='sv'?'Kontrollera API-loggen':'Review the API log'):(lang==='sv'?'Kontrollera reservlänken':'Check the backup link'),approved:true}
  })

@@ -52,7 +52,7 @@ test('pagination, empty middle page, replay, explicit detail, only two steady ca
  assert.equal(h.calls[8],base+'incidents/'+raw.id)
 })
 test('untrusted cursor, schema drift and mixed pages fail closed',async()=>{
- for(const bad of ['https://example.invalid/v3/monitors?cursor=2','/v3/user/me?cursor=2','?cursor=bad','?cursor=2&extra=1','?cursor=1&cursor=1','?cursor=1#x','',undefined]){
+ for(const bad of ['https://example.invalid/v3/monitors?cursor=2','/v3/user/me?cursor=2','?cursor=bad','?cursor=2&extra=1','?cursor=1&cursor=1','?cursor=1#x','']){
  const h=harness(page(bad,mon))
  assert.equal((await h.scheduler.poll(h.m,h.signal)).error,'format')
  assert.equal(h.calls.length,1)
@@ -117,4 +117,12 @@ test('lost detail and partial sync preserve an open incident, retry resumes with
  const c=await p.scheduler.poll(p.m,p.signal)
  assert.equal(c.error,'rate');p.advance()
  assert.equal((await p.scheduler.poll(c,p.signal)).error,null)
+})
+test('live envelope variants require exact path and unambiguous end',async()=>{
+ const h=harness(page(base+'monitors/?limit=50&cursor=1'),{data:[]},{data:[mon]})
+ assert.equal((await h.scheduler.poll(h.m,h.signal)).error,null)
+ for(const obj of [{data:Array(50).fill(mon)},{data:[mon],next_cursor:'1'}]){
+ const q=harness(obj)
+ assert.equal((await q.scheduler.poll(q.m,q.signal)).error,'format')
+ }
 })

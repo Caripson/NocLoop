@@ -22,3 +22,13 @@ Recruit five first-time operators per mode. Prepare browser, network and monitor
 |Anonymous run|Mode / comparison|Setup s|Service / owner / action correct|Response s|Preview s|Errors and instructions|
 |---|---|---|---|---|---|---|
 |Pending / Ej genomfört|—|—|—|—|—|—|
+
+## Approved local read on 2026-12-29 · Node 24.24.0
+
+Observed, one owner-confirmed read-only credential, account tier and region unknown. No induced faults. First read revealed two schema differences. Short terminal pages omitted nextLink and a monitor successor used /v3/monitors/ with a numeric cursor. Regression tests cover both. A full page without a terminator remains ambiguous. The API returned no reliable success timestamp. A resolved Downtime summary had string ID, numeric cause, linked monitor and parseable timestamp strings. Detail omitted monitor and type. No open event available to verify live onset or incident transitions.
+
+After adaptation, six authorized GETs returned HTTP 200. Time to response headers in ms, one sample each: monitors 336, open incidents 84, bounded history 204, detail 103, uptime 122, response time 150. Readable quota 10, remaining 9 to 4, reset 60. No account data, keys or bodies retained in this log. Explicitly separate local measurements from hosted CORS, provider detection and DOM paint latency.
+
+## Approved local browser origin · 2026-12-29
+
+Observed on this Mac with the built static project path served over loopback HTTP. Fresh ephemeral profiles created encrypted vaults and connected directly to UptimeRobot. Chromium 161, WebKit 27.2 and Firefox 162 each completed two readable list requests. No proxy or CORS override. No snapshots, HAR or traces recorded. Firefox ran with an isolated Playwright test application profile root due to [macOS 27 startup issue](https://github.com/microsoft/playwright/issues/42768). The deployed HTTPS origin, CORS on detail/statistics and errors, exposed quota headers and a real open incident remain unverified. These samples do not certify Pages.

@@ -47,7 +47,7 @@ function cursor(raw:unknown,url:URL,monitor:boolean){
  if(typeof raw!=='string'||raw.length>2048)return invalid()
  let u:URL
  try{u=new URL(raw,url)}catch{return invalid()}
- if(u.origin!==url.origin||u.pathname!==url.pathname||u.hash||u.username||u.password)return invalid()
+ if(u.origin!==url.origin||(u.pathname!==url.pathname&&u.pathname!==url.pathname+'/')||u.hash||u.username||u.password)return invalid()
  for(const [k,v] of u.searchParams){
  if(u.searchParams.getAll(k).length!==1||k!=='cursor'&&url.searchParams.get(k)!==v)return invalid()
  }
@@ -122,7 +122,9 @@ export class UptimeRobot implements MonitoringProviderV1{
  }
  const r=record(await this.read(u,ctx))
  if(!Array.isArray(r.data)||r.data.length>200)return invalid()
- const next=cursor(r.nextLink,u,path==='monitors')
+ // Observed v3 omits nextLink on a short final page. Reject ambiguous full pages and schema drift.
+ const terminal=!('nextLink' in r)&&Object.keys(r).length===1&&r.data.length<50
+ const next=terminal?null:cursor(r.nextLink,u,path==='monitors')
  return {data:r.data.map(x=>parse(x)),received:this.clock(),cursor:next,complete:next===null}
  }
  listMonitors(page:string|null,ctx:Context){return this.list('monitors',null,page,ctx,normalizeMonitor)}

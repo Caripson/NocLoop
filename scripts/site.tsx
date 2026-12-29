@@ -1,0 +1,81 @@
+import {mkdirSync,writeFileSync} from 'node:fs'
+import {renderToString} from 'preact-render-to-string'
+import {ArrowRight,ArrowUpRight,Monitor,ShieldCheck,HardDrive,Play,LockKeyhole,Check,Activity,Download,ChevronRight,MonitorCheck,FolderLock,RotateCcw} from 'lucide-preact'
+import {brand as b} from '../brand.ts'
+import {tx} from '../packages/views/format.ts'
+import type {Lang} from '../packages/contracts/model.ts'
+const git='https://github.com/'+b.repo
+const base=process.env.SITE_URL??'https://'+b.repo.split('/')[0].toLowerCase()+'.github.io'+b.base
+if(!/^https:\/\/[a-zA-Z0-9._/-]+\/$/.test(base))throw Error('SITE_URL')
+function site(lang:Lang,page:string){
+ const t=tx(lang),en=lang==='en'
+ const root=(en?'../':'')+(page?'../':'')||'./'
+ const home=root+(en?'en/':'')
+ const app=root+'app/#'+lang, demo=root+'demo/#'+lang,guide=home+'guide/'
+ const open=t('Öppna appen','Open app'),install=t('Installera lokalt','Install locally'),tour=t('Prova demo','Try demo')
+ const privacy=t('Integritet','Privacy'),modes=t('Jämför driftformer','Compare modes')
+ const logo=<a class="brand" href={home}><img src={root+'mark.svg'} alt="" width="34" height="34"/>{b.name}</a>
+ const hero=<a class="btn primary" href={app}>{open}<ArrowRight/></a>
+ const images=(mode:string)=>root+'screens/'+mode+'-'+lang+'.webp'
+ const credit=t('Skapad av','Created by')+' '+b.author
+ const intro=t('Koppla dina mätpunkter i UptimeRobot till en gemensam skärm. Vid ett avbrott ser du direkt vilken tjänst som berörs, vem som ansvarar och vad ni ska göra.','Connect your UptimeRobot monitors to one shared display. When a service goes down, see who owns it and what to do next.')
+ const copy=t('Webbappen kräver en modern webbläsare med säker lagring, en egen skrivskyddad UptimeRobot-nyckel och en öppen, upplåst flik. En stängd eller fryst flik kan inte bevaka dina tjänster. Behåll leverantörens egna larm.','The web app needs a modern browser with secure storage, your own read-only UptimeRobot key and an open, unlocked tab. A closed or frozen tab cannot watch services. Keep provider alerts enabled.')
+ const privacyText=t('NocLoop har ingen server för dina uppgifter och ingen telemetri. Nyckeln går direkt till UptimeRobot över HTTPS. Leverantörens egna villkor gäller. GitHub Pages tar emot vanliga webbförfrågningar och loggar IP-adresser. Lösenfrasen stannar på din enhet.','NocLoop operates no data backend and collects no analytics. Your key goes directly to UptimeRobot over HTTPS under its terms. GitHub Pages receives normal hosting requests and logs IP addresses. Your passphrase stays on your device.')
+ const steps=[
+ [t('Patrull','Patrol'),t('Låt skärmen växla mellan platser och tjänster. Okänd mättid visas alltid som osäker.','Rotate through sites and services. Unknown probe age always stays uncertain.'),'patrol'],
+ [t('Incident','Incident'),t('Ett bekräftat avbrott stoppar rotationen. Högst prioritet visas först.','A confirmed outage interrupts the rotation. The most urgent incident takes priority.'),'incident'],
+ [t('Återställning','Recovery'),t('Se hur länge avbrottet varade. Efter 30 sekunder fortsätter nästa vy.','Check the duration. After 30 seconds the next view resumes.'),'recovery']]
+ return <>
+ <a class="skip" href="#main">{t('Till innehållet','Skip to content')}</a>
+ <header class="mast wrap">{logo}<nav><a href={home+'#loop'}>{t('Så fungerar det','How it works')}</a><a href={home+'#compare'}>{t('Driftformer','Modes')}</a><a href={guide}>{t('Guide','Guide')}</a><a href={git}>GitHub <ArrowUpRight/></a></nav><div class="end flex"><a class="switch" lang={en?'sv':'en'} href={root+(en?'':'en/')+page}>{en?'SV':'EN'}</a>{hero}</div></header>
+ <main id="main">
+ {!page?<><section class="hero wrap"><div class="pitch">
+ <span class="eyebrow">{t('Öppen källkod · Driftövervakning','Open source · Operations display')}</span>
+ <h1>{t('Se avbrottet.','Spot outages.')}<br/>{t('Agera direkt','Act quickly')}<em>.</em></h1>
+ <p>{intro}</p>
+ <div class="actions">{hero}<a class="btn" href={demo}><Play/>{tour}</a></div>
+ <a class="install" href={guide}><Download/>{install}<ChevronRight/></a>
+ </div>
+ <figure class="specimen"><div class="grid-bg"></div><div class="glass"><img fetchPriority="high" src={images('incident')} width="1600" height="900" alt={t('Exempel på avbrott i betalväxeln. Nätjouren ska kontrollera reservlänken.','Sample payment gateway outage. Network on-call should check the backup link.')}/></div>
+ <figcaption><span><span class="led"></span>{t('Exempelvy','Sample view')}</span><span>02 / 03 &nbsp; {t('Incident','Incident')}</span></figcaption></figure>
+ </section>
+ <div class="band"><div class="wrap features"><div><Monitor/><span>{t('Direkt i webbläsaren','Runs in your browser')}</span></div><div><FolderLock/><span>{t('Krypterad lokal lagring','Encrypted browser storage')}</span></div><div><ShieldCheck/><span>{t('Ingen telemetri','No telemetry')}</span></div></div></div>
+ <section class="wrap block" id="loop"><span class="eyebrow">{t('Så fungerar det','How it works')}</span><h2>{t('Från överblick till åtgärd','From overview to action')}</h2><div class="steps">{steps.map(([title,text,mode],i)=><article><a href={images(mode)}><img loading="lazy" src={images(mode)} width="1600" height="900" alt={t('Simulerad TV-vy för ','Simulated TV showing ')+title}/></a><h3><span>0{i+1}</span> {title}</h3><p>{text}</p></article>)}</div></section>
+ <section class="wrap block" id="compare"><span class="eyebrow">{modes}</span><h2>{t('Var ska skärmen köras?','Where will your display run?')}</h2>
+ <div class="modes">{[true,false].map(browser=><article>{browser?<MonitorCheck/>:<HardDrive/>}<h3>{browser?t('I webbläsaren','In the browser'):t('På en lokal enhet','On a local device')}</h3>
+ <p>{browser?copy:t('En bakgrundstjänst på din dator eller Raspberry Pi fortsätter läsa mätpunkterna när webbläsaren stängs. Kräver Node.js och en lokal installation.','A companion on your computer or Raspberry Pi continues reading monitors with the browser closed. Requires Node.js and local installation.')}</p>
+ <ul>{(browser?[t('Ingen installation','No installation'),t('Krypterat valv i webbläsarprofilen','Encrypted profile vault'),t('Lås upp efter omstart','Unlock after restart')]:[t('Starta med operativsystemet','Start with your operating system'),t('Privat journal på disk','Private on-disk journal'),t('Skrivskyddad skärm och parkopplad operatör','Read-only display and paired operator')]).map(s=><li><Check/>{s}</li>)}</ul>
+ {browser?hero:<a href={guide} class="btn">{install}<ArrowRight/></a>}</article>)}</div>
+ <p class="footnote">{t('Båda lägena visar incidenter och skapar rapporter utan utskick. UptimeRobot Free har normalt upp till 50 mätpunkter med fem minuters kontrollintervall. Tätare hämtning ger inte fler mätningar.','Both modes display incidents and generate reports without sending them. UptimeRobot Free typically offers up to 50 monitors with five-minute checks. More frequent polling does not create new probes.')} <a href="https://uptimerobot.com/pricing/">{t('Se aktuella villkor','Check current plans')}</a>.</p></section>
+ <section id="privacy" class="wrap block prose"><h2>{privacy}</h2><p>{privacyText}</p><p>{t('Inställningar, nyckel, mätvärden och incidenter lagras krypterat i IndexedDB i webbappen. Rensar du webbplatsdata eller glömmer lösenfrasen kan du förlora åtkomsten. Spara en krypterad säkerhetskopia.','Settings, key, readings and incidents are encrypted in IndexedDB in the web edition. Clearing site data or forgetting the passphrase can cost you access. Keep an encrypted backup.')}</p><a href={home+'about/'}>{t('Mer om NocLoop','About NocLoop')}</a></section></>:
+ <article class="wrap prose block reading"><a href={home}>← {t('Till startsidan','Back home')}</a>
+ {page==='guide/'?<><h1>{t('Kom igång','Getting started')}</h1><h2>{t('Webbappen','Browser')}</h2><p>{copy}</p>
+ <ol>{(en?['Open the app and create a passphrase of at least 12 characters. There is no password reset.','Enter your own read-only v3 token. Review monitors, select services and replace labels with public aliases before TV use.','Set owners and actions. Choose the rotation, start the wall and keep it unlocked. A missing successful probe time remains neutral.','Export an encrypted backup before clearing site data or switching origins. Restore into an empty profile and re-enter your token.']:['Öppna appen och välj en lösenfras med minst 12 tecken. Den kan inte återställas.','Ange din skrivskyddade v3-nyckel. Välj tjänster och byt ut privata namn mot publika alias före TV-visning.','Ange ansvariga och åtgärder. Välj rotation, starta driftvyn och håll fliken upplåst. Utan mättid visas neutral status.','Exportera en krypterad kopia innan du rensar data eller byter webbplats. Återläs i en tom profil och ange nyckeln igen.']).map(s=><li>{s}</li>)}</ol>
+ {hero}<h2>{install}</h2><p>{t('Du behöver Git, Node.js 24 och npm. Kör i en terminal på enheten. Ange bara en skrivskyddad nyckel vid den dolda frågan.','You need Git, Node.js 24 and npm. Run these commands on the display device. Enter only a read-only token at the hidden prompt.')}</p>
+ <pre>{'git clone '+git+'.git\ncd '+b.name+'\nnpm ci\nnpm run setup:local\nnpm run start:local'}</pre>
+ <p>{t('Öppna http://127.0.0.1:4178 på samma enhet. Använd en separat webbläsarprofil för operatören. Kör följande i en andra terminal för engångskoden.','Open http://127.0.0.1:4178 on the same device. Use a separate operator profile. Run this in another terminal for a pairing code.')}</p><pre>npm run pair</pre>
+ <p><a href={git+'/blob/main/docs/operations.md'}>{t('Autostart, Docker, Pi och återställning','Startup, Docker, Pi and recovery')}</a></p><h2>{privacy}</h2><p>{privacyText}</p></>:<>
+ <h1>{t('Om','About')} {b.name}</h1><p>{credit}. MIT · {b.version}</p><h2>{t('Arkitektur och stöd','Architecture and support')}</h2><p>{t('Webbläsaren och den lokala tjänsten använder samma incidentregler och samma TV-vy. UptimeRobot v3 är den enda skarpa källan. Inga utskick finns i den här versionen. För obemannad drift krävs den lokala tjänsten.','The browser and companion share incident rules and a TV view. UptimeRobot v3 is the only live source. This version sends no alerts externally. Unattended operation requires the companion.')}</p>
+ <p>{t('Förhandsversion. Tester på TV, långtidstest och kontroll på den slutliga webbplatsen återstår. Använd leverantörens vy om du bara behöver aktuell status.','Preview. Physical TV, endurance and final origin verification remain open. Prefer the provider dashboard if all you need is current status.')}</p><p>{privacyText}</p><p><a href={git+'/blob/main/CHANGELOG.md'}>{t('Versionshistorik','Release notes')}</a> · <a href={git+'/blob/main/CONTRIBUTING.md'}>{t('Bidra','Contribute')}</a> · <a href={git+'/blob/main/docs/verification.md'}>{t('Verifiering','Verification')}</a></p></>}
+ </article>}
+ </main><footer class="wrap site-footer">{logo}<span>{credit} · MIT</span><a href={home+'#compare'}>{modes}</a><a href={home+'#privacy'}>{privacy}</a><a href={home+'about/'}>{t('Om','About')}</a></footer>
+ </>
+}
+const pages=['','guide/','about/','en/','en/guide/','en/about/']
+const mark='<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#fa552e"/><path d="M7 21h6l4-11 6 20 4-11h6" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+writeFileSync('mark.svg',mark)
+for(const route of [...pages,'app/','demo/','local/']){
+ const isSite=pages.includes(route),lang=route.startsWith('en/')?'en':'sv',t=tx(lang)
+ const page=route.replace(/^en\//,'')
+ const entry=isSite?'site':page==='app/'?'browser':page.slice(0,-1)
+ const title=b.name+' · '+(page==='guide/'?t('Startguide','Start guide'):page==='about/'?t('Om projektet','About'):isSite?t('Driftövervakning på en skärm','Operations wallboard'):entry)
+ const connect=entry==='browser'?'https://api.uptimerobot.com':entry==='local'?"'self'":"'none'"
+ const csp="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; connect-src "+connect+"; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'"
+ const meta=isSite?'<meta name="description" content="'+t('Visa UptimeRobot på en gemensam skärm med avbrott, ansvariga och återställning.','Monitor UptimeRobot on a shared screen with incident, ownership and recovery views.')+'"><link rel="canonical" href="'+base+route+'"><link rel="alternate" hreflang="sv" href="'+base+page+'"><link rel="alternate" hreflang="en" href="'+base+'en/'+page+'"><meta property="og:title" content="'+title+'"><meta property="og:image" content="'+base+'screens/incident-'+lang+'.webp">':'<meta name="robots" content="noindex">'
+ const body=isSite?renderToString(site(lang,page)):'<div id="root"></div><noscript>JavaScript krävs · JavaScript required</noscript>'
+ if(route)mkdirSync(route,{recursive:true})
+ writeFileSync(route+'index.html','<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+'</title>'+meta+'<link rel="icon" href="/mark.svg"></head><body>'+body+'<script type="module" src="/apps/web/'+entry+'.tsx"></script></body></html>')
+}
+mkdirSync('site/generated',{recursive:true})
+writeFileSync('site/generated/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+pages.map(x=>'<url><loc>'+base+x+'</loc></url>').join('')+'</urlset>')
+writeFileSync('site/generated/robots.txt','User-agent: *\nAllow: /\nSitemap: '+base+'sitemap.xml\n')

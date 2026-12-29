@@ -10,3 +10,12 @@ coverage/
 *.key
 .DS_Store
 *.tsbuildinfo
+/index.html
+/en/
+/app/
+/local/
+/guide/
+/demo/
+/about/
+/mark.svg
+/site/generated/

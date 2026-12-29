@@ -13,7 +13,7 @@ export function mapping(o:Observation,lang:Lang):Service{
 export function maintained(s:Service,at:number){return !!s.maintenance&&s.maintenance.from<=at&&at<s.maintenance.to}
 export function stale(m:Model,now:number,p=defaults){return m.last===null||now<m.last||now-m.last>=2*p.poll+p.grace}
 export const reliable=(m:Model,now:number,p=defaults)=>!m.error&&!stale(m,now,p)
-export function health(m:Model,s:Service,now:number,p=defaults){
+export function health(m:Model,s:Service,now:number,p=defaults):"down"|"maintenance"|"unknown"|"paused"|"starting"|"config"|"suspect"|"neutral"|"up"{
  if(m.incidents.some(i=>i.monitor===s.id&&i.end===null&&i.confirmed!==null))return 'down'
  if(maintained(s,now))return 'maintenance'
  const o=m.observations.find(v=>v.id===s.id)
@@ -65,6 +65,9 @@ export function reduce(previous:Model,event:Event,policy:Policy,now:number){
    next.incidents=next.incidents.map(v=>v===i?{...v,...(e.type==='ack'?{ack:now}:{snooze:until})}:v)
   }
   next.audit=[...next.audit,{at:now,action:e.type==='configure'?'mapping' as const:e.type,target:e.type==='configure'?e.config.active:e.target,until,by:e.by,note:e.note}].slice(-2000)
+  if(e.type==='configure'&&next.error==='cold'&&previous.last!==null&&reliable(previous,now,policy)&&next.config.services.every(s=>previous.observations.some(o=>o.id===s.id))){
+   return reduce(next,{type:'sync',at:previous.last,monitors:previous.observations,events:previous.outages},policy,now)
+  }
   return {next,decisions}
  }
  if(!Number.isSafeInteger(event.at)||event.at>now||now-event.at>=policy.poll*2+policy.grace)return fail('clock')
