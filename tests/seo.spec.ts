@@ -150,6 +150,25 @@ test.describe('public pages without client JavaScript', () => {
   })
 })
 
+test('opening tools never attempts dynamic code under the strict script policy', async ({ page }) => {
+  const violations: string[] = []
+  await page.exposeFunction('policyIssue', (directive: string) => {
+    violations.push(directive)
+  })
+  await page.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (event) => {
+      const report = (window as Window & { policyIssue?: (rule: string) => void }).policyIssue
+      report?.(event.effectiveDirective + ' ' + event.blockedURI)
+    }),
+  )
+  for (const path of tools) {
+    await page.goto(root + path)
+    await page.locator('h1').first().waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    expect(violations, path).toEqual([])
+  }
+})
+
 test('the Pages hostname explains shared storage before vault setup', async ({ page }) => {
   const site = 'https://nocloop-preview.github.io' + brand.base
   await page.route('**/*', async (route) => {

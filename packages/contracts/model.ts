@@ -2,6 +2,10 @@ import { z } from 'zod'
 import { validLogo, logoLimit } from './logo.ts'
 import { languages } from './language.ts'
 
+// Skip Zod's dynamic code probe before the first object schema is created.
+// Hosted, companion and offline views all forbid eval in their script policy.
+z.config({ jitless: true })
+
 export const id = z.string().regex(/^[A-Za-z0-9_-]{1,96}$/)
 export const time = z.int().min(0).max(8640000000000000)
 export const label = z

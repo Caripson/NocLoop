@@ -16,6 +16,13 @@ jobs:
     if: github.ref == 'refs/heads/main' && inputs.reviewed_sha == github.sha && vars.NOCLOOP_PAGES_APPROVED == github.sha && vars.NOCLOOP_SITE_URL != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # Match the browser revisions to the Playwright version in package-lock.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      options: --shm-size=1g
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,7 +37,7 @@ jobs:
       - run: npm run build
         env:
           SITE_URL: ${{ vars.NOCLOOP_SITE_URL }}
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright install --list
       - run: npm run test:e2e
       - run: npm run package:preview
       - name: Stage only the checksummed release files
