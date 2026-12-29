@@ -2,6 +2,7 @@ import { build } from 'vite'
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { brand } from '../brand.ts'
+import { licenses } from './notices.ts'
 const result = await build({
   configFile: false,
   envDir: false,
@@ -36,7 +37,9 @@ writeFileSync(
     brand.name +
     ' · Demo</title><style>' +
     css +
-    '</style><div id="root"></div><script>' +
+    '</style><div id="root"></div><details class="credits"><summary>Licenser · Licenses</summary><pre>' +
+    licenses(true).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') +
+    '</pre></details><script>' +
     js +
     '</script></html>',
 )

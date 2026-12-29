@@ -73,6 +73,16 @@ body {
 .transport p {
   color: #54605b;
 }
+.credits {
+  margin: 0 auto;
+  padding: 1.5rem 3vw;
+  max-width: 1780px;
+  font-size: 0.9rem;
+}
+.credits pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 680px) {
   .demo-nav {
     gap: 0.65em;

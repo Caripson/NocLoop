@@ -219,7 +219,13 @@ export async function start(options: Options) {
             return json(res, 200, { model: m, csrf: session.csrf, until: session.until })
           }
           const file =
-            path === '/' ? 'local/index.html' : /^\/assets\/[a-zA-Z0-9_.-]+$/.test(path) ? path.slice(1) : ''
+            path === '/'
+              ? 'local/index.html'
+              : path === '/licenses.txt'
+                ? 'licenses.txt'
+                : /^\/assets\/[a-zA-Z0-9_.-]+$/.test(path)
+                  ? path.slice(1)
+                  : ''
           if (!file || !mime[extname(file)]) return json(res, 404)
           const data = readFileSync(resolve('dist-local', file))
           res.writeHead(200, { ...headers, 'Content-Type': mime[extname(file)] })

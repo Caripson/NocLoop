@@ -1,4 +1,5 @@
-import { cpSync, writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs'
+import { cpSync, writeFileSync, mkdirSync } from 'node:fs'
+import { licenses } from './notices.ts'
 import { z } from 'zod'
 import {
   modelSchema,
@@ -17,26 +18,7 @@ if (!local) {
   cpSync('mark.svg', 'dist/mark.svg')
   writeFileSync('dist/.nojekyll', '')
 }
-const notices = [
-  '@fontsource-variable/inter',
-  '@fontsource/ibm-plex-mono',
-  'lucide-preact',
-  'json-bigint',
-  'bignumber.js',
-  'preact',
-  'zod',
-]
-let text = readFileSync('LICENSE', 'utf8')
-for (const n of notices) {
-  const root = 'node_modules/' + n + '/'
-  const pkg = JSON.parse(readFileSync(root + 'package.json', 'utf8'))
-  const file = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENCE.md', 'LICENSE-MIT'].find((f) =>
-    existsSync(root + f),
-  )
-  if (!file) throw Error('Missing notice: ' + n)
-  text += '\n\n' + n + ' ' + pkg.version + ' · ' + pkg.license + '\n' + readFileSync(root + file, 'utf8')
-}
-writeFileSync(target + '/licenses.txt', text)
+writeFileSync(target + '/licenses.txt', licenses())
 mkdirSync('artifacts/schemas', { recursive: true })
 for (const [name, schema] of Object.entries({
   model: modelSchema,

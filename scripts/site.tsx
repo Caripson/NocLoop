@@ -368,7 +368,9 @@ function site(lang: Lang, page: string) {
       </main>
       <footer class="wrap site-footer">
         {logo}
-        <span>{credit} · MIT</span>
+        <span>
+          {credit} · <a href={root + 'licenses.txt'}>{t('MIT och licenser', 'MIT and licenses')}</a>
+        </span>
         <a href={home + '#compare'}>{modes}</a>
         <a href={home + '#privacy'}>{privacy}</a>
         <a href={home + 'about/'}>{t('Om', 'About')}</a>

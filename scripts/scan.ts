@@ -15,7 +15,8 @@ const git = existsSync('.git')
   ? execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
   : []
 const dist = files('dist')
-for (const file of [...git, ...dist, ...files('dist-local')]) {
+const offline = 'artifacts/' + brand.name + '-demo.html'
+for (const file of [...git, ...dist, ...files('dist-local'), offline]) {
   requireCondition(!/(?:^|\/)\.env|\.key$|\.pem$|\.log$|\.vault$|\.har$/.test(file), 'Private file: ' + file)
   const body = readFileSync(file, 'utf8')
   requireCondition(
@@ -24,6 +25,16 @@ for (const file of [...git, ...dist, ...files('dist-local')]) {
     ),
     'Potential credential in ' + file,
   )
+  if (file === offline)
+    requireCondition(
+      body.includes("connect-src 'none'") &&
+        body.includes("script-src 'sha256-") &&
+        !/api\.uptimerobot\.com|indexedDB|BroadcastChannel|localhost|127\.0\.0\.1|unsafe-inline|unsafe-eval/i.test(
+          body,
+        ),
+      'Offline isolation',
+    )
+  if (file.endsWith('licenses.txt')) requireCondition(body.includes('Lato · OFL-1.1'), 'Missing font license')
   if (!dist.includes(file)) continue
   if (file.endsWith('.js')) {
     requireCondition(
