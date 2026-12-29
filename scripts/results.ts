@@ -1,10 +1,14 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { join } from 'node:path'
 type RecordLine = {
   time: string
   kind?: string
   sha?: string
   minute?: number
+  ageMs?: number
+  failed?: boolean
+  firstObservationToFrameMs?: number
   tree?: { cpu: number; rssMiB: number }
   crashes?: number
   issues?: number
@@ -33,7 +37,11 @@ function quantile(values: number[], q: number) {
   return Math.round(v * 100) / 100
 }
 function analyze(path: string) {
-  const rows: RecordLine[] = readFileSync(path, 'utf8')
+  const raw = existsSync(path)
+    ? readFileSync(path)
+    : gunzipSync(readFileSync(path + '.gz'), { maxOutputLength: 16 * 1024 * 1024 })
+  const rows: RecordLine[] = raw
+    .toString('utf8')
     .trim()
     .split('\n')
     .map((s) => JSON.parse(s))
@@ -43,6 +51,9 @@ function analyze(path: string) {
   const first = steady.filter((v) => v.minute! < 120)
   const last = steady.slice(-60)
   const frames = rows.flatMap((v) => (v.sourceToFrameMs === undefined ? [] : [v.sourceToFrameMs]))
+  const fromMonitor = rows.flatMap((v) =>
+    v.firstObservationToFrameMs === undefined ? [] : [v.firstObservationToFrameMs],
+  )
   const observed = rows.flatMap((v) =>
     v.sourceToObservationMs === undefined ? [] : [v.sourceToObservationMs],
   )
@@ -51,6 +62,16 @@ function analyze(path: string) {
     end = quantile(rss(last), 0.5)
   const recent = rows.at(-1)!
   const status = recent.finished ? recent : samples.at(-1)!
+  if (!status || !samples.length) throw Error('Run has no complete measurements')
+  const restarts = new Set(rows.flatMap((r) => (r.restart === undefined ? [] : [r.restart])))
+  const missing = samples.at(-1)!.minute! + 1 - new Set(samples.map((s) => s.minute)).size
+  const trend = (field: 'heap' | 'dom' | 'listeners' | 'storage') =>
+    [first, last].map((hour) =>
+      quantile(
+        hour.map((v) => v[field]!),
+        0.5,
+      ),
+    )
   const peak = (f: (s: RecordLine) => number) => quantile(samples.map(f), 1)
   return {
     kind: rows[0].kind,
@@ -58,13 +79,18 @@ function analyze(path: string) {
     from: rows[0].time,
     to: recent.time,
     finished: !!recent.finished,
+    failed: rows.some((v) => v.failed),
     elapsedHours: recent.elapsedMs ? recent.elapsedMs / 3600000 : null,
     minutes: samples.length,
     metrics: valid.length,
+    missingMinutes: missing,
+    negativeAgeSamples: samples.filter((s) => s.ageMs !== undefined && s.ageMs < 0).length,
     incidents: status.completed,
     frames: frames.length,
     p95FrameMs: quantile(frames, 0.95),
     maxFrameMs: quantile(frames, 1),
+    p95MonitorToFrameMs: quantile(fromMonitor, 0.95),
+    maxMonitorToFrameMs: quantile(fromMonitor, 1),
     p95ObservedMs: quantile(observed, 0.95),
     maxObservedMs: quantile(observed, 1),
     cpuMedianAfterWarmup: quantile(
@@ -81,9 +107,22 @@ function analyze(path: string) {
     peakDOM: peak((s) => s.dom!),
     peakListeners: peak((s) => s.listeners!),
     maxDriftMs: peak((s) => s.driftMs!),
+    maxDriftOutsideRestartsMs: quantile(
+      samples.filter((v) => !restarts.has(v.minute!) && !restarts.has(v.minute! - 1)).map((v) => v.driftMs!),
+      1,
+    ),
+    hourlyMedians:
+      steady.length < 120
+        ? null
+        : {
+            heapBytes: trend('heap'),
+            dom: trend('dom'),
+            listeners: trend('listeners'),
+            storageBytes: trend('storage'),
+          },
     warningMinutes: samples.filter((v) => v.warning).length,
     thermalWarnings: samples.filter((v) => v.thermal === 'warning').length,
-    restarts: rows.filter((v) => v.restart !== undefined).length,
+    restarts: restarts.size,
     calls: status.calls,
     peakCalls: status.peak,
     crashes: status.crashes,
