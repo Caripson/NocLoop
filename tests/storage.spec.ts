@@ -291,6 +291,8 @@ test('deleting one incident drops only its image and an unexpected record blocks
   await page.locator('[name=displayTitle]').fill('Must not commit')
   await page.getByRole('button', { name: 'Save theme' }).click()
   await expect(page.locator('.notice')).toContainText('Could not save')
+  await expect(page.locator('.notice')).toHaveAttribute('role', 'alert')
+  await expect(page.locator('.notice')).toHaveClass(/save-error/)
   expect(await records(page)).toEqual(altered)
   await page.reload()
   await form(page, phrase)

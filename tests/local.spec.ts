@@ -174,7 +174,11 @@ test('anonymous TV and separate operator, SSE, background restart and recovery',
       if (u.pathname.endsWith('/i42')) return Response.json(i)
       if (u.pathname.includes('/stats/')) return new Response(null, { status: 403 })
       return Response.json({
-        data: u.pathname.endsWith('/monitors') ? [mon] : state === 'DOWN' ? [i] : [],
+        data: u.pathname.endsWith('/monitors')
+          ? [mon, { ...mon, id: 2, friendlyName: 'Hidden other customer', status: 'UP' }]
+          : state === 'DOWN'
+            ? [i]
+            : [],
         nextLink: null,
       })
     },
@@ -207,9 +211,16 @@ test('anonymous TV and separate operator, SSE, background restart and recovery',
     await admin.getByRole('button', { name: 'Save theme' }).click()
     await expect(page.locator('.wall-identity')).toHaveText('Fjord Sverige')
     await admin.getByRole('button', { name: 'Source', exact: true }).click()
-    await admin.getByText('Select all', { exact: true }).click()
+    await admin.getByRole('searchbox', { name: 'Search monitors' }).fill('Local Synthetic')
+    await admin.getByText('Select matches', { exact: true }).click()
+    await expect(admin.getByRole('heading', { name: 'Select services · 1 / 200' })).toBeVisible()
     await admin.getByText('Start wallboard', { exact: true }).click()
     await expect(page.locator('.wall')).toHaveAttribute('data-mode', 'incident')
+    const display = await page.evaluate(async () =>
+      JSON.stringify(await (await fetch('/api/v1/snapshot')).json()),
+    )
+    expect(display).toContain('Local Synthetic')
+    expect(display).not.toContain('Hidden other customer')
     await admin.close()
     await service.close()
     await expect(page.locator('.wall .caution')).toBeVisible({ timeout: 15000 })

@@ -30,7 +30,8 @@ export const zone = z
   })
 export const severity = z.int().min(1).max(4)
 const unique = (values: string[]) => new Set(values).size === values.length
-const ids = z.array(id).max(200).refine(unique)
+export const serviceLimit = 200
+const ids = z.array(id).max(serviceLimit).refine(unique)
 export const serviceSchema = z.strictObject({
   id,
   alias: publicLabel,
@@ -87,7 +88,7 @@ export const profileSchema = z.strictObject({
 export type Profile = z.infer<typeof profileSchema>
 export const configSchema = z
   .strictObject({
-    services: z.array(serviceSchema).max(200),
+    services: z.array(serviceSchema).max(serviceLimit),
     profiles: z.array(profileSchema).min(1).max(24),
     active: id,
     idleMinutes: z.int().min(1).max(720),
@@ -237,10 +238,10 @@ export const modelSchema = z.strictObject({
   incidents: z.array(episode).max(10000),
   audit: z.array(entry).max(2000),
   reports: z.array(packet).max(20000),
-  stats: z.array(statsSchema).max(200),
+  stats: z.array(statsSchema).max(serviceLimit),
   samples: z
     .array(z.strictObject({ id, values: z.array(z.number().nonnegative().nullable()).max(24) }))
-    .max(200),
+    .max(serviceLimit),
   retry: time.nullable(),
   remaining: z.int().min(0).max(8),
   optional: fault.nullable(),

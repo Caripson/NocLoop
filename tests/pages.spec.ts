@@ -6,7 +6,7 @@ const origin = 'http://127.0.0.1:4187'
 const token = 'only-TEST-KEY-012345',
   phrase = 'testing the vault for this device'
 const base = origin + brand.base
-async function fake(c: BrowserContext) {
+async function fake(c: BrowserContext, names = ['TESTCANARY']) {
   const info = {
     calls: 0,
     state: 'UP',
@@ -44,7 +44,6 @@ async function fake(c: BrowserContext) {
     const mon = {
       id: 123,
       status: info.state,
-      friendlyName: 'TESTCANARY',
       interval: 300,
       url: 'DO-NOT-STORE',
     }
@@ -62,17 +61,20 @@ async function fake(c: BrowserContext) {
     if (info.bad) return r.fulfill({ status: 429, headers: { 'Retry-After': '60' } })
     if (route.includes('/stats/')) return r.fulfill({ status: 403 })
     if (route === 'incidents/12345') return r.fulfill({ json: event })
-    const data =
-      route === 'monitors'
-        ? [mon]
-        : route === 'incidents' && u.searchParams.has('status') && down
-          ? [event]
-          : []
+    if (route === 'monitors') {
+      const offset = Number(u.searchParams.get('cursor') ?? 0)
+      const data = names
+        .slice(offset, offset + 100)
+        .map((friendlyName, i) => ({ ...mon, id: mon.id + i + offset, friendlyName }))
+      const nextLink = offset + data.length < names.length ? '?cursor=' + (offset + data.length) : null
+      return r.fulfill({ json: { data, nextLink } })
+    }
+    const data = route === 'incidents' && u.searchParams.has('status') && down ? [event] : []
     return r.fulfill({ json: { data, nextLink: null } })
   })
   return info
 }
-async function create(p: Page) {
+async function connect(p: Page) {
   await p.goto(base + 'app/#en')
   await p.locator('[name=phrase]').fill(phrase)
   await p.locator('[name=repeat]').fill(phrase)
@@ -80,10 +82,136 @@ async function create(p: Page) {
   await p.locator('[name=token]').fill(token)
   await p.getByRole('checkbox').check()
   await p.getByRole('button', { name: 'Connect', exact: true }).click()
+}
+async function create(p: Page) {
+  await connect(p)
   await p.getByRole('button', { name: 'Select all', exact: true }).click()
   await p.getByRole('button', { name: 'Start wallboard' }).click()
   await expect(p.locator('.wall')).toContainText('TESTCANARY')
 }
+test('filtered monitor actions leave other customers alone and surface earlier choices', async ({
+  page,
+  context,
+}) => {
+  const account = await fake(context, ['North API', 'South private', 'North timesheets'])
+  await connect(page)
+  const search = page.getByRole('searchbox', { name: 'Search monitors' })
+  const start = page.getByRole('button', { name: 'Start wallboard' })
+  const add = page.getByRole('button', { name: 'Select matches' })
+  const summary = page.locator('.result-summary')
+  await search.fill(' South ')
+  await add.click()
+  await search.fill('north')
+  await expect(page.locator('.checklist .check')).toHaveCount(2)
+  await expect(summary).toContainText('Selected outside this search · 1')
+  await add.click()
+  await expect(page.getByRole('heading', { name: 'Select services · 3 / 200' })).toBeVisible()
+  await page.getByRole('button', { name: 'Clear matches' }).click()
+  await expect(page.locator('.checklist :checked')).toHaveCount(0)
+  await expect(summary).toContainText('Selected outside this search · 1')
+  await search.fill('Not in the list')
+  await expect(add).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Clear matches' })).toBeDisabled()
+  await expect(summary).toContainText('Matches · 0')
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.getByRole('checkbox', { name: /South private/ })).toBeChecked()
+  await page.getByRole('button', { name: 'Clear selection' }).click()
+  await expect(start).toBeDisabled()
+  await search.fill('nORTh')
+  await add.click()
+  await expect(summary).not.toContainText('Selected outside')
+  await start.click()
+  const wall = page.locator('.wall')
+  await expect(wall).toContainText('North API')
+  await expect(wall).toContainText('North timesheets')
+  await expect(wall).not.toContainText('South private')
+  await page.reload()
+  await unlock(page)
+  await expect(wall).toContainText('North API')
+  await expect(wall).not.toContainText('South private')
+  expect(account.violations).toEqual([])
+})
+
+test('a provider refresh must not silently drop a monitor during first setup', async ({ page, context }) => {
+  const names = ['Team A', 'Team B']
+  const account = await fake(context, names)
+  await connect(page)
+  await page.getByRole('button', { name: 'Select all', exact: true }).click()
+  await expect(page.locator('.checklist :checked')).toHaveCount(2)
+  names.pop()
+  await page.evaluate(() => document.dispatchEvent(new Event('resume')))
+  await expect(page.locator('.checklist input')).toHaveCount(1)
+  await expect(page.getByRole('alert')).toContainText('missing from the latest list')
+  const start = page.getByRole('button', { name: 'Start wallboard' })
+  await expect(start).toBeDisabled()
+  await page.getByRole('button', { name: 'Clear selection' }).click()
+  await page.getByRole('checkbox', { name: /Team A/ }).check()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(start).toBeEnabled()
+  expect(account.violations).toEqual([])
+})
+test('the setup loading message ends on the first monitor list', async ({ page, context }) => {
+  const account = await fake(context)
+  let release!: () => void
+  account.holdMonitor = new Promise<void>((done) => {
+    release = done
+  })
+  try {
+    await connect(page)
+    await expect(page.locator('.forms .pending-sync')).toHaveText('Loading monitors…')
+    await expect(page.locator('.notice')).toHaveCount(0)
+  } finally {
+    release()
+  }
+  await expect(page.locator('.checklist')).toBeVisible()
+  await expect(page.locator('.forms .pending-sync')).toHaveCount(0)
+  await expect(page.locator('.notice')).toHaveCount(0)
+  expect(account.violations).toEqual([])
+})
+test('rate limiting on first connection replaces loading with a warning', async ({ page, context }) => {
+  const account = await fake(context)
+  account.bad = true
+  await connect(page)
+  await expect(page.getByRole('alert')).toContainText('API rate limited')
+  await expect(page.locator('.forms .pending-sync,.forms .notice,.checklist')).toHaveCount(0)
+  expect(account.violations).toEqual([])
+})
+test('large accounts require a deliberate selection across provider pages, with no silent cut-off', async ({
+  page,
+  context,
+}) => {
+  const account = await fake(context, [
+    ...Array.from({ length: 200 }, (_, i) => 'Team A item ' + (i + 1)),
+    'Team B',
+  ])
+  await connect(page)
+  const search = page.getByRole('searchbox', { name: 'Search monitors' })
+  const count = page.getByRole('heading', { name: /Select services/ })
+  const add = page.getByRole('button', { name: 'Select matches' })
+  await expect(page.locator('.checklist input')).toHaveCount(201)
+  await expect(page.getByRole('button', { name: 'Select all', exact: true })).toBeDisabled()
+  await expect(page.locator('.selection-limit')).toContainText('exceed the limit')
+  await expect(count).toContainText('0 / 200')
+  await search.fill('Team B')
+  await add.click()
+  await search.fill('Team A')
+  await expect(count).toContainText('1 / 200')
+  await expect(add).toBeDisabled()
+  await search.fill('Team B')
+  await page.getByRole('button', { name: 'Clear matches' }).click()
+  await search.fill('Team A')
+  await add.click()
+  await expect(page.locator('.checklist input:checked')).toHaveCount(200)
+  await expect(count).toContainText('200 / 200')
+  await search.fill('Team B')
+  await expect(page.locator('.checklist input')).toBeDisabled()
+  await expect(page.locator('.checklist input')).not.toBeChecked()
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await page.locator('.checklist input').first().uncheck()
+  await page.getByRole('checkbox', { name: /Team B/ }).check()
+  await expect(count).toContainText('200 / 200')
+  expect(account.violations).toEqual([])
+})
 async function unlock(p: Page, pass = phrase) {
   await p.locator('[name=phrase]').fill(pass)
   await p.getByRole('button', { name: 'Unlock', exact: true }).click()
@@ -271,6 +399,8 @@ test('a clock rollback does not acknowledge a discarded theme', async ({ page, c
   // The wall clock check can insert a banner as the form moves.
   await page.getByRole('button', { name: 'Save theme' }).press('Enter')
   await expect(page.locator('.notice')).toContainText('Check the device clock')
+  await expect(page.locator('.notice')).toHaveAttribute('role', 'alert')
+  await expect(page.locator('.notice')).toHaveClass(/save-error/)
   await page.getByRole('button', { name: 'Wallboard', exact: true }).click()
   await expect(page.locator('.wall-identity')).toHaveCount(0)
   expect(f.violations).toEqual([])

@@ -20,6 +20,7 @@ import { civil, instantFor } from '../../packages/core/calendar.ts'
 import {
   command,
   configSchema,
+  serviceLimit,
   type Audience,
   type Lang,
   type Model,
@@ -37,7 +38,7 @@ import { preview, raster } from './export.ts'
 import type { Operator as API } from './runtime.ts'
 import type { Message } from '../../packages/contracts/language.ts'
 import { ThemeEditor } from './ThemeEditor.tsx'
-type Run = (task: () => Promise<void>, success?: Message) => Promise<void>
+type Run = (task: () => Promise<void>, options?: { silentSuccess: boolean }) => Promise<void>
 export type Props = { api: API; l: Lang; run: Run }
 const value = (form: HTMLFormElement, key: string) => String(new FormData(form).get(key) ?? '').trim()
 const fields = (t: ReturnType<typeof tx>) => ({
@@ -78,7 +79,17 @@ function Source({ api, l, run }: Props) {
     b = api.browser
   const [ids, pick] = useState(m.config.services.map((s) => s.id))
   const [query, filter] = useState('')
-  const available = m.observations.filter((o) => o.name.toLowerCase().includes(query.toLowerCase()))
+  const search = query.trim().toLowerCase()
+  const selected = new Set(ids)
+  const available = search
+    ? m.observations.filter((o) => o.name.toLowerCase().includes(search))
+    : m.observations
+  const visible = new Set(available.map((o) => o.id))
+  const outside = ids.filter((id) => !visible.has(id))
+  const additions = available.filter((o) => !selected.has(o.id))
+  const tooMany = ids.length + additions.length > serviceLimit
+  // The provider can refresh while the operator is editing the initial selection.
+  const missing = m.observations.filter((o) => selected.has(o.id)).length !== ids.length
   const configured = m.config.services
   return (
     <>
@@ -94,7 +105,7 @@ function Source({ api, l, run }: Props) {
               const f = e.currentTarget,
                 key = value(f, 'token')
               f.reset()
-              void run(() => b.connect(key), 'source.loadingMonitors')
+              void run(() => b.connect(key), { silentSuccess: true })
             }}
           >
             <label>
@@ -124,30 +135,64 @@ function Source({ api, l, run }: Props) {
       </div>
       {m.observations.length > 0 && (
         <div class="box">
-          <h2>
-            {t('source.selectServices')} · {ids.length}
+          <h2 aria-live="polite">
+            {t('source.selectServices')} · {ids.length} / {serviceLimit}
           </h2>
           <p>{t('source.monitorNamesBecomePublicAliasesReviewNames')}</p>
           {!!configured.length && <p class="info">{t('source.toDisplayNewServicesSelectThemUnder')}</p>}
-          <div class="flex">
+          <div class="flex monitor-search">
             <input
               type="search"
+              autoComplete="off"
+              spellcheck={false}
+              value={query}
               aria-label={t('source.searchMonitors')}
               placeholder={t('source.searchMonitors')}
               onInput={(e) => filter(e.currentTarget.value)}
             />
-            <button onClick={() => pick(m.observations.slice(0, 200).map((o) => o.id))}>
-              {t('source.selectAll')}
+            <button
+              disabled={tooMany || !additions.length}
+              onClick={() => pick([...ids, ...additions.map((o) => o.id)])}
+            >
+              {search ? t('source.selectMatches') : t('source.selectAll')}
             </button>
-            <button onClick={() => pick([])}>{t('source.clearSelection')}</button>
+            <button
+              disabled={search ? ids.length === outside.length : !ids.length}
+              onClick={() => pick(search ? outside : [])}
+            >
+              {search ? t('source.clearMatches') : t('source.clearSelection')}
+            </button>
           </div>
+          {!!search && (
+            <div class="info result-summary">
+              <span role="status">
+                {t('source.matches')} · {available.length}
+                {!!outside.length && (
+                  <>
+                    {' '}
+                    · {t('source.selectedOutsideSearch')} · {outside.length}
+                  </>
+                )}
+              </span>
+              <button class="end" onClick={() => filter('')}>
+                {t('source.clearSearch')}
+              </button>
+            </div>
+          )}
+          {tooMany && <p class="selection-limit">{t('source.limitSelection')}</p>}
+          {missing && (
+            <p class="error" role="alert">
+              {t('source.selectionChanged')}
+            </p>
+          )}
           <div class="checklist">
             {available.map((o) => (
               <label key={o.id} class="check">
                 <input
                   type="checkbox"
-                  checked={ids.includes(o.id)}
-                  onChange={() => pick(ids.includes(o.id) ? ids.filter((i) => i !== o.id) : [...ids, o.id])}
+                  checked={selected.has(o.id)}
+                  disabled={!selected.has(o.id) && ids.length >= serviceLimit}
+                  onChange={() => pick(selected.has(o.id) ? ids.filter((i) => i !== o.id) : [...ids, o.id])}
                 />
                 {o.name}
                 <span class="end">{o.state}</span>
@@ -156,11 +201,11 @@ function Source({ api, l, run }: Props) {
           </div>
           <button
             class="primary"
-            disabled={!ids.length}
+            disabled={!ids.length || missing}
             onClick={() =>
               run(async () => {
                 const services = m.observations
-                  .filter((o) => ids.includes(o.id))
+                  .filter((o) => selected.has(o.id))
                   .map((o) => configured.find((s) => s.id === o.id) ?? mapping(o, l))
                 const config = select(m, services)
                 await api.dispatch({ type: 'configure', config, by: 'Operator', note: 'Monitor selection' })
@@ -989,24 +1034,28 @@ export function Operator({ api }: { api: API }) {
   const [index, show] = useState(
     m.config.services.length && queue(m).all.length ? tabs.findIndex((v) => v.view === Incidents) : 0,
   )
-  const [msg, message] = useState<Message | ''>(''),
+  const [msg, message] = useState<{ key: Message; error: boolean }>(),
     [busy, wait] = useState(false)
   const Current = tabs[index].view
-  const run: Run = async (task, success) => {
+  const loading =
+    Current === Source && m.error === 'cold' && !!api.browser?.connected && !m.observations.length
+  const run: Run = async (task, options) => {
     if (busy) return
     wait(true)
-    message('')
+    message(undefined)
     try {
       await task()
-      message(success ?? 'operator.done')
+      if (!options?.silentSuccess) message({ key: 'operator.done', error: false })
     } catch (err) {
-      message(
-        err instanceof Error && err.message === 'conflict'
-          ? 'operator.stateChangedReviewAndRetry'
-          : err instanceof Error && err.message === 'clock'
-            ? 'fault.checkTheDeviceClock'
-            : 'operator.couldNotSaveCheckValuesPermissionsDependencies',
-      )
+      message({
+        error: true,
+        key:
+          err instanceof Error && err.message === 'conflict'
+            ? 'operator.stateChangedReviewAndRetry'
+            : err instanceof Error && err.message === 'clock'
+              ? 'fault.checkTheDeviceClock'
+              : 'operator.couldNotSaveCheckValuesPermissionsDependencies',
+      })
     } finally {
       wait(false)
     }
@@ -1039,7 +1088,7 @@ export function Operator({ api }: { api: API }) {
               <button
                 aria-current={index === i ? 'page' : undefined}
                 onClick={() => {
-                  message('')
+                  message(undefined)
                   show(i)
                 }}
               >
@@ -1050,14 +1099,21 @@ export function Operator({ api }: { api: API }) {
           </nav>
         </aside>
         <div class="forms">
-          {m.error && (m.error !== 'cold' || api.browser?.connected || !api.browser) && (
-            <div class="warning" role="alert">
-              {reason(m.error, l)} {m.retry && stamp(m.retry, active(m).zone)}
+          {loading ? (
+            <div class="warning pending-sync" role="status">
+              {t('source.loadingMonitors')}
             </div>
+          ) : (
+            m.error &&
+            (m.error !== 'cold' || api.browser?.connected || !api.browser) && (
+              <div class="warning" role="alert">
+                {reason(m.error, l)} {m.retry && stamp(m.retry, active(m).zone)}
+              </div>
+            )
           )}
           {msg && (
-            <div class="notice" role="status">
-              {t(msg)}
+            <div class={msg.error ? 'notice save-error' : 'notice'} role={msg.error ? 'alert' : 'status'}>
+              {t(msg.key)}
             </div>
           )}
           <fieldset disabled={busy}>

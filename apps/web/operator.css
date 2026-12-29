@@ -297,6 +297,20 @@
   max-height: 42vh;
   overflow: auto;
 }
+.box .monitor-search > input {
+  min-width: min(13rem, 100%);
+}
+.result-summary > span {
+  flex: 1 1 12rem;
+}
+.box p.selection-limit {
+  color: var(--warn);
+  font-weight: 560;
+}
+.checklist .check:has(input:disabled) {
+  cursor: not-allowed;
+  color: var(--muted);
+}
 .box .checklist .check {
   padding: 0.7em 0.5em;
   border-bottom: 1px solid var(--line);
@@ -304,6 +318,8 @@
 .checklist span {
   font: 500 0.82em var(--mono);
   color: var(--muted);
+  flex: none;
+  white-space: nowrap;
 }
 .box summary {
   cursor: pointer;
@@ -335,6 +351,14 @@
   position: sticky;
   top: 0.3rem;
   z-index: 2;
+}
+.warning.pending-sync {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.notice.save-error {
+  color: var(--bad);
+  background: var(--bad-bg);
 }
 .pending {
   padding: 2em;

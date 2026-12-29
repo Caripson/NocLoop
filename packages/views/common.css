@@ -32,6 +32,7 @@
   --warn: light-dark(#884600, #ffd492);
   --warn-bg: light-dark(#fff0d6, #3d2c19);
   --bad: light-dark(#b12631, #ff9b98);
+  --bad-bg: light-dark(#ffebee, #401d26);
   --bad-edge: light-dark(#e3a9ad, #783d4a);
   --shadow-color: light-dark(#1c3e781c, #01061377);
   --focus: light-dark(#2555e7, #9fbfff);
