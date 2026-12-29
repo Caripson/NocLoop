@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Download, FolderOpen, Search } from 'lucide-preact'
 import { brand } from '../../brand.ts'
 import { Mark } from '../../packages/views/Mark.tsx'
+import { CombineDrafts } from './CombineDrafts.tsx'
 import { catalog } from '../../locales/catalog.ts'
 import type { Message } from '../../packages/contracts/language.ts'
 import {
@@ -63,7 +64,7 @@ const suggestions: Record<string, string> = {
 }
 const size = 6
 const offline = location.protocol === 'file:'
-const editorLanguage = () => (location.hash === '#en' ? 'en' : 'sv')
+const editorLanguage = (): 'en' | 'sv' => (location.hash === '#en' ? 'en' : 'sv')
 
 function Editor() {
   const [language, setLanguage] = useState(editorLanguage)
@@ -77,7 +78,12 @@ function Editor() {
   const [group, filter] = useState('')
   const [page, go] = useState(0)
   const [focusLine, focus] = useState<Message>()
-  const [notice, announce] = useState<'opened' | 'download' | 'error'>()
+  const [notice, announce] = useState<'opened' | 'download' | 'error' | 'merged' | 'different'>()
+  const [review, compare] = useState<Proposal>()
+  const [reading, wait] = useState(false)
+  const mode = useRef<'open' | 'merge'>('open')
+  const merge = useRef<HTMLButtonElement>(null)
+  const returnToMerge = useRef(false)
   const file = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLHeadingElement>(null)
   const issues = 'https://github.com/' + brand.repo + '/issues/new?template=translation.yml'
@@ -118,6 +124,12 @@ function Editor() {
     focus(id)
   }
   useLayoutEffect(() => {
+    if (!review && returnToMerge.current) {
+      returnToMerge.current = false
+      merge.current?.focus()
+    }
+  }, [review])
+  useLayoutEffect(() => {
     if (!focusLine) return
     document.getElementById(focusLine)?.focus()
     focus(undefined)
@@ -150,10 +162,24 @@ function Editor() {
     announce('download')
     setDirty(false)
   }
+  function choose(action: 'open' | 'merge') {
+    mode.current = action
+    file.current?.click()
+  }
   async function open(chosen: File) {
+    const action = mode.current
+    mode.current = 'open'
+    if (reading || review) return
+    wait(true)
     try {
       if (chosen.size > 1024 * 1024) throw Error()
       const next = parseProposal(await chosen.text())
+      if (action === 'merge') {
+        if (!ready || next.language !== code) return announce('different')
+        announce(undefined)
+        compare(next)
+        return
+      }
       if (
         (dirty || entered.length) &&
         !confirm(
@@ -169,6 +195,8 @@ function Editor() {
       announce('opened')
     } catch {
       announce('error')
+    } finally {
+      wait(false)
     }
   }
   return (
@@ -208,7 +236,7 @@ function Editor() {
             )}
           </p>
         </div>
-        <div class="workspace">
+        <div class="workspace" inert={reading}>
           <aside aria-labelledby="draft">
             <div class="paper">
               <h2 id="draft">{t('Ditt utkast', 'Your draft')}</h2>
@@ -295,11 +323,23 @@ function Editor() {
                   if (chosen) void open(chosen)
                 }}
               />
-              <button type="button" onClick={() => file.current?.click()}>
+              <button type="button" onClick={() => choose('open')}>
                 <FolderOpen aria-hidden="true" />
                 {t('Öppna utkast', 'Open draft')}
               </button>
-              {notice === 'error' ? (
+              {ready && (
+                <button class="combine-link" type="button" ref={merge} onClick={() => choose('merge')}>
+                  {t('Kombinera utkast', 'Combine drafts')}
+                </button>
+              )}
+              {notice === 'different' ? (
+                <p class="error" role="alert">
+                  {t(
+                    'Välj en fil med samma språkkod som ditt utkast.',
+                    'Choose a file with the same language code as your draft.',
+                  )}
+                </p>
+              ) : notice === 'error' ? (
                 <p class="error" role="alert">
                   {t(
                     'Filen gick inte att läsa. Välj ett giltigt JSON-utkast på högst 1 MiB.',
@@ -315,10 +355,15 @@ function Editor() {
                       )
                     : notice === 'opened'
                       ? t('Utkastet är öppet.', 'Draft opened.')
-                      : t(
-                          'Spara innan du stänger sidan. Inget skickas automatiskt.',
-                          'Save before closing this page. Nothing is sent automatically.',
-                        )}
+                      : notice === 'merged'
+                        ? t(
+                            'Utkasten är kombinerade. Spara en ny fil för att behålla ändringarna.',
+                            'Drafts combined. Save a new file to keep these changes.',
+                          )
+                        : t(
+                            'Spara innan du stänger sidan. Inget skickas automatiskt.',
+                            'Save before closing this page. Nothing is sent automatically.',
+                          )}
                 </p>
               )}
             </div>
@@ -476,6 +521,22 @@ function Editor() {
             )}
           </section>
         </div>
+        {review && (
+          <CombineDrafts
+            language={language}
+            current={lines}
+            other={review}
+            finish={(result) => {
+              if (result) {
+                setLines(result)
+                setDirty(true)
+                announce('merged')
+              }
+              returnToMerge.current = true
+              compare(undefined)
+            }}
+          />
+        )}
       </main>
     </div>
   )

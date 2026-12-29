@@ -44,6 +44,83 @@ test('standalone contributor file works without a server or internet and round-t
   expect(traffic).toEqual([])
   expect(errors).toEqual([])
 })
+test('contributors can combine local drafts and review each wording conflict before applying', async ({
+  page,
+  context,
+}) => {
+  const outbound: string[] = []
+  page.on('request', (r) => {
+    if (/^https?:/.test(r.url())) outbound.push(r.resourceType())
+  })
+  await context.setOffline(true)
+  await page.goto(pathToFileURL(resolve('artifacts/' + brand.name + '-translate.html')).href + '#en')
+  const first = page.locator('[name="wall.patrol"]')
+  const second = page.locator('[name="wall.confirmedOutage"]')
+  const third = page.locator('[name="wall.recovered"]')
+  const combine = page.getByRole('button', { name: 'Combine drafts', exact: true })
+  const dialog = page.getByRole('dialog')
+  const apply = dialog.getByRole('button', { name: 'Merge', exact: true })
+  async function include(proposal: unknown) {
+    const pending = page.waitForEvent('filechooser')
+    await combine.click()
+    await (
+      await pending
+    ).setFiles({
+      name: 'suggestion.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(proposal)),
+    })
+  }
+  await page.locator('[name=language]').fill('de')
+  await first.fill('Rundgang')
+  await second.fill('Bestätigter Ausfall')
+  const additions = {
+    language: 'de',
+    name: 'Deutsch',
+    messages: {
+      'wall.patrol': 'Kontrollgang',
+      'wall.confirmedOutage': 'Ausfall bestätigt',
+      'wall.recovered': 'Wiederhergestellt',
+    },
+  }
+  await include({ ...additions, language: 'de-AT' })
+  await expect(page.getByRole('alert')).toContainText('same language code')
+  await include({ ...additions, messages: { ...additions.messages, 'wall.recovered': '<script>' } })
+  await expect(page.getByRole('alert')).toContainText('Could not read')
+  await expect(third).toHaveValue('')
+  await include(additions)
+  await expect(dialog).toContainText('New lines 1')
+  await expect(dialog).toContainText('Different suggestions 2')
+  await expect(apply).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(combine).toBeFocused()
+  await expect(first).toHaveValue('Rundgang')
+  await expect(third).toHaveValue('')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await include(additions)
+  await dialog.getByRole('radio', { name: /Your draft.*Rundgang/ }).check()
+  await expect(apply).toBeDisabled()
+  await dialog.getByRole('radio', { name: /From file.*Ausfall bestätigt/ }).check()
+  await expect(apply).toBeEnabled()
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await apply.click()
+  await expect(dialog).toHaveCount(0)
+  await expect(combine).toBeFocused()
+  await expect(first).toHaveValue('Rundgang')
+  await expect(second).toHaveValue('Ausfall bestätigt')
+  await expect(third).toHaveValue('Wiederhergestellt')
+  await expect(page.getByRole('status')).toContainText('Drafts combined')
+  const combined = { ...additions, messages: { ...additions.messages, 'wall.patrol': 'Rundgang' } }
+  await include(combined)
+  await expect(dialog).toContainText('Identical lines 3')
+  await expect(apply).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  const file = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save JSON file' }).click()
+  expect(JSON.parse(await readFile(await (await file).path(), 'utf8'))).toEqual(combined)
+  expect(outbound).toEqual([])
+})
 test('each registered language is selectable in a new vault, the demo and its standalone file', async ({
   page,
 }) => {
