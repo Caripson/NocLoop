@@ -11,6 +11,24 @@ test('isolated offline file and playback', async ({ page }) => {
   await expect(page.locator('.wall')).toHaveAttribute('data-mode', 'incident')
   expect(requests).toEqual([])
 })
+test('phone has accessible patrol controls and independent rehearsal and rotation clocks', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('http://127.0.0.1:4187/demo/#en')
+  const pause = page.getByRole('button', { name: 'Pause', exact: true })
+  const rotate = page.getByRole('button', { name: 'Pause or resume' })
+  await expect(pause).toBeInViewport()
+  await expect(page.getByRole('region', { name: 'Service status' })).toHaveAttribute('tabindex', '0')
+  await rotate.click()
+  await expect(page.locator('.wall-head')).toContainText('Paused')
+  const previous = await page.locator('output').textContent()
+  await expect(page.locator('output')).not.toHaveText(previous!)
+  await pause.click()
+  await rotate.click()
+  await expect(page.locator('.wall-head')).not.toContainText('Paused')
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+})
 test('1080p, 4K, portrait and phone with reduced motion and blocked fullscreen', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const [width, height] of [

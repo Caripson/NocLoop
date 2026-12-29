@@ -55,8 +55,10 @@ function site(lang: Lang, page: string) {
     'The web app needs a modern browser with secure storage, your own read-only UptimeRobot key and an open, unlocked tab. A closed or frozen tab cannot watch services. Keep provider alerts enabled.',
   )
   const privacyText = t(
-    'NocLoop har ingen server för dina uppgifter och ingen telemetri. Nyckeln går direkt till UptimeRobot över HTTPS. Leverantörens egna villkor gäller. GitHub Pages tar emot vanliga webbförfrågningar och loggar IP-adresser. Lösenfrasen stannar på din enhet.',
-    'NocLoop operates no data backend and collects no analytics. Your key goes directly to UptimeRobot over HTTPS under its terms. GitHub Pages receives normal hosting requests and logs IP addresses. Your passphrase stays on your device.',
+    b.name +
+      ' har ingen server för dina uppgifter och ingen telemetri. Nyckeln går direkt till UptimeRobot över HTTPS. Leverantörens egna villkor gäller. GitHub Pages tar emot vanliga webbförfrågningar och loggar IP-adresser. Lösenfrasen stannar på din enhet.',
+    b.name +
+      ' operates no data backend and collects no analytics. Your key goes directly to UptimeRobot over HTTPS under its terms. GitHub Pages receives normal hosting requests and logs IP addresses. Your passphrase stays on your device.',
   )
   const steps = [
     [
@@ -273,7 +275,7 @@ function site(lang: Lang, page: string) {
                   'Settings, key, readings and incidents are encrypted in IndexedDB in the web edition. Clearing site data or forgetting the passphrase can cost you access. Keep an encrypted backup.',
                 )}
               </p>
-              <a href={home + 'about/'}>{t('Mer om NocLoop', 'About NocLoop')}</a>
+              <a href={home + 'about/'}>{t('Mer om ' + b.name, 'About ' + b.name)}</a>
             </section>
           </>
         ) : (

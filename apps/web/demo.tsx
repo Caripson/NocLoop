@@ -23,6 +23,10 @@ function Demo() {
   const [custom, set] = useState<Position>()
   const [isolated, disconnect] = useState(false)
   const { m, pos, now } = replay(second, l, branch, scope)
+  const selected = custom ? rotation(m, now, custom, undefined, 18) : pos
+  useEffect(() => {
+    if (custom && JSON.stringify(custom) !== JSON.stringify(selected)) set(selected)
+  }, [selected, custom])
   useEffect(() => {
     document.documentElement.lang = l
     document.title = brand.name + ' · ' + t('Simulering', 'Simulation')
@@ -54,11 +58,8 @@ function Demo() {
       m={m}
       mode="demo"
       now={now}
-      position={custom ? rotation(m, now, custom, undefined, 18) : pos}
-      setPosition={(v) => {
-        set(v)
-        play(false)
-      }}
+      position={selected}
+      setPosition={set}
       lost={isolated && second >= 60 && second < 65}
       capture={capture}
     />
@@ -91,7 +92,10 @@ function Demo() {
             class="primary"
             aria-label={playing ? t('Pausa', 'Pause') : t('Spela', 'Play')}
             onClick={() => {
-              if (second === 200) seek(0)
+              if (second === 200) {
+                set(undefined)
+                seek(0)
+              }
               play(!playing)
             }}
           >

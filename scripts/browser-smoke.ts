@@ -1,3 +1,4 @@
+import { brand } from '../brand.ts'
 import { readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
 import { chromium, firefox, webkit } from 'playwright'
@@ -27,7 +28,7 @@ async function main() {
             failed ||= res.status() !== 200
           }
         })
-        await page.goto(origin + '/NocLoop/app/#en')
+        await page.goto(origin + brand.base + 'app/#en')
         const phrase = randomUUID()
         await page.locator('[name=phrase]').fill(phrase)
         await page.locator('[name=repeat]').fill(phrase)

@@ -82,8 +82,12 @@ function Source({ api, l, run }: Props) {
         <p>
           {b
             ? t(
-                'Din nyckel skickas direkt till UptimeRobot. Den sparas krypterad i valvet. NocLoop kan inte kontrollera nyckelns behörighetsnivå. Använd bara en skrivskyddad nyckel för samma konto.',
-                'The token goes directly to UptimeRobot and is encrypted in your vault. NocLoop cannot inspect its permissions. Only use a read-only key for the same account.',
+                'Din nyckel skickas direkt till UptimeRobot. Den sparas krypterad i valvet. ' +
+                  brand.name +
+                  ' kan inte kontrollera nyckelns behörighetsnivå. Använd bara en skrivskyddad nyckel för samma konto.',
+                'The token goes directly to UptimeRobot and is encrypted in your vault. ' +
+                  brand.name +
+                  ' cannot inspect its permissions. Only use a read-only key for the same account.',
               )
             : t(
                 'Nyckeln hanteras av den lokala tjänsten. Byt den med npm run setup:local när tjänsten är avstängd.',

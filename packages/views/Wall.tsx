@@ -300,7 +300,12 @@ export function Wall({
         {!services.length ? (
           <p>{t('Välj tjänster i inställningarna.', 'Choose services in settings.')}</p>
         ) : (
-          <div class={dense ? 'tables dense' : 'tables'}>
+          <div
+            class={dense ? 'tables dense' : 'tables'}
+            tabIndex={dense && size === 4 ? 0 : undefined}
+            role="region"
+            aria-label={t('Tjänsternas status', 'Service status')}
+          >
             {(dense ? [view.items.slice(0, 9), view.items.slice(9)] : [view.items]).map((items, i) => (
               <div key={i}>
                 <div class="metric heading">

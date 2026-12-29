@@ -92,4 +92,20 @@ body {
   .stage {
     border-radius: 9px;
   }
+  .stage .wall:not(:fullscreen) .dense {
+    overflow-y: auto;
+    max-height: min(33svh, 19rem);
+    scrollbar-color: #66717f #101419;
+  }
+  .stage .wall:not(:fullscreen) .dense .heading {
+    position: sticky;
+    top: 0;
+    background: #101419;
+  }
+  .stage .patrol-body {
+    padding-block: 0.75em;
+  }
+  .transport {
+    padding-top: 0.75rem;
+  }
 }
