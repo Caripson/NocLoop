@@ -131,3 +131,19 @@ Headless Chromium 161 on this Apple M5 Pro, 1920 × 1080, the actual companion w
 The held playlist used to change its timer on each render. It now resets only at the two transitions, while the actual incident clock continues updating. These small samples on a shared machine are diagnostics. They cannot certify energy use or kiosk performance.
 
 Testerna använder fiktiva mätvärden och företagsuppgifter. De omfattar samarbete med lokala översättningsfiler, omstart, läsbehörighet, skärmarnas sidindelning och ett avbrott med långa namn. Jämförelsen ovan gäller tre intervall om tio sekunder. Den säger inget om fysisk läsbarhet på tre till fem meters avstånd.
+
+## Browser image storage and migration · 2026-12-29
+
+Compared d3613fb with the split storage implementation on the same Mac. Each engine restored a single encrypted file in a temporary profile. The first theme save converted the installed layout. Rows show the median of the next five reloads and saves. The instrument counts Base64 ciphertext submitted to IndexedDB add and put calls. Browser cache behaviour, physical disk writes and flash endurance were not measured.
+
+|Engine|64 images before, unlock / save ms|64 images after, unlock / save ms|First conversion save ms|No images after, unlock / save ms|
+|---|---:|---:|---:|---:|
+|Chromium 161|282 / 94|312 / 10|70|61 / 8|
+|Firefox 162|334 / 141|314 / 21|244|24 / 12|
+|WebKit 27.2|130 / 198|141 / 171|201|112 / 189|
+
+With 64 unchanged pictures a routine theme edit wrote one encrypted root of 78,284 bytes, down from 12,935,616. The conversion itself wrote 65 records totalling 12,941,852 bytes. No picture bytes were rewritten on subsequent saves. Unlock still authenticates every picture. An initial sequential prototype had a WebKit median of 209 / 246 ms. A follow-up test used batches of at most eight for authentication and checked all old row keys in the transaction. Timings vary with local load. No minimum speedup is assumed.
+
+All three browsers preserved the old envelope when an injected quota failure interrupted migration after queuing the image inserts. A later successful edit preserved all pictures. Replacing a record ID behind the editor prevented the next write, even with an unchanged root and record count. Tests cover missing, swapped and truncated rows, targeted removal, portable backups, passphrase change and full vault deletion. The test data is fictional.
+
+Webbläsaren kan behålla oförändrade rapportbilder när ett tema sparas. Provet mäter hur mycket krypterad text som skickats till IndexedDB. Faktiska diskskrivningar och slitage har inte mätts. Vid byte till en tidigare programversion behövs en kontrollerad säkerhetskopia från före uppgraderingen.

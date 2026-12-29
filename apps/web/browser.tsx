@@ -15,7 +15,7 @@ import { active } from '../../packages/core/engine.ts'
 import { Wall, Language, Mark, langFromURL } from '../../packages/views/Wall.tsx'
 import { tx } from '../../packages/views/format.ts'
 import { brand } from '../../brand.ts'
-import { Vault, blank, commit, fresh, load, open, restore } from './vault.ts'
+import { Vault, blank, commit, exists, fresh, load, restore } from './vault.ts'
 import { Session } from './session.ts'
 import { Operator } from './Operator.tsx'
 import { ticker } from './runtime.ts'
@@ -40,7 +40,7 @@ function Browser() {
   const home = l === 'sv' ? '../' : '../en/'
   const init = async () => {
     try {
-      mode((await load()) === undefined ? 'new' : 'unlock')
+      mode((await exists()) ? 'unlock' : 'new')
     } catch {
       mode('unsupported')
     }
@@ -75,17 +75,17 @@ function Browser() {
       const raw = await load()
       let session
       if (state === 'unlock') {
-        session = await open(raw, phrase)
+        session = await Vault.unlock(raw, phrase)
       } else {
         if (raw !== undefined || phrase !== confirmation || phrase.length < 12) throw Error('phrase')
         const data = state === 'restore' && file ? await restore(file, phrase) : blank(l)
         const { e, key } = await fresh(phrase, data)
         await commit(undefined, e)
-        session = { data, e, key }
+        session = { data, vault: new Vault(e, key) }
         void navigator.storage?.persist?.().catch(() => {})
       }
-      const { data, e, key } = session
-      const instance = new Session(new Vault(e, key), data, () => refresh((n) => n + 1), locked)
+      const { data, vault } = session
+      const instance = new Session(vault, data, () => refresh((n) => n + 1), locked)
       ref.current = instance
       set(active(data.model).lang)
       tick(Date.now())

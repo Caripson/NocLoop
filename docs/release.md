@@ -15,7 +15,9 @@ Den här checklistan är inget publiceringsbeslut. Ingen domän, DNS-ändring, b
 
 After building, `npm run test:soak -- --hours 3.65 --transitions --branded` adds a synthetic company name, colour and logo through both editors. The local operator pairs separately and closes before measurement. The test checks the visible identity every half second, waits for 100 takeovers and 100 recoveries, then reopens the encrypted browser data and local journal. Each event must retain its monitor, timestamps and exactly one opening and one recovery report. Only counts enter the log. For a short functional check use `--count 1 --hours 0.1` in place of the long duration. It is not a performance result. Use `npm run results -- artifacts/soak-<id>` to inspect both modes.
 
-Välj `--branded` för att kontrollera en skärm med fiktiv logotyp, namn och egna färger. Efter sista återställningen läser testet tillbaka incidenter och rapporter från valvet respektive journalen. Kontrollera antalet visade avbrott, återställningar och sparade rapporter samt att `verified.mismatches` är noll. I äldre loggar betyder `verified: null` att någon separat återläsning saknas.
+Without `--transitions` the real-time endurance run also checks all generated incident IDs and their reports at shutdown. The source stops advancing before that read. A still-open event has one report, a resolved event has two. Concurrent incidents share one visible takeover. An absent verification block in older logs means the readback did not run.
+
+Välj `--branded` för att kontrollera en skärm med fiktiv logotyp, namn och egna färger. Testet läser tillbaka incidenter och rapporter från valvet respektive journalen. Även det vanliga långtestet kontrollerar att varje öppen incident har en rapport och att varje avslutad har två. Flera samtidiga incidenter kan synas i samma vy. Kontrollera antalet visade avbrott, återställningar och sparade rapporter samt att `verified.mismatches` är noll. I äldre loggar betyder `verified: null` att någon separat återläsning saknas.
 
 ## Svensk checklista
 

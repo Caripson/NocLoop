@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { chromium, type Page } from 'playwright'
 import { Journal } from '../apps/companion/storage.ts'
 import { start, pairCode, type Options } from '../apps/companion/server.ts'
-import { open } from '../apps/web/vault.ts'
+import { Vault, type Records } from '../apps/web/vault.ts'
 import { uploadLogo } from '../tests/theme.fixture.ts'
 import { active, empty, select, mapping } from '../packages/core/engine.ts'
 import type { Model } from '../packages/contracts/model.ts'
@@ -42,19 +42,24 @@ async function applyTheme(editor: Page) {
 async function readVault(page: Page) {
   const raw = await page.evaluate(
     () =>
-      new Promise<unknown>((resolve, reject) => {
+      new Promise<Records>((resolve, reject) => {
         const request = indexedDB.open('nocloop-v1')
         request.onerror = () => reject(Error('Vault not available'))
         request.onsuccess = () => {
           const db = request.result
-          const row = db.transaction('vault').objectStore('vault').get('current')
-          row.onsuccess = () => resolve(row.result)
-          row.onerror = () => reject(Error('Vault read failed'))
+          const tx = db.transaction('vault')
+          const store = tx.objectStore('vault')
+          const keys = store.getAllKeys(undefined, 66)
+          const rows = store.getAll(undefined, 66)
+          tx.oncomplete = () => resolve({ keys: keys.result, values: rows.result })
+          tx.onabort = () => reject(Error('Vault read failed'))
           db.close()
         }
       }),
   )
-  return (await open(raw, phrase)).data.model
+  const { vault, data } = await Vault.unlock(raw, phrase)
+  vault.close()
+  return data.model
 }
 const monitors = Array.from({ length: 50 }, (_, i) => ({
   id: i + 1,
@@ -121,7 +126,8 @@ async function run(kind: 'local' | 'web') {
     peak = 0,
     cycle = -1,
     expected = false
-  let partition = false
+  let partition = false,
+    checking = false
   const history = new Map<string, { start: number; end: number | null; monitor: number }>()
   const requests: number[] = []
   const lastState = { incident: false }
@@ -160,7 +166,7 @@ async function run(kind: 'local' | 'web') {
     calls++
     peak = Math.max(peak, requests.length)
     if (partition) throw Error('Injected network partition')
-    if (u.pathname === '/v3/monitors') {
+    if (u.pathname === '/v3/monitors' && !checking) {
       cycle = minute
       const step = benchmarkStep++
       const next = benchmark ? step % 2 === 1 : phase >= 1 && phase <= 4
@@ -174,6 +180,8 @@ async function run(kind: 'local' | 'web') {
         if (!active && existing && !existing.end) existing.end = now
       }
       lastSync = now
+    }
+    if (u.pathname === '/v3/monitors') {
       return {
         data: monitors.map((m) => ({
           ...m,
@@ -311,7 +319,10 @@ async function run(kind: 'local' | 'web') {
       }
     }
     await page.locator('.wall').waitFor()
-    if (branded) await page.locator('.wall-identity img').waitFor()
+    async function waitForLogo() {
+      if (branded) await page.locator('.wall-identity img').evaluate((img: HTMLImageElement) => img.decode())
+    }
+    await waitForLogo()
     const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
     log({
       kind,
@@ -359,6 +370,7 @@ async function run(kind: 'local' | 'web') {
         } else {
           await page.reload()
           await unlock()
+          await waitForLogo()
         }
       }
       const state = await page.evaluate((title) => {
@@ -367,7 +379,7 @@ async function run(kind: 'local' | 'web') {
           mode: wall?.getAttribute('data-mode'),
           identity:
             document.querySelector('.wall-identity')?.textContent === title &&
-            !!document.querySelector('.wall-identity img') &&
+            !!document.querySelector<HTMLImageElement>('.wall-identity img')?.naturalWidth &&
             !!wall &&
             getComputedStyle(wall).backgroundColor === 'rgb(9, 36, 60)',
           stale: !!document.querySelector('.caution'),
@@ -428,8 +440,13 @@ async function run(kind: 'local' | 'web') {
     }
     // Read back durable records after the last visible transition, outside the time samples.
     const elapsedMs = Date.now() - started
-    let verified: { episodes: number; reports: number; mismatches: number } | null = null
-    if (benchmark) {
+    checking = true
+    // Freeze the source, then let a final in-flight poll finish if the
+    // requested duration cuts across an incident or a pending recovery.
+    const remaining = lastSync + 5000 - Date.now()
+    if (!benchmark && remaining > 0) await delay(remaining)
+    let verified: { episodes: number; reports: number; mismatches: number }
+    {
       let model: Model
       if (companion) {
         await companion.close()
@@ -445,7 +462,10 @@ async function run(kind: 'local' | 'web') {
       const artwork = active(model).theme
       if (branded && (!artwork?.logo || artwork.title !== displayTitle || artwork.background !== '#09243c'))
         mismatches++
+      let total = 0
       for (const [id, evidence] of history) {
+        const reportsNeeded = evidence.end === null ? 1 : 2
+        total += reportsNeeded
         const event = model.incidents.find((item) => item.id === id)
         const reports = model.reports.filter((item) => item.key === id)
         if (
@@ -454,22 +474,20 @@ async function run(kind: 'local' | 'web') {
           event.start !== evidence.start ||
           event.end !== evidence.end ||
           event.monitor !== String(evidence.monitor) ||
-          !event.end ||
-          reports.length !== 2 ||
+          (benchmark && !event.end) ||
+          reports.length !== reportsNeeded ||
           !reports.some((item) => item.phase === 'open' && item.end === null && item.start === event.start) ||
-          !reports.some(
-            (item) => item.phase === 'resolved' && item.end === event.end && item.start === event.start,
-          )
+          (event.end !== null &&
+            !reports.some(
+              (item) => item.phase === 'resolved' && item.end === event.end && item.start === event.start,
+            ))
         )
           mismatches++
       }
+      if (model.incidents.length !== history.size || model.reports.length !== total) mismatches++
       if (
-        history.size !== target ||
-        model.incidents.length !== target ||
-        model.reports.length !== 2 * target ||
-        completed !== target ||
-        drawn !== target ||
-        recoveries !== target
+        benchmark &&
+        (history.size !== target || completed !== target || drawn !== target || recoveries !== target)
       )
         mismatches++
       verified = { episodes: model.incidents.length, reports: model.reports.length, mismatches }
