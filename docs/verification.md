@@ -211,3 +211,16 @@ A separate visual sizing pass used 13 widths from 320 to 1920 px, three engines,
 During development a running test used the new 378-message source catalogue against a 377-message build. The WebKit progress count assertion failed. Rebuilding before starting the suite cleared the mismatch. The same count remains a required check.
 
 Valet av ljust eller mörkt läge har provats med systembyte, tangentbord, flera flikar och blockerad lagring. Demon och de fristående filerna sparar inget utseendeval. Kvar att testa är läsavstånd, fysisk skärm, långvarig drift på målenheten och skarpa webbadressen.
+
+## First timed synthetic baseline · 2026-12-29
+
+On dca9661 the previous UI ran with 50 simulated monitors in headless Chromium at 1920 × 1080 on this Mac. The two processes used real timers. The fixture alternated a minute of outage and a minute of recovery. The timing starts when the fake open-incident response is available, and ends at the second animation frame after the incident appears in the DOM. These figures exclude real provider detection, internet latency and monitor hardware.
+
+|Edition|Timed frames|p95 ms|Max ms|Median steady CPU|p95 steady RSS|Highest requests in 60 s|
+|---|---:|---:|---:|---:|---:|---:|
+|[Browser](evidence/baseline/web.jsonl.gz)|100|287|390|1.80%|415.75 MiB|7|
+|[Companion](evidence/baseline/local.jsonl.gz)|100|58|105|1.71%|363.41 MiB|6|
+
+Both files contain 200 minute samples with no missing minute, crash, unexpected request or reported issue. Both observed 100 timed incident frames. In that earlier harness the last frame stopped the run before the slower half-second observer sampled it. The independent observer therefore counted 99. This version did not wait for the final recovery or read back stored reports. An earlier diagnostic using an inconsistent synthetic ID at resolution was discarded. The current benchmark requires a matching ID, confirmation times, all recoveries and a final readback. Run `npm run results -- docs/evidence/baseline` to reproduce the table.
+
+Den första serien mätte hundra visningar av simulerade avbrott per driftform. En separat kontroll var en observation efter när körningen avslutades. Resultatet gäller en äldre version av gränssnittet på utvecklingsdatorn.
