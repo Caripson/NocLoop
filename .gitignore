@@ -23,6 +23,13 @@ coverage/
 /mark.svg
 /touch.png
 /site/generated/
+/screens/*
+!/screens/patrol-??.webp
+!/screens/incident-??.webp
+!/screens/recovery-??.webp
+!/screens/patrol-??-light.webp
+!/screens/incident-??-light.webp
+!/screens/recovery-??-light.webp
 /output/*
 !/output/pdf/
 /output/pdf/*

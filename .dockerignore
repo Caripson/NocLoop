@@ -18,8 +18,7 @@
 !site/**
 !fixtures/
 !fixtures/**
-!screens/
-!screens/**
+site/generated/
 **/.env*
 **/*.key
 **/*.pem

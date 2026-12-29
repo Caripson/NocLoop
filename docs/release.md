@@ -13,6 +13,10 @@ Den här checklistan är inget publiceringsbeslut. Ingen domän, DNS-ändring, b
 
 ### Archive checks
 
+The site build records a digest outside the web root. Packaging checks all paths and bytes against this digest. If they differ, inspect the changes and rebuild from the reviewed checkout. Only the twelve referenced fictional examples appear in the web build. The manual release workflow verifies and saves only the eight files listed in `SHA256SUMS` and the manifest itself. Regenerate the JSON Schemas locally with `npm run build`.
+
+Paketet kontrolleras mot en kontrollsumma från webbbygget. Granska eventuella ändringar och bygg om från den granskade koden. Den manuella utgivningen sparar endast de åtta kontrollerade filerna och `SHA256SUMS`. Skapa schemana lokalt med `npm run build`.
+
 Build a clean revision with `npm run build` and `npm run package:preview`. Use a version of Git with `git archive --add-file` and `--mtime`. The site archive contains the sorted regular files from `dist` with the commit time and a standard archive owner. The root component in the CycloneDX report uses the configured product name. Each SBOM retains its actual generation time and unique serial number, so its digest changes on rebuild.
 
 Verify the archive manifest and the exact unpacked contents in an empty directory. Check `SHA256SUMS` against the files from the same package run. Never include a populated user trial form or files from a live installation.

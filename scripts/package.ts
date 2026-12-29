@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { brand } from '../brand.ts'
+import { checkedSiteFiles } from './site-files.ts'
+const paths = checkedSiteFiles()
 mkdirSync('artifacts', { recursive: true })
 const name = brand.name + '-' + brand.version
 const raw = execFileSync(process.execPath, [
@@ -20,15 +21,6 @@ sbom.metadata.component.name = brand.name
 writeFileSync('artifacts/sbom.cdx.json', JSON.stringify(sbom, null, 2) + '\n')
 
 function packagePages(out: string) {
-  if (!lstatSync('dist').isDirectory()) throw Error('Missing built site')
-  const paths = readdirSync('dist', { recursive: true, withFileTypes: true })
-    .flatMap((entry) => {
-      if (entry.isDirectory()) return []
-      if (!entry.isFile()) throw Error('Only regular files can enter the site archive')
-      return [relative('dist', join(entry.parentPath, entry.name)).split(sep).join('/')]
-    })
-    .sort()
-  if (!paths.includes('index.html') || !paths.includes('app/index.html')) throw Error('Incomplete site')
   // Use only generated files. A plain tar of the working directory would
   // include the local username, group, file modes and build timestamps.
   const tree = execFileSync('git', ['hash-object', '-t', 'tree', '--stdin'], {

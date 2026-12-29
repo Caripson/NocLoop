@@ -1,4 +1,4 @@
-import { cpSync, writeFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { copyFileSync, writeFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { dirname, relative, join, sep } from 'node:path'
 import { licenses } from './notices.ts'
@@ -15,6 +15,7 @@ import {
 } from '../packages/contracts/model.ts'
 import { brand } from '../brand.ts'
 import { evidenceSchema } from '../packages/views/evidence.ts'
+import { recordSite } from './site-files.ts'
 const local = process.argv.includes('--local')
 const target = local ? 'dist-local' : 'dist'
 // Load the preference before first paint, including on deep links. The demo
@@ -35,9 +36,9 @@ for (const name of readdirSync(target, { recursive: true, encoding: 'utf8' })) {
   writeFileSync(file, html.replace('<title>', '<script src="' + src + '"></script><title>'))
 }
 if (!local) {
-  cpSync('site/generated', target, { recursive: true })
-  cpSync('screens', 'dist/screens', { recursive: true })
-  cpSync('mark.svg', 'dist/mark.svg')
+  for (const file of ['robots.txt', 'sitemap.xml'])
+    copyFileSync(join('site/generated', file), join(target, file))
+  copyFileSync('mark.svg', 'dist/mark.svg')
   writeFileSync('dist/.nojekyll', '')
 }
 writeFileSync(target + '/licenses.txt', licenses())
@@ -55,4 +56,5 @@ for (const [name, schema] of Object.entries({
 })) {
   writeFileSync('artifacts/schemas/' + name + '-v1.json', JSON.stringify(z.toJSONSchema(schema), null, 2))
 }
+if (!local) recordSite()
 console.log(brand.name, brand.version, target)

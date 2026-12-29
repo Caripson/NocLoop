@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { join, dirname, resolve } from 'node:path'
 import { brand } from '../brand.ts'
+import { checkedSiteFiles } from './site-files.ts'
 function requireCondition(condition: boolean, reason: string) {
   if (!condition) throw Error(reason)
 }
@@ -15,7 +16,26 @@ function files(root: string): string[] {
 const git = existsSync('.git')
   ? execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
   : []
-const dist = files('dist')
+const published = checkedSiteFiles()
+const dist = published.map((file) => join('dist', file))
+const examples = new Set(
+  ['en', 'sv'].flatMap((code) =>
+    ['patrol', 'incident', 'recovery'].flatMap((scene) =>
+      ['', '-light'].map((scheme) => 'screens/' + scene + '-' + code + scheme + '.webp'),
+    ),
+  ),
+)
+for (const path of examples) {
+  const file = join('dist', path)
+  requireCondition(
+    dist.includes(file) && readFileSync(file).equals(readFileSync(path)),
+    'Missing or changed example: ' + path,
+  )
+}
+for (const path of published) {
+  if (path.endsWith('.webp') || path.startsWith('screens/'))
+    requireCondition(examples.has(path), 'Unexpected preview asset')
+}
 const offline = 'artifacts/' + brand.name + '-demo.html'
 const editor = 'artifacts/' + brand.name + '-translate.html'
 const designer = 'artifacts/' + brand.name + '-theme.html'

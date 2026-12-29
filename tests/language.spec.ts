@@ -65,7 +65,7 @@ test('English is the default even on a Swedish device, with matching text, image
     if (!section) {
       await expect(page.locator('h1')).toContainText('Spot outages.')
       await expect(page.locator('[data-scene=incident]')).toContainText('Payment gateway')
-      await expect(page.locator('.steps img[src*="-en-"]')).toHaveCount(6)
+      await expect(page.locator('.steps img[src*="screens/"][src*="-en"]')).toHaveCount(6)
     }
     const menu = page.locator('details.language-picker')
     await menu.locator('summary').click()
@@ -78,7 +78,7 @@ test('English is the default even on a Swedish device, with matching text, image
     await expect(page.locator('.mast .primary')).toHaveText('Öppna appen')
     if (!section) {
       await expect(page.locator('[data-scene=incident]')).toContainText('Betalväxel')
-      await expect(page.locator('.steps img[src*="-sv-"]')).toHaveCount(6)
+      await expect(page.locator('.steps img[src*="screens/"][src*="-sv"]')).toHaveCount(6)
     }
     await page.goto(base + 'en/' + section)
     await current(page, 'en')
