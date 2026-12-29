@@ -13,6 +13,7 @@ export const mime: Record<string, string> = {
   '.xml': 'application/xml',
   '.ttf': 'font/ttf',
   '.png': 'image/png',
+  '.ico': 'image/x-icon',
 }
 export async function serve(port = 0, dir = 'dist') {
   const root = resolve(dir)
@@ -26,8 +27,9 @@ export async function serve(port = 0, dir = 'dist') {
       res.writeHead(200, { 'Content-Type': mime[extname(file)] })
       res.end(data)
     } catch {
-      res.writeHead(404)
-      res.end()
+      const missing = await readFile(resolve(root, '404.html')).catch(() => undefined)
+      res.writeHead(404, { 'Content-Type': mime['.html'] })
+      res.end(missing)
     }
   })
   await new Promise<void>((ok, reject) => server.once('error', reject).listen(port, '127.0.0.1', ok))

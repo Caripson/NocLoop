@@ -220,3 +220,133 @@ test('DST gaps and folds retain UTC ordering', async () => {
   assert.equal(stamp(one, 'Europe/Stockholm'), stamp(two, 'Europe/Stockholm'))
   assert.equal(two - one, 3600000)
 })
+
+test('factory patrol shows an overview then one chart per scoped service, with a timed wrap', async () => {
+  const { tour } = await import('../fixtures/patrol.ts')
+  const { m, now } = tour(0, 'en')
+  const p = m.config.profiles[0]
+  delete p.tour
+  for (const seconds of [8, 20]) {
+    if (seconds === 8) p.tour = true
+    else delete p.tour
+    p.views = [{ site: '*', seconds }]
+    const list = playlist(m, 4)
+    assert.deepEqual(
+      list.map((v) => v.detail?.id ?? '*'),
+      ['*', '1', '2', '3', '4'],
+    )
+    assert.deepEqual(
+      list.map((v) => v.seconds),
+      [8, 10, 10, 10, 10],
+    )
+    let pos = rotation(m, now, undefined, undefined, 4)
+    for (const [second, expected] of [
+      [7, 0],
+      [8, 1],
+      [18, 2],
+      [28, 3],
+      [38, 4],
+      [48, 0],
+      [106, 1],
+    ]) {
+      pos = rotation(m, now + second * 1000, pos, undefined, 4)
+      assert.equal(pos.index, expected)
+    }
+  }
+  p.tour = false
+  assert.equal(playlist(m, 4).length, 1)
+  p.tour = true
+  p.views = [
+    { site: '*', seconds: 14 },
+    { site: 'Stockholm', seconds: 15 },
+  ]
+  p.chartSeconds = 7
+  p.scope = ['1', '3', '4']
+  const choices = playlist(m, 2)
+  assert.deepEqual(
+    choices.map((v) => v.detail?.id ?? v.site),
+    ['*', '*', '1', '3', '4', 'Stockholm'],
+  )
+  assert.deepEqual(
+    choices.map((v) => v.seconds),
+    [14, 14, 7, 7, 7, 15],
+  )
+  const position = rotation(m, now, undefined, undefined, 2)
+  const detail = rotation(m, now + 1000, position, { index: 3, pause: true }, 2)
+  const moved = rotation(m, now + 9000, detail, undefined, 6)
+  assert.equal(playlist(m, 6)[moved.index].detail?.id, '3')
+  assert.equal(moved.paused, now + 1000)
+})
+test('unattended patrol advances once across an incident group and recovery, an inspected chart stays pinned', async () => {
+  const { tour } = await import('../fixtures/patrol.ts')
+  const a = tour(0, 'en'),
+    b = tour(53, 'en'),
+    c = tour(68, 'en'),
+    d = tour(150, 'en'),
+    e = tour(180, 'en')
+  for (const pause of [false, true]) {
+    let pos = rotation(a.m, a.now)
+    pos = rotation(a.m, a.now + 1000, pos, { index: 2, pause })
+    for (const item of [b, c, d, e]) {
+      pos = rotation(item.m, item.now, pos)
+      assert.equal(pos.index, pause ? 2 : 3)
+      assert.equal(pos.hold, item !== e)
+    }
+    assert.equal(pos.paused !== null, pause)
+    assert.equal(pos.since, e.now)
+    assert.equal(rotation(e.m, e.now + 10000, pos).index, pause ? 2 : 4)
+  }
+  assert.equal(wall(b.m, b.now).mode, 'incident')
+  assert.equal(wall(d.m, d.now).mode, 'recovery')
+  assert.equal(wall(e.m, e.now).mode, 'patrol')
+})
+test('multiple outages get turns, including related services, with immediate P1 and no reset on refresh', async () => {
+  const { incidentPosition } = await import('../packages/core/rotation.ts')
+  const all = queue(replay(35).m).all
+  const pair = queue(replay(25).m).all
+  const first = incidentPosition(pair, undefined, 0, 10)!
+  assert.equal(first.id, 'pay')
+  assert.equal(incidentPosition(structuredClone(pair), first, 9999, 10), first)
+  const second = incidentPosition(pair, first, 10000, 10)!
+  assert.equal(second.id, 'pos')
+  let pos = incidentPosition(all, second, 11000, 10)!
+  assert.equal(pos.id, 'p1')
+  for (const [step, id] of ['pay', 'pos', 'p1'].entries()) {
+    pos = incidentPosition(all, pos, 21000 + step * 10000, 10)!
+    assert.equal(pos.id, id)
+  }
+  const jump = incidentPosition(all, pos, 41500, 7, 'pos')!
+  assert.equal(jump.id, 'pos')
+  assert.equal(incidentPosition(all, jump, 48500, 7)?.id, 'p1')
+  const down = incidentPosition([all[1]], jump, 42000, 7)!
+  assert.equal(down.id, 'pay')
+  assert.equal(incidentPosition([], down, 50000, 7), undefined)
+  assert.equal(incidentPosition(all, down, 100, 7, 'missing')?.id, 'p1')
+})
+test('fixed chart must be in scope and a local TV never receives the raw monitor ID', async () => {
+  const { screen } = await import('../apps/companion/screens.ts')
+  const { tour } = await import('../fixtures/patrol.ts')
+  const { m } = tour(0, 'en')
+  const p = m.config.profiles[0]
+  p.fixed = '3'
+  assert.equal(playlist(m, 4).length, 1)
+  assert.equal(playlist(m, 4)[0].detail?.id, '3')
+  const safe = screen(m, 'SYNTHETIC')
+  assert.equal(safe.config.profiles[0].fixed, safe.config.services[2].id)
+  assert.notEqual(safe.config.profiles[0].fixed, '3')
+  assert.equal(playlist(safe, 4)[0].detail?.alias, m.config.services[2].alias)
+  assert.ok(modelSchema.safeParse(safe).success)
+  assert.equal(select(m, m.config.services.slice(0, 2)).profiles[0].fixed, undefined)
+  p.scope = ['1', '2']
+  assert.equal(configSchema.safeParse(m.config).success, false)
+  assert.equal(
+    playlist(m, 4).some((v) => v.detail?.id === '3'),
+    false,
+  )
+  delete p.fixed
+  p.incidentSeconds = 4
+  assert.equal(configSchema.safeParse(m.config).success, false)
+  p.incidentSeconds = 300
+  p.chartSeconds = 301
+  assert.equal(configSchema.safeParse(m.config).success, false)
+})

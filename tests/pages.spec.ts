@@ -69,7 +69,10 @@ async function fake(c: BrowserContext, names = ['TESTCANARY']) {
       const nextLink = offset + data.length < names.length ? '?cursor=' + (offset + data.length) : null
       return r.fulfill({ json: { data, nextLink } })
     }
-    const data = route === 'incidents' && u.searchParams.has('status') && down ? [event] : []
+    const data =
+      route === 'incidents' && u.searchParams.has('status') && down
+        ? names.map((_, i) => ({ ...event, id: String(12345 + i), monitor: { id: 123 + i } }))
+        : []
     return r.fulfill({ json: { data, nextLink: null } })
   })
   return info
@@ -258,7 +261,7 @@ test('real entry and separate simulation at both mount points', async ({ page, c
 test('browser loop, private persistence and lock', async ({ page, context }) => {
   const f = await fake(context)
   await create(page)
-  await expect(page.locator('.wall')).toContainText('Up · probe')
+  await expect(page.locator('.wall')).toContainText('Reported up')
   const data = await inspect(page)
   for (const text of [token, 'TESTCANARY', phrase, 'DO-NOT-STORE'])
     expect(data.serialized.includes(text)).toBe(false)
@@ -314,7 +317,7 @@ test('a closing primary yields leadership, explicit lock reaches all tabs', asyn
   await secondary.goto(base + 'app/#en')
   await unlock(secondary)
   await expect(secondary.getByText(/Viewer ·/)).toBeVisible()
-  await expect(secondary.locator('.wall')).toContainText('Up · probe')
+  await expect(secondary.locator('.wall')).toContainText('Reported up')
   const before = f.calls
   f.state = 'DOWN'
   await page.close()
@@ -333,7 +336,7 @@ test('a saved theme cannot confirm a suspended source in either tab', async ({ p
   const viewer = await context.newPage()
   await viewer.goto(base + 'app/#en')
   await unlock(viewer)
-  await expect(viewer.locator('.wall')).toContainText('Up · probe')
+  await expect(viewer.locator('.wall')).toContainText('Reported up')
   const before = f.calls
   await page.evaluate(() => document.dispatchEvent(new Event('freeze')))
   await expect(page.locator('.forms > .warning')).toContainText('Waiting for fresh data')
@@ -675,4 +678,74 @@ test('manual profile switch requires new unlock and retains Swedish playlist', a
   await page.getByRole('button', { name: 'Lås', exact: true }).click()
   await expect(page.locator('.language-name')).toHaveText('English')
   await expect(page.locator('.login')).toContainText('Unlock your vault')
+})
+
+test('live-style statistics start immediately and a single chart is saved without hiding other outages', async ({
+  page,
+  context,
+}) => {
+  const account = await fake(context, ['Shop', 'Billing', 'Orders', 'Status'])
+  const calls: string[] = []
+  await context.route('https://api.uptimerobot.com/v3/monitors/*/stats/*', async (r) => {
+    const url = new URL(r.request().url())
+    const id = Number(url.pathname.split('/')[3])
+    calls.push(url.pathname)
+    if (url.pathname.endsWith('/uptime'))
+      return r.fulfill({ json: { uptime: 99.98, total_downtime_seconds: 17, incident_count: 1 } })
+    const end = Date.parse(url.searchParams.get('to')!)
+    const time_series = Array.from({ length: 288 }, (_, i) => ({
+      timestamp: new Date(end - (287 - i) * 300000).toISOString(),
+      value: id + (i % 5),
+    }))
+    return r.fulfill({
+      json: { summary: { avg: id + 2, min: id, max: id + 4 }, data_points: 288, time_series },
+    })
+  })
+  await connect(page)
+  await page.getByRole('button', { name: 'Select all', exact: true }).click()
+  await page.getByRole('button', { name: 'Start wallboard' }).click()
+  const wall = page.locator('.wall')
+  await expect(wall.locator('.latency-mini')).toHaveCount(4)
+  expect(calls).toHaveLength(4)
+  await expect(wall.locator('.next-item')).toContainText('Shop')
+  await wall.getByRole('button', { name: 'Open chart · Billing' }).click()
+  await expect(wall.locator('h1')).toHaveText('Billing')
+  await expect(wall.locator('.detail-stats')).toContainText('126 ms')
+  await expect(wall.locator('.wall-head')).toContainText('Paused')
+  await wall.getByRole('button', { name: '6 h', exact: true }).click()
+  await wall.getByRole('button', { name: 'Next view' }).click()
+  await expect(wall.locator('h1')).toHaveText('Orders')
+  expect(calls).toHaveLength(4)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await unlock(page)
+  await page.getByRole('button', { name: 'Displays' }).click()
+  const mode = page.getByRole('combobox', { name: 'Display mode' })
+  await expect(mode).toHaveValue('tour')
+  await mode.selectOption('single')
+  await page.getByRole('combobox', { name: 'Display service' }).selectOption({ label: 'Main · Billing' })
+  await page.getByLabel('Seconds per open incident').fill('6')
+  await page.locator('[name=by]').fill('Operator')
+  await page.locator('[name=note]').fill('Test service dashboard')
+  await page.getByRole('button', { name: 'Save and activate' }).click()
+  await expect(page.locator('.notice')).toHaveText('Done')
+  await page.getByRole('button', { name: 'Wallboard', exact: true }).click()
+  await expect(wall.locator('h1')).toHaveText('Billing')
+  await expect(wall.locator('.next-item')).toHaveCount(0)
+  await expect(wall.getByRole('button', { name: 'Next view' })).toHaveCount(0)
+  await page.clock.install({ time: new Date(Date.now() + 65000) })
+  await page.reload()
+  await unlock(page)
+  await expect(wall.locator('h1')).toHaveText('Billing')
+  await expect(wall.locator('.detail-stats')).toContainText('99.98%')
+  await expect(wall.locator('.detail-stats')).toContainText('17 s')
+  account.state = 'DOWN'
+  await page.clock.setFixedTime(new Date(Date.now() + 133000))
+  await page.reload()
+  await unlock(page)
+  await expect(wall).toHaveAttribute('data-mode', 'incident')
+  await expect(wall.locator('h1')).toHaveText('Shop')
+  await expect(wall.locator('.incident-count')).toContainText('/ 4 open')
+  await wall.getByRole('button', { name: 'Next open incident' }).click()
+  await expect(wall.locator('h1')).toHaveText('Billing')
+  expect(account.violations).toEqual([])
 })

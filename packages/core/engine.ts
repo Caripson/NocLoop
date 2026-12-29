@@ -37,7 +37,8 @@ export function empty(lang: Lang = 'en', zone = 'UTC'): Model {
           lang,
           name: 'TV',
           scope: [],
-          views: [{ site: '*', seconds: 20 }],
+          views: [{ site: '*', seconds: 8 }],
+          tour: true,
           recovery: 30,
           zone,
           portrait: false,
@@ -480,7 +481,8 @@ export function select(m: Model, services: Service[]): Config {
     p.views = p.views.filter(
       (v) => v.site === '*' || services.some((s) => p.scope.includes(s.id) && s.site === v.site),
     )
-    if (!p.views.length) p.views = [{ site: '*', seconds: 20 }]
+    if (!p.views.length) p.views = [{ site: '*', seconds: 8 }]
+    if (p.fixed && !p.scope.includes(p.fixed)) delete p.fixed
   }
   return configSchema.parse(config)
 }

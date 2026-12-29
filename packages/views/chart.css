@@ -1,0 +1,479 @@
+.wall .dwell-indicator {
+  height: 0;
+  position: relative;
+  z-index: 1;
+}
+.dwell-indicator i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: max(2px, 0.1em);
+  background: var(--accent);
+}
+.wall .tables .selectable {
+  cursor: pointer;
+}
+.wall .tables .selectable:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.wall .metric strong button {
+  min-height: 0;
+  text-align: left;
+  justify-content: start;
+  width: 100%;
+  gap: 0.25em;
+  line-height: inherit;
+  letter-spacing: inherit;
+  padding: 0;
+  font: inherit;
+}
+.wall .metric strong button:hover {
+  background: none;
+}
+.wall .metric strong button svg {
+  color: var(--accent);
+  width: 0.85em;
+  height: 0.85em;
+}
+.wall .metric strong button span {
+  min-width: 0;
+}
+.wall .measured:not(.dense) .metric {
+  grid-template-columns:
+    minmax(0, 1.65fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.27fr)
+    minmax(0, 0.82fr);
+  column-gap: 1.6%;
+  padding-inline: 0.25em;
+}
+.wall .measured .metric > span {
+  text-align: left;
+}
+.wall .measured .metric > span:last-child {
+  text-align: right;
+}
+.wall .measured .metric .trace {
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.wall .measured .metric .latency-mini {
+  width: 100%;
+  height: 1.5em;
+  stroke-width: max(2px, 0.085em);
+  overflow: visible;
+}
+.wall .metric.neutral .state,
+.wall .detail-status.neutral .state {
+  color: var(--accent);
+}
+.wall .probe-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--light);
+  font-size: 0.84em;
+}
+.wall .past:empty {
+  display: none;
+}
+.wall .past .next-item {
+  margin-inline-start: auto;
+}
+.wall .service-detail {
+  padding: 1em var(--pad);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.9em;
+  min-width: 0;
+}
+.detail-title,
+.detail-status,
+.detail-status > span,
+.plot-heading,
+.plot-heading strong,
+.plot-heading [role='group'],
+.no-samples {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.detail-title {
+  justify-content: space-between;
+  gap: 1.2em;
+}
+.detail-title > div:first-child {
+  min-width: 0;
+}
+.wall .detail-title h1 {
+  font-size: 2.08em;
+  margin: 0.1em 0 0;
+}
+.wall .detail-title .location {
+  font-size: 0.86em;
+  gap: 0.5em;
+}
+.wall .detail-title .location button {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 0.26em 0.6em;
+  border-radius: 1em;
+  min-width: 42px;
+  min-height: 36px;
+  margin-right: 0.25em;
+}
+.wall .detail-title .location button:hover {
+  background: var(--hover);
+}
+.detail-status {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.7em 1.15em;
+}
+.detail-status .state {
+  gap: 0.38em;
+  font-size: 1.06em;
+  letter-spacing: -0.03em;
+  font-weight: 620;
+}
+.detail-status > span {
+  color: var(--light);
+  font-size: 0.9em;
+  gap: 0.45em;
+}
+.wall .detail-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 0.8em;
+  background: color-mix(in srgb, var(--panel) 70%, var(--board));
+  padding: 0.9em 0;
+}
+.detail-stats > div {
+  padding: 0 1.28em;
+}
+.detail-stats > div + div {
+  border-inline-start: 1px solid var(--line);
+}
+.detail-stats dt {
+  color: var(--light);
+  font-weight: 515;
+  font-size: 0.9em;
+}
+.detail-stats dd b {
+  display: block;
+  font-size: 1.68em;
+  letter-spacing: -0.045em;
+  line-height: 1.23;
+  font-weight: 625;
+  margin: 0.16em 0 0.11em;
+}
+.wall .detail-stats small {
+  font-size: 0.79em;
+  font-weight: 450;
+}
+.plot {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: center;
+  min-height: 8.6em;
+  max-height: 18em;
+  gap: 0.95em;
+}
+.plot-heading {
+  gap: 0.55em 1.15em;
+  flex-wrap: wrap;
+}
+.plot-heading strong {
+  font-weight: 610;
+}
+.plot-heading strong svg {
+  color: var(--accent);
+}
+.readout {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  color: var(--accent);
+}
+.plot-heading [role='group'] {
+  margin-left: auto;
+  gap: 0.1em;
+  padding: 0.12em;
+  border: 1px solid var(--line);
+  border-radius: 0.65em;
+  background: var(--panel);
+}
+.wall .plot-heading button {
+  font-size: 0.83em;
+  color: var(--light);
+  padding: 0.28em 0.84em;
+  min-height: 34px;
+  border-radius: 0.55em;
+}
+.wall .plot-heading button[aria-pressed='true'] {
+  background: var(--board);
+  box-shadow: 0 1px 5px #0001;
+  color: var(--accent);
+  font-weight: 615;
+}
+.plot-area {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.8em;
+  min-height: 4.15em;
+  flex: 1;
+  margin: 0 0.45em 1.45em 0;
+}
+.y-axis,
+.x-axis {
+  font-family: var(--mono);
+  font-size: 0.75em;
+  display: flex;
+  justify-content: space-between;
+  color: var(--light);
+}
+.y-axis {
+  flex-direction: column;
+  text-align: right;
+}
+.y-axis span:first-child {
+  transform: translateY(-42%);
+}
+.y-axis span:last-child {
+  transform: translateY(42%);
+}
+.x-axis {
+  position: absolute;
+  inset: auto 0 -0.36em;
+  transform: translateY(100%);
+  user-select: none;
+}
+.plot-drawing {
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+  color: var(--accent);
+}
+.plot-drawing:focus-visible {
+  outline-color: var(--accent);
+}
+.wall .plot-drawing svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke-width: clamp(2px, 0.12em, 6px);
+}
+.plot-drawing .grid-line {
+  stroke: var(--line);
+  stroke-width: 1.25px;
+}
+.probe-marker {
+  position: absolute;
+  height: 100%;
+  width: 0;
+  border-left: 1px dashed color-mix(in srgb, currentColor 50%, transparent);
+  pointer-events: none;
+}
+.probe-marker i {
+  display: block;
+  position: absolute;
+  width: 0.58em;
+  height: 0.58em;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    0 0 0 0.18em var(--board),
+    0 0 0 0.3em color-mix(in srgb, currentColor 22%, transparent);
+  transform: translate(-50%, -50%);
+}
+.no-samples {
+  flex: 1;
+  min-height: 6em;
+  justify-content: center;
+  border: 1px dashed var(--line);
+  border-radius: 0.6em;
+  color: var(--light);
+  padding: 0.85em;
+}
+.wall .sampling-note {
+  display: flex;
+  align-items: center;
+  gap: 0.48em;
+  color: var(--light);
+  font-size: 0.8em;
+  line-height: 1.35;
+}
+.wall .sampling-note svg {
+  flex-shrink: 0;
+  width: 1.12em;
+  height: 1.12em;
+}
+.wall .detail-context {
+  font-size: 0.88em;
+  gap: 0.85em;
+}
+.wall .detail-stats .old-series {
+  color: var(--warning);
+}
+.wall .detail-context .resume-tour {
+  margin-left: auto;
+  background: var(--panel);
+  color: var(--accent);
+}
+.wall .detail-context .resume-tour:hover {
+  background: var(--hover);
+}
+@media (max-height: 820px) and (min-width: 851px) {
+  .wall .service-detail {
+    padding-block: 0.65em;
+    gap: 0.6em;
+  }
+  .wall .detail-title h1 {
+    font-size: 1.95em;
+  }
+  .wall .detail-stats {
+    padding-block: 0.62em;
+  }
+  .wall .plot {
+    gap: 0.6em;
+  }
+}
+.wall[data-fit] .service-detail {
+  gap: 0.55em;
+  padding-block: 0.56em;
+}
+.wall[data-fit] .detail-stats {
+  padding-block: 0.6em;
+}
+.wall[data-fit] .detail-title h1 {
+  font-size: 1.72em;
+}
+.wall[data-fit='dense'] .service-detail {
+  font-size: max(15px, 0.87em);
+}
+@media (max-width: 1050px), (max-aspect-ratio: 4/5) {
+  .detail-stats > div {
+    padding: 0 0.85em;
+  }
+  .detail-status {
+    font-size: 0.92em;
+  }
+  .wall .measured:not(.dense) .metric {
+    font-size: 0.9em;
+    column-gap: 1.1%;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .wall .plot {
+    max-height: 24em;
+  }
+  .wall .detail-title {
+    align-items: start;
+    flex-direction: column;
+    gap: 0.75em;
+  }
+  .wall .detail-status {
+    justify-content: flex-start;
+  }
+  .wall .detail-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1em;
+  }
+  .detail-stats > div:nth-child(3) {
+    border-inline-start: 0;
+  }
+}
+@media (max-width: 760px) {
+  .wall .service-detail {
+    gap: 1em;
+  }
+  .wall .detail-title {
+    align-items: start;
+    flex-direction: column;
+    gap: 0.62em;
+  }
+  .wall .detail-status {
+    justify-content: flex-start;
+  }
+  .wall .detail-title h1 {
+    font-size: 1.7em;
+  }
+  .wall .detail-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1em;
+  }
+  .detail-stats > div:nth-child(3) {
+    border-inline-start: 0;
+  }
+  .wall .detail-stats dd b {
+    font-size: 1.37em;
+  }
+  .wall .detail-stats dt {
+    font-size: 0.81em;
+  }
+  .plot-heading {
+    gap: 0.52em;
+  }
+  .wall .plot-heading button {
+    min-height: 36px;
+    padding: 0.3em 0.68em;
+  }
+  .plot-heading .readout {
+    width: 100%;
+    order: 3;
+  }
+  .wall .plot-area {
+    min-height: 7em;
+  }
+  .wall .measured:not(.dense) .metric {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.25fr) minmax(0, 1fr);
+    column-gap: 2%;
+    row-gap: 0.55em;
+    padding-block: 0.9em;
+  }
+  .wall .measured:not(.dense) .metric > span {
+    display: flex;
+    align-items: center;
+  }
+  .wall .measured:not(.dense) .metric > span:nth-child(3),
+  .wall .measured:not(.dense) .metric > span:last-child {
+    justify-content: end;
+    text-align: right;
+  }
+  .wall .measured:not(.dense) .metric > span:nth-child(5) {
+    text-align: left;
+  }
+  .wall .measured:not(.dense) .metric.heading {
+    display: none;
+  }
+  .wall .measured:not(.dense) .metric > span:not(.state, .trace) {
+    flex-direction: column;
+    align-items: start;
+    gap: 0.06em;
+  }
+  .wall .measured:not(.dense) .metric > span:nth-child(3n) {
+    align-items: end;
+  }
+  .wall .measured:not(.dense) .metric > span[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.8em;
+    color: var(--light);
+  }
+  .wall .past .next-item {
+    margin-inline-start: 0;
+  }
+}
+@media (max-width: 420px) {
+  .plot-heading strong {
+    font-size: 0.89em;
+  }
+  .wall .plot-heading button {
+    font-size: 0.78em;
+    padding: 0.28em 0.55em;
+  }
+}

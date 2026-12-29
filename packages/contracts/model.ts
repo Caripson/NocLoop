@@ -69,6 +69,7 @@ export const themeSchema = z.strictObject({
 })
 export type Theme = z.infer<typeof themeSchema>
 export const themeFile = z.strictObject({ version: z.literal(1), theme: themeSchema })
+const dwell = z.int().min(5).max(300)
 export const profileSchema = z.strictObject({
   id,
   name: label,
@@ -76,10 +77,14 @@ export const profileSchema = z.strictObject({
   zone,
   scope: ids,
   views: z
-    .array(z.strictObject({ site: publicLabel, seconds: z.int().min(5).max(300) }))
+    .array(z.strictObject({ site: publicLabel, seconds: dwell }))
     .min(1)
     .max(200),
-  recovery: z.int().min(5).max(300),
+  tour: z.boolean().optional(),
+  fixed: id.optional(),
+  chartSeconds: dwell.optional(),
+  incidentSeconds: dwell.optional(),
+  recovery: dwell,
   slow: z.boolean(),
   sound: z.boolean(),
   portrait: z.boolean(),
@@ -120,6 +125,7 @@ export const configSchema = z
       profiles.every(
         (p) =>
           p.scope.every((key) => index.has(key)) &&
+          (p.fixed === undefined || p.scope.includes(p.fixed)) &&
           p.views.every((v) => v.site === '*' || p.scope.some((key) => index.get(key)?.site === v.site)),
       )
     )
@@ -130,6 +136,7 @@ export const observation = z.strictObject({
   id,
   name: label,
   state: status,
+  stateSeconds: z.int().nonnegative().max(3155760000).optional(),
   observed: time.nullable(),
   success: time.nullable(),
   interval: z.int().positive().max(86400).nullable(),
@@ -217,13 +224,20 @@ export const packet = z.strictObject({
   zone,
 })
 export type Packet = z.infer<typeof packet>
+export const chartPointLimit = 320
 export const statsSchema = z.strictObject({
   id,
   from: time,
   to: time,
   uptime: z.number().min(0).max(100).nullable(),
   average: z.number().nonnegative().nullable(),
-  points: z.array(z.tuple([time, z.number().nonnegative().nullable()])).max(96),
+  points: z.array(z.tuple([time, z.number().nonnegative().nullable()])).max(chartPointLimit),
+  min: z.number().nonnegative().nullable().optional(),
+  max: z.number().nonnegative().nullable().optional(),
+  count: z.int().nonnegative().optional(),
+  downtime: z.number().nonnegative().nullable().optional(),
+  incidents: z.int().nonnegative().nullable().optional(),
+  pendingUptime: z.boolean().optional(),
 })
 export type Stats = z.infer<typeof statsSchema>
 export const modelSchema = z.strictObject({
@@ -277,6 +291,11 @@ export interface MonitoringProviderV1 {
   listIncidents(query: Query, cursor: string | null, ctx: Context): Promise<Page<Outage>>
   getIncident?(known: Outage, ctx: Context): Promise<Outage>
   readStats?(query: { id: string; from: number; to: number }, ctx: Context): Promise<Stats>
+  readResponse?(query: { id: string; from: number; to: number }, ctx: Context): Promise<Stats>
+  readUptime?(
+    query: { id: string; from: number; to: number },
+    ctx: Context,
+  ): Promise<Pick<Stats, 'uptime' | 'downtime' | 'incidents'>>
 }
 export type Receipt = { state: 'disabled' | 'accepted' | 'rejected' | 'uncertain'; at: number }
 export interface NotificationChannelV1 {

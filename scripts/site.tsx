@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { renderToString } from 'preact-render-to-string'
-import { Resvg } from '@resvg/resvg-js'
+import { alternates, pages, sections, siteAssets } from './site-assets.ts'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -27,6 +27,12 @@ const git = 'https://github.com/' + b.repo
 const tx = (lang: Lang) => (sv: string, en: string) => (lang === 'sv' ? sv : en)
 const base = process.env.SITE_URL ?? 'https://' + b.repo.split('/')[0].toLowerCase() + '.github.io' + b.base
 if (!/^https:\/\/[a-zA-Z0-9._/-]+\/$/.test(base)) throw Error('SITE_URL')
+function introduction(lang: SiteLanguage) {
+  return tx(lang)(
+    'Samla era tjänster från UptimeRobot på en skärm. Vid ett avbrott ser ni direkt vad som hänt, vem som ansvarar och nästa åtgärd.',
+    'Connect your UptimeRobot monitors to one shared display. When a service goes down, see who owns it and what to do next.',
+  )
+}
 function site(lang: SiteLanguage, page: string, root: string) {
   const t = tx(lang),
     en = lang === 'en'
@@ -54,10 +60,6 @@ function site(lang: SiteLanguage, page: string, root: string) {
   const images = (mode: string, light: boolean) =>
     root + 'screens/' + mode + '-' + lang + (light ? '-light' : '') + '.webp'
   const credit = t('Skapad av', 'Created by') + ' ' + b.author
-  const intro = t(
-    'Samla era tjänster från UptimeRobot på en skärm. Vid ett avbrott ser ni direkt vad som hänt, vem som ansvarar och nästa åtgärd.',
-    'Connect your UptimeRobot monitors to one shared display. When a service goes down, see who owns it and what to do next.',
-  )
   const copy = t(
     'Webbappen kräver en modern webbläsare med säker lagring, en egen skrivskyddad UptimeRobot-nyckel och en öppen, upplåst flik. En stängd eller fryst flik kan inte bevaka dina tjänster. Behåll leverantörens egna larm.',
     'The web app needs a modern browser with secure storage, your own read-only UptimeRobot key and an open, unlocked tab. A closed or frozen tab cannot watch services. Keep provider alerts enabled.',
@@ -72,16 +74,16 @@ function site(lang: SiteLanguage, page: string, root: string) {
     [
       t('Patrull', 'Patrol'),
       t(
-        'Låt skärmen växla mellan platser och tjänster. Okänd mättid visas alltid som osäker.',
-        'Rotate through sites and services. Unknown probe age always stays uncertain.',
+        'Se översikten följd av en svarstidsgraf per tjänst. Välj en rad för att stanna på grafen.',
+        'See the overview, then a response time chart for each service. Select a row to hold its chart.',
       ),
       'patrol',
     ],
     [
       t('Incident', 'Incident'),
       t(
-        'Ett bekräftat avbrott stoppar rotationen. Högst prioritet visas först.',
-        'A confirmed outage interrupts the rotation. The most urgent incident takes priority.',
+        'Vid flera bekräftade avbrott växlar skärmen mellan dem. Det mest akuta visas först.',
+        'Confirmed outages take over the screen. Each gets a turn, starting with the most urgent.',
       ),
       'incident',
     ],
@@ -143,11 +145,7 @@ function site(lang: SiteLanguage, page: string, root: string) {
         {!page ? (
           <>
             <div class="hero-back">
-              <section class="hero wrap" itemScope itemType="https://schema.org/SoftwareApplication">
-                <meta itemProp="name" content={b.name} />
-                <meta itemProp="applicationCategory" content="UtilitiesApplication" />
-                <meta itemProp="operatingSystem" content="Web browser" />
-                <meta itemProp="softwareVersion" content={b.version} />
+              <section class="hero wrap">
                 <div class="pitch">
                   <span class="eyebrow">
                     {t('Öppen källkod · Driftövervakning', 'Open source · Operations display')}
@@ -157,7 +155,7 @@ function site(lang: SiteLanguage, page: string, root: string) {
                     <br />
                     <em>{t('Agera direkt.', 'Act quickly.')}</em>
                   </h1>
-                  <p itemProp="description">{intro}</p>
+                  <p>{introduction(lang)}</p>
                   <div class="actions">
                     {hero}
                     <a class="btn" href={demo}>
@@ -270,8 +268,8 @@ function site(lang: SiteLanguage, page: string, root: string) {
               </div>
               <p class="footnote">
                 {t(
-                  'Båda lägena visar incidenter och skapar rapporter utan utskick. UptimeRobot Free har normalt upp till 50 mätpunkter med fem minuters kontrollintervall. Tätare hämtning ger inte fler mätningar.',
-                  'Both modes display incidents and generate reports without sending them. UptimeRobot Free typically offers up to 50 monitors with five-minute checks. More frequent polling does not create new probes.',
+                  'NocLoop är gratis i båda lägena. Incidenter och rapporter stannar på enheten. UptimeRobot har egna villkor och kontrollintervall. Tätare hämtning ger inte fler mätningar.',
+                  'NocLoop is free in both modes. Incidents and reports stay on your device. UptimeRobot plans and check intervals vary. More frequent polling does not create new probes.',
                 )}{' '}
                 <a href="https://uptimerobot.com/pricing/">
                   {t('Se aktuella villkor', 'Check current plans')}
@@ -356,6 +354,12 @@ function site(lang: SiteLanguage, page: string, root: string) {
                 </nav>
                 <h2 id="browser">{t('Webbappen', 'Browser')}</h2>
                 <p>{copy}</p>
+                <p>
+                  {t(
+                    'Projekt på samma GitHub Pages-värd delar webbläsarlagring. Använd en egen HTTPS-värd eller installera lokalt för känsliga driftdata.',
+                    'Projects on the same GitHub Pages host share browser storage. For sensitive monitoring data, use a dedicated HTTPS host or install locally.',
+                  )}
+                </p>
                 <ol>
                   {(en
                     ? [
@@ -422,8 +426,8 @@ function site(lang: SiteLanguage, page: string, root: string) {
                 </p>
                 <p>
                   {t(
-                    'Förhandsversion. Tester på TV, långtidstest och kontroll på den slutliga webbplatsen återstår. Använd leverantörens vy om du bara behöver aktuell status.',
-                    'Preview. Physical TV, endurance and final origin verification remain open. Prefer the provider dashboard if all you need is current status.',
+                    'Publik förhandsversion. Inför obemannad drift återstår bland annat tester på fysiska skärmar och med en egen HTTPS-värd.',
+                    'Public preview. Checks on physical TVs and a dedicated HTTPS host are still needed before unattended deployment.',
                   )}
                 </p>
                 <p>{privacyText}</p>
@@ -473,13 +477,15 @@ function site(lang: SiteLanguage, page: string, root: string) {
         <a href={home + 'about/'}>{t('Om', 'About')}</a>
         <a href={root + 'theme/#' + lang}>{t('Prova ett tema', 'Try a theme')}</a>
         <a href={root + 'translate/#' + lang}>{t('Hjälp till att översätta', 'Help translate')}</a>
+        <a href={root + 'sitemap.xml'}>{t('Webbplatskarta', 'Sitemap')}</a>
       </footer>
     </>
   )
 }
 function siteMeta(lang: SiteLanguage, page: string, title: string) {
   const t = tx(lang)
-  const canonical = base + (lang === 'sv' ? 'sv/' : '') + page
+  const home = base + (lang === 'sv' ? 'sv/' : '')
+  const canonical = home + page
   const description =
     page === 'guide/'
       ? t(
@@ -496,38 +502,91 @@ function siteMeta(lang: SiteLanguage, page: string, title: string) {
               ' handles monitoring data, which platforms have been tested and how to contribute translations.',
           )
         : t(
-            'Visa tjänster från UptimeRobot på en gemensam skärm. Vid ett avbrott ser du direkt vilken tjänst som berörs, vem som ansvarar och nästa åtgärd.',
-            'Display your UptimeRobot services on a shared screen. When a service goes down, see who owns it and what to do next.',
+            'Följ UptimeRobot på en gemensam skärm med NocLoop. Växla mellan svarstider för varje tjänst och se avbrott, ansvariga och nästa åtgärd.',
+            'Turn UptimeRobot monitors into a shared status dashboard. NocLoop cycles through response time charts and brings outages, owners and next steps into focus.',
           )
   const image = base + 'screens/incident-' + lang + '.webp'
   const alt = t(
     'Simulerat avbrott i en betalväxel i Göteborg med ansvarig och nästa åtgärd på skärmen.',
     'Simulated payment gateway outage in Gothenburg showing the owner and next action.',
   )
-  return renderToString(
-    <>
-      <meta name="description" content={description} />
-      <link rel="canonical" href={canonical} />
-      <link rel="alternate" hreflang="x-default" href={base + page} />
-      <link rel="alternate" hreflang="en" href={base + page} />
-      <link rel="alternate" hreflang="sv" href={base + 'sv/' + page} />
-      <meta property="og:type" content="website" />
-      <meta property="og:site_name" content={b.name} />
-      <meta property="og:locale" content={t('sv_SE', 'en_GB')} />
-      <meta property="og:locale:alternate" content={t('en_GB', 'sv_SE')} />
-      <meta property="og:url" content={canonical} />
-      <meta property="og:title" content={title} />
-      <meta property="og:description" content={description} />
-      <meta property="og:image" content={image} />
-      <meta property="og:image:alt" content={alt} />
-      <meta property="og:image:type" content="image/webp" />
-      <meta property="og:image:width" content="1600" />
-      <meta property="og:image:height" content="900" />
-    </>,
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': page === 'about/' ? 'AboutPage' : 'WebPage',
+    '@id': canonical + '#page',
+    url: canonical,
+    name: title,
+    description,
+    inLanguage: lang,
+    ...(page
+      ? {
+          about: { '@id': base + '#app', name: b.name },
+          breadcrumb: {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: b.name, item: home },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: page === 'guide/' ? t('Kom igång', 'Getting started') : t('Om ', 'About ') + b.name,
+                item: canonical,
+              },
+            ],
+          },
+        }
+      : {
+          mainEntity: {
+            '@type': 'SoftwareApplication',
+            '@id': base + '#app',
+            name: b.name,
+            url: base,
+            description: introduction(lang),
+            applicationCategory: 'UtilitiesApplication',
+            softwareVersion: b.version,
+            isAccessibleForFree: true,
+            offers: { '@type': 'Offer', price: 0 },
+            author: { '@type': 'Person', name: b.author },
+            license: git + '/blob/main/LICENSE',
+            screenshot: image,
+            image: base + 'favicon-96.png',
+          },
+        }),
+  }
+  return (
+    renderToString(
+      <>
+        <meta name="description" content={description} />
+        <meta name="author" content={b.author} />
+        <meta name="robots" content="index,follow,max-image-preview:large" />
+        <link rel="canonical" href={canonical} />
+        <link rel="sitemap" type="application/xml" href={base + 'sitemap.xml'} />
+        {alternates(base, page).map(([code, url]) => (
+          <link rel="alternate" hreflang={code} href={url} />
+        ))}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content={b.name} />
+        <meta property="og:locale" content={t('sv_SE', 'en_GB')} />
+        <meta property="og:locale:alternate" content={t('en_GB', 'sv_SE')} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:image" content={image} />
+        <meta property="og:image:alt" content={alt} />
+        <meta property="og:image:type" content="image/webp" />
+        <meta property="og:image:width" content="1600" />
+        <meta property="og:image:height" content="900" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={image} />
+        <meta name="twitter:image:alt" content={alt} />
+      </>,
+    ) +
+    '<script type="application/ld+json">' +
+    JSON.stringify(schema).replaceAll('<', '\\u003c') +
+    '</script>'
   )
 }
-const sections = ['', 'guide/', 'about/']
-const pages = [...sections, ...sections.map((page) => 'sv/' + page)]
 // Keep earlier English bookmarks working without duplicating sitemap entries.
 const aliases = sections.map((page) => 'en/' + page)
 const mark = renderToString(<Mark />)
@@ -540,7 +599,7 @@ const icon = renderToString(
     </g>
   </svg>,
 )
-writeFileSync('touch.png', new Resvg(icon).render().asPng())
+siteAssets(base, icon)
 for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate/', 'local/']) {
   const isSite = pages.includes(route) || aliases.includes(route),
     lang = route.startsWith('sv/') ? 'sv' : 'en',
@@ -552,11 +611,11 @@ for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate
     b.name +
     ' · ' +
     (page === 'guide/'
-      ? t('Startguide', 'Start guide')
+      ? t('Kom igång med UptimeRobot och driftvyn', 'UptimeRobot dashboard setup guide')
       : page === 'about/'
-        ? t('Om projektet', 'About')
+        ? t('Om projektet, integritet och stöd', 'About the project, privacy and support')
         : isSite
-          ? t('Driftövervakning på en skärm', 'Operations wallboard')
+          ? t('Driftövervakning med UptimeRobot på TV', 'UptimeRobot dashboard and incident wallboard')
           : entry === 'translate'
             ? t('Översätt', 'Translate')
             : entry === 'theme'
@@ -583,18 +642,53 @@ for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate
       title +
       '</title>' +
       meta +
-      '<link rel="icon" href="/mark.svg"><link rel="apple-touch-icon" sizes="180x180" href="/touch.png"></head><body>' +
+      (entry === 'local' ? '<link rel="icon" href="/mark.svg">' : '') +
+      '<link rel="apple-touch-icon" sizes="180x180" href="/touch.png"></head><body>' +
       body +
       '<script type="module" src="/apps/web/' +
       entry +
       '.tsx"></script></body></html>',
   )
 }
-mkdirSync('site/generated', { recursive: true })
+
+// GitHub serves this document at any nesting depth. Its links must resolve
+// against the reviewed project address, even for an arbitrarily deep URL.
 writeFileSync(
-  'site/generated/sitemap.xml',
-  '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-    pages.map((x) => '<url><loc>' + base + x + '</loc></url>').join('') +
-    '</urlset>',
+  'site/generated/404.html',
+  '<!doctype html>' +
+    renderToString(
+      <html lang="en">
+        <head>
+          <meta charSet="utf-8" />
+          <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+          />
+          <meta name="color-scheme" content="light dark" />
+          <meta name="referrer" content="no-referrer" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="robots" content="noindex" />
+          <title>Page not found · {b.name}</title>
+          <link rel="icon" href={base + 'favicon.ico'} />
+          <link rel="stylesheet" href={base + '404.css'} />
+        </head>
+        <body>
+          <main>
+            <a href={base}>
+              <Mark />
+              {b.name}
+            </a>
+            <p>404</p>
+            <h1>Page not found</h1>
+            <nav>
+              <a href={base}>Home</a>
+              <a href={base + 'guide/'}>Setup guide</a>
+              <a href={base + 'sv/'} lang="sv" hreflang="sv">
+                Svenska
+              </a>
+            </nav>
+          </main>
+        </body>
+      </html>,
+    ),
 )
-writeFileSync('site/generated/robots.txt', 'User-agent: *\nAllow: /\nSitemap: ' + base + 'sitemap.xml\n')

@@ -52,6 +52,7 @@ function initial(lang: Lang) {
   })
   m.config = select(m, services)
   const p = m.config.profiles[0]
+  p.tour = false
   p.views = sites.map((site, i) => ({ site, seconds: 10 * (i + 1) }))
   m.config.profiles.push({
     ...p,

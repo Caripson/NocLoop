@@ -47,7 +47,7 @@ test('English and Swedish guides use matching localised screenshots in both colo
       assert.ok(pictures.has(view + '-light.webp') && pictures.has(view + '-dark.webp'), file + ' → ' + view)
     }
     if (file !== 'README.md') {
-      for (const tool of ['designer', 'theme', 'language', 'translate', 'review']) {
+      for (const tool of ['designer', 'theme', 'language', 'translate', 'review', 'tour', 'chart']) {
         assert.ok(pictures.has(tool + '.webp') && pictures.has(tool + '-dark.webp'), file + ' → ' + tool)
       }
       sets.set(file, pictures)

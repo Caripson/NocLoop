@@ -6,7 +6,7 @@ A clean GitHub checkout of `67f8d0b` passed 192 browser checks across Chromium, 
 
 See [timing measurements and downloadable synthetic logs](evidence/README.md) for confirmed incidents, recoveries, reports and memory use. Each result applies to its listed build. The dated sections below retain the earlier tests and corrections.
 
-Reviewed 2026-12-29. Region and account unknown unless listed. Owner authorization limited to a read-only local test. No authorization to deploy, distribute credentials or change monitoring. D = documented, I = inferred, U = unknown, S = synthetic. A documented field is not an observed response.
+Reviewed 2026-12-29 UTC. Region and account unknown unless listed. The local read-only provider test and public static preview were approved separately. Credentials, monitoring changes and real account data are excluded from publication. D = documented, I = inferred, U = unknown, S = synthetic. A documented field is not an observed response.
 
 |Assumption · plan|Source / revision|Method and evidence|State and fallback|
 |---|---|---|---|
@@ -18,8 +18,14 @@ Reviewed 2026-12-29. Region and account unknown unless listed. Owner authorizati
 |Statistics and history · Free|[pricing](https://uptimerobot.com/pricing/), CDN above|90-day query bound does not establish retention or entitlement. Check 24h samples against dashboard.|D/U. Statistics optional. No derived probe votes.|
 |Capacity · Free|[pricing](https://uptimerobot.com/pricing/), [interval](https://help.uptimerobot.com/en/articles/11360876-what-is-a-monitoring-interval-in-uptimerobot)|50 monitors advertised, typical five-minute checks. Verify actual monitor configuration and recheck behavior.|D/U. No seconds-level detection claim.|
 |Use and distribution · all|[terms §14](https://uptimerobot.com/terms/), [fair use](https://uptimerobot.com/terms-fair-use/)|Read restrictions on redistribution and standalone resale. Recheck intended market and evidence permissions before release.|D/U. Customer account only, no resale, no external sends.|
-|Hosting · Pages|[limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)|Sensitive transactions discouraged. Verify terms and origin ownership, browser headers and no credentials sent to host before launch.|U. Hold publication.|
+|Hosting · Pages|[limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), [origin storage](https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy)|The public preview is on a shared hostname. The vault entry warns about shared browser storage. Never deploy a key. Test with synthetic responses on that host.|Dedicated HTTPS origin validation remains open for production.|
 |KDF · web|[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)|PBKDF2 SHA-256 at 600000. Measure unlock on reference hardware.|D/U. No downgraded fallback.|
+
+## Four-service patrol · 2026-12-29 UTC
+
+An ephemeral local Chromium profile on the project path exercised the read-only v3 connection. All four selected services supplied a current UP duration and daily charts. None supplied a verified last-success timestamp. All four remained neutral. There were 13 successful GETs across two polling windows, with a peak of seven per rolling minute. The first window supplied response samples, the next added matching uptime. A complete rotation at 1366 × 768 showed four distinct charts and returned to the overview without clipping. No real outage was induced. Real names, IDs, response bodies, screenshots and secrets were excluded from the record.
+
+One provider series had a 66-minute separation between consecutive timestamps. The cause was unknown. The graph leaves that interval blank and explains missing samples below the time axis. Synthetic tests cover gaps, fractional averages, overlapping outages, priority preemption, manual chart navigation and recovery. The [four-service demo](https://caripson.github.io/NocLoop/demo/?tour=1#en) uses entirely fictional data.
 
 ## NL-01 trial / Användartest
 

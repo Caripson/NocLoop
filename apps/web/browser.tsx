@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Monitor,
   Database,
+  Info,
   FileUp,
 } from 'lucide-preact'
 import '../../packages/views/common.css'
@@ -204,6 +205,17 @@ function Browser() {
             <Monitor />
             <p>{t('vault.keepTheTabOpenAndUnlockedUpdates')}</p>
           </div>
+          {location.hostname.endsWith('.github.io') && (
+            <aside class="shared-host">
+              <Info aria-hidden="true" />
+              <div>
+                <strong>{t('vault.preview')}</strong>
+                <p>{t('vault.sharedHost')}</p>
+                <a href={'../demo/?tour=1#' + l}>{t('vault.tryDemo')}</a>
+                <a href={home + 'guide/#local'}>{t('vault.installLocally')}</a>
+              </div>
+            </aside>
+          )}
         </div>
         <section class="box login">
           <div class="symbol">

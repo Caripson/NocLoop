@@ -1,5 +1,7 @@
 import JSONbig from 'json-bigint'
 import { z } from 'zod'
+import { uniqueJSON } from '../contracts/json.ts'
+import { boundedSeries } from './series.ts'
 import {
   id,
   label,
@@ -64,11 +66,13 @@ export function normalizeMonitor(x: unknown): Observation {
     key = numeric(v.id)
   const name = label.safeParse(v.friendlyName)
   const interval = z.int().positive().max(86400).safeParse(v.interval)
+  const duration = z.int().nonnegative().max(3155760000).safeParse(v.currentStateDuration)
   // The public v3 list schema does not attest a successful probe timestamp.
   return {
     id: key,
     name: name.success ? name.data : '#' + key.slice(0, 20),
     state: status.catch('UNKNOWN').parse(v.status),
+    ...(duration.success ? { stateSeconds: duration.data } : {}),
     interval: interval.success ? interval.data : null,
     observed: null,
     success: null,
@@ -133,7 +137,7 @@ function cursor(raw: unknown, url: URL, monitor: boolean) {
   if (!c || !(monitor ? /^\d{1,32}$/ : /^[a-zA-Z0-9_-]{1,512}$/).test(c)) return invalid()
   return c
 }
-async function bounded(response: Response) {
+async function bounded(response: Response, statistics: boolean) {
   const reader = response.body?.getReader()
   if (!reader) return invalid()
   const decoder = new TextDecoder('utf-8', { fatal: true })
@@ -150,7 +154,10 @@ async function bounded(response: Response) {
     body += decoder.decode(value, { stream: true })
   }
   try {
-    return json.parse(body + decoder.decode()) as unknown
+    // Keep large IDs lossless on list and incident routes. Statistics are
+    // numeric, including fractional means that can exceed 15 characters.
+    const text = body + decoder.decode()
+    return statistics ? uniqueJSON(text) : (json.parse(text) as unknown)
   } catch {
     return invalid()
   }
@@ -264,7 +271,7 @@ export class UptimeRobot implements MonitoringProviderV1 {
         throw new SourceError(res.status >= 500 ? 'server' : 'format')
       }
       if (res.redirected || (res.url && new URL(res.url).origin !== url.origin)) return invalid()
-      return await bounded(res)
+      return await bounded(res, url.pathname.includes('/stats/'))
     } catch (e) {
       if (e instanceof SourceError) throw e
       throw new SourceError(signal.aborted ? 'timeout' : 'network')
@@ -307,29 +314,66 @@ export class UptimeRobot implements MonitoringProviderV1 {
   async getIncident(known: Outage, ctx: Context) {
     return normalizeIncident(await this.read(new URL('incidents/' + identifier(known.id), root), ctx), known)
   }
-  async readStats(q: { id: string; from: number; to: number }, ctx: Context): Promise<Stats> {
+  private async metrics(
+    q: { id: string; from: number; to: number },
+    ctx: Context,
+    path: 'uptime' | 'response-time',
+  ) {
     if (q.to <= q.from || q.to - q.from > 90 * 86400000) return invalid()
-    const get = async (path: 'uptime' | 'response-time') => {
-      const u = new URL('monitors/' + numeric(q.id) + '/stats/' + path, root)
-      u.searchParams.set('from', iso(q.from))
-      u.searchParams.set('to', iso(q.to))
-      if (path === 'response-time') u.searchParams.set('includeTimeSeries', 'true')
-      return record(await this.read(u, ctx, true))
-    }
-    const a = await get('uptime'),
-      b = await get('response-time')
-    const sampled = typeof b.data_points === 'number' && b.data_points > 0
-    const points =
-      sampled && Array.isArray(b.time_series)
-        ? b.time_series.slice(-96).map((x) => [instant(record(x).timestamp), record(x).value])
-        : []
-    const parsed = statsSchema.safeParse({
-      ...q,
-      uptime: a.data_points === 0 ? null : (a.uptime ?? null),
-      average: sampled && b.summary ? (record(b.summary).avg ?? null) : null,
-      points,
+    const u = new URL('monitors/' + numeric(q.id) + '/stats/' + path, root)
+    u.searchParams.set('from', iso(q.from))
+    u.searchParams.set('to', iso(q.to))
+    if (path === 'response-time') u.searchParams.set('includeTimeSeries', 'true')
+    return record(await this.read(u, ctx, true))
+  }
+  async readUptime(q: { id: string; from: number; to: number }, ctx: Context) {
+    const a = await this.metrics(q, ctx, 'uptime')
+    const empty = a.data_points === 0 || a.uptime == null
+    const parsed = statsSchema.pick({ uptime: true, downtime: true, incidents: true }).safeParse({
+      uptime: empty ? null : a.uptime,
+      downtime: empty ? null : (a.total_downtime_seconds ?? null),
+      incidents: empty ? null : (a.incident_count ?? null),
     })
-    if (!parsed.success || parsed.data.points.some(([t]) => t < q.from || t > q.to)) return invalid()
+    if (!parsed.success || (parsed.data.downtime ?? 0) > (q.to - q.from) / 1000 + 1) return invalid()
     return parsed.data
+  }
+  async readResponse(q: { id: string; from: number; to: number }, ctx: Context): Promise<Stats> {
+    const b = await this.metrics(q, ctx, 'response-time')
+    const count = b.data_points ?? 0
+    if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) return invalid()
+    const summary = count && b.summary ? record(b.summary) : {}
+    const points: Stats['points'] = []
+    if (count && b.time_series != null) {
+      if (!Array.isArray(b.time_series) || b.time_series.length > 100000) return invalid()
+      for (const row of b.time_series) {
+        const { timestamp, value } = record(row)
+        const t = instant(timestamp)
+        if (
+          t < q.from ||
+          t > q.to ||
+          (value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0))
+        )
+          return invalid()
+        points.push([t, value])
+      }
+    }
+    const parsed = statsSchema.safeParse({
+      id: q.id,
+      from: q.from,
+      to: q.to,
+      uptime: null,
+      pendingUptime: true,
+      count,
+      average: summary.avg ?? null,
+      min: summary.min ?? null,
+      max: summary.max ?? null,
+      points: boundedSeries(points, q.from, q.to),
+    })
+    if (!parsed.success) return invalid()
+    return parsed.data
+  }
+  async readStats(q: { id: string; from: number; to: number }, ctx: Context): Promise<Stats> {
+    const uptime = await this.readUptime(q, ctx)
+    return { ...(await this.readResponse(q, ctx)), ...uptime, pendingUptime: false }
   }
 }

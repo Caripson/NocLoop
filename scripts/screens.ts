@@ -47,6 +47,16 @@ try {
         ['.wall [role=status]', t('wall.patrol')],
         ['.wall .source', t('wall.simulation')],
       ],
+      tour: [
+        ['.wall h1', t('wall.overview')],
+        ['.wall .metric.heading', t('wall.upFor')],
+        ['.wall .next-item', t('sample.webShop')],
+      ],
+      chart: [
+        ['.wall h1', t('sample.webShop')],
+        ['.wall .detail-stats', t('wall.latestSample')],
+        ['.wall .plot-heading', t('wall.responseTime')],
+      ],
       incident: [
         ['.wall [role=status]', t('wall.confirmedOutage')],
         ['.wall', t('wall.nextAction')],
@@ -168,6 +178,26 @@ try {
     new Resvg(mark, { fitTo: { mode: 'width', value: 1200 } }).render().asPng(),
   )
   mkdirSync('docs/screens', { recursive: true })
+  for (const language of ['en', 'sv'] as const) {
+    for (const [view, frame] of [
+      ['tour', 0],
+      ['chart', 8],
+    ] as const) {
+      await page.goto(origin + '/demo/?tour=1&frame=' + frame + '#' + language)
+      const wall = page.locator('.wall')
+      await wall
+        .locator(frame ? '.data-line' : '.latency-mini')
+        .first()
+        .waitFor()
+      if (
+        await wall.evaluate(
+          (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1,
+        )
+      )
+        throw Error('Clipped patrol')
+      await pair(view, language)
+    }
+  }
   await page.setViewportSize({ width: 1440, height: 910 })
   for (const colorScheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme })

@@ -139,9 +139,11 @@ export async function start(options: Options) {
     const cutoff = Date.now() - defaults.retention
     return { ...result, config: m.config, audit: m.audit.filter((entry) => entry.at >= cutoff) }
   }
+  let newSelection = false
   async function refresh() {
-    if (broken || running || control.signal.aborted || Date.now() < scheduler.due) return
+    if (broken || running || control.signal.aborted || (!newSelection && Date.now() < scheduler.due)) return
     running = true
+    newSelection = false
     try {
       const before = m
       const next = await scheduler.poll(before, control.signal)
@@ -187,10 +189,17 @@ export async function start(options: Options) {
     }
   }
   function act(cmd: Command, id: string) {
+    const previous = m
     const result = reduce(m, cmd, defaults, Date.now()).next
     if (result.error === 'clock') throw Error('clock')
     allocate(budget, result.config.budget)
     store(result, id)
+    if (
+      cmd.type === 'configure' &&
+      !result.error &&
+      result.config.services.some((s) => !previous.config.services.some((old) => old.id === s.id))
+    )
+      newSelection = true
     if (cmd.type !== 'theme') {
       lastOperationalEdit = m.revision
       if (result.error === 'cold') scheduler.due = 0

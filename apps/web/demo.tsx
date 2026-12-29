@@ -6,6 +6,7 @@ import { Wall, Mark } from '../../packages/views/Wall.tsx'
 import { Language, usePageLanguage, siteHome } from '../../packages/views/Language.tsx'
 import { languages } from '../../packages/contracts/language.ts'
 import { replay, moments, branches, type Branch } from '../../fixtures/scenario.ts'
+import { tour, tourSteps, examples } from '../../fixtures/patrol.ts'
 import { duration, tx } from '../../packages/views/format.ts'
 import { rotation, type Position } from '../../packages/core/rotation.ts'
 import { wall } from '../../packages/core/engine.ts'
@@ -20,14 +21,17 @@ function Demo() {
     t = tx(l)
   const [second, seek] = useState(capture ? Number(q.get('frame')) || 0 : 0)
   const [playing, play] = useState(!capture)
-  const [speed, rate] = useState(2)
+  const [four, showTour] = useState(q.get('tour') === '1')
+  const [speed, rate] = useState(four ? 1 : 2)
   const [repeat, loop] = useState(true)
   const [branch, inject] = useState<Branch>('normal')
   const [scope, change] = useState('main')
   const [custom, set] = useState<Position>()
   const [isolated, disconnect] = useState(false)
-  const { m, pos, now } = replay(second, l, branch, scope)
+  const { m, pos, now } = four ? tour(second, l) : replay(second, l, branch, scope)
+  const steps = four ? tourSteps : moments
   const active = wall(m, now)
+  if (!four && !capture && active.mode === 'patrol') m.stats = examples
   const selected = custom ? rotation(m, now, custom, undefined, 18) : pos
   useEffect(() => {
     if (custom && JSON.stringify(custom) !== JSON.stringify(selected)) set(selected)
@@ -60,6 +64,7 @@ function Demo() {
   }
   const screen = (
     <Wall
+      key={String(four) + scope}
       m={m}
       mode="demo"
       now={now}
@@ -107,7 +112,7 @@ function Demo() {
           >
             {playing ? <Pause /> : <Play />}
           </button>
-          <button aria-label={t('demo.nextEvent')} onClick={() => jump(moments.find((n) => n > second) ?? 0)}>
+          <button aria-label={t('demo.nextEvent')} onClick={() => jump(steps.find((n) => n > second) ?? 0)}>
             <StepForward />
           </button>
           <button
@@ -149,60 +154,84 @@ function Demo() {
             <button aria-current={active.mode === 'patrol' ? 'step' : undefined} onClick={() => jump(0)}>
               {t('demo.patrol')}
             </button>
-            <button aria-current={active.lead?.priority === 2 ? 'step' : undefined} onClick={() => jump(25)}>
+            <button
+              aria-current={active.lead?.priority === 2 ? 'step' : undefined}
+              onClick={() => jump(four ? 53 : 25)}
+            >
               P2 · {t('demo.outage')}
             </button>
-            <button aria-current={active.lead?.priority === 1 ? 'step' : undefined} onClick={() => jump(35)}>
+            <button
+              aria-current={active.lead?.priority === 1 ? 'step' : undefined}
+              onClick={() => jump(four ? 68 : 35)}
+            >
               P1 · {t('demo.takeover')}
             </button>
             <button aria-current={active.mode === 'recovery' ? 'step' : undefined} onClick={() => jump(150)}>
               {t('demo.recovery')}
             </button>
           </div>
-          <select
-            aria-label={t('demo.faultInjection')}
-            value={branch}
-            onChange={(e) => {
-              const b = e.currentTarget.value as Branch
-              inject(b)
-              jump(b === 'interrupt' ? 160 : b === 'normal' ? 0 : 150)
-            }}
-          >
-            {branches.map((b, i) => (
-              <option value={b}>
-                {
-                  [
-                    t('demo.timeline'),
-                    t('demo.newOutage'),
-                    t('demo.history'),
-                    t('demo.conflict'),
-                    t('demo.unknown'),
-                    t('demo.metadata'),
-                    t('demo.skew'),
-                  ][i]
-                }
-              </option>
-            ))}
-          </select>
-          <label>
-            <input
-              type="checkbox"
-              checked={scope === 'B'}
-              onChange={() => {
-                change(scope === 'B' ? 'main' : 'B')
-                set(undefined)
-              }}
-            />
-            {t('demo.onlyB')}
-          </label>
           <button
+            type="button"
             onClick={() => {
-              disconnect(true)
-              jump(60)
+              showTour(!four)
+              rate(four ? 2 : 1)
+              change('main')
+              inject('normal')
+              disconnect(false)
+              jump(0)
+              play(true)
             }}
           >
-            {t('demo.disconnectScreen')}
+            {four ? t('demo.fullScenario') : t('demo.fourSiteTour')}
           </button>
+          {!four && (
+            <>
+              <select
+                aria-label={t('demo.faultInjection')}
+                value={branch}
+                onChange={(e) => {
+                  const b = e.currentTarget.value as Branch
+                  inject(b)
+                  jump(b === 'interrupt' ? 160 : b === 'normal' ? 0 : 150)
+                }}
+              >
+                {branches.map((b, i) => (
+                  <option value={b}>
+                    {
+                      [
+                        t('demo.timeline'),
+                        t('demo.newOutage'),
+                        t('demo.history'),
+                        t('demo.conflict'),
+                        t('demo.unknown'),
+                        t('demo.metadata'),
+                        t('demo.skew'),
+                      ][i]
+                    }
+                  </option>
+                ))}
+              </select>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={scope === 'B'}
+                  onChange={() => {
+                    change(scope === 'B' ? 'main' : 'B')
+                    set(undefined)
+                  }}
+                />
+                {t('demo.onlyB')}
+              </label>
+              <button
+                onClick={() => {
+                  disconnect(true)
+                  jump(60)
+                }}
+              >
+                {t('demo.disconnectScreen')}
+              </button>
+            </>
+          )}
         </div>
         <p>
           {t('demo.fictionalData')}{' '}

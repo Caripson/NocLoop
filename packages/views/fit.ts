@@ -1,7 +1,7 @@
 // Use the measured rows and available TV area, including the operator strip
 // above the wall. Leave small touch devices free to scroll at readable sizes.
 export function fitDisplay(wall: HTMLElement, paginate: (count: number) => void) {
-  const patrol = wall.dataset.mode === 'patrol'
+  const patrol = wall.dataset.mode === 'patrol' && wall.dataset.view !== 'chart'
   function excess() {
     const rect = wall.getBoundingClientRect()
     const offset = document.fullscreenElement ? 0 : rect.top + scrollY
@@ -33,7 +33,9 @@ export function fitDisplay(wall: HTMLElement, paginate: (count: number) => void)
     frame = requestAnimationFrame(measure)
   })
   watcher.observe(wall)
-  for (const child of wall.querySelectorAll('.tables, .wall-head, .source, .caution, .incident-body'))
+  for (const child of wall.querySelectorAll(
+    '.tables, .wall-head, .source, .caution, .incident-body, .service-detail',
+  ))
     watcher.observe(child)
   window.addEventListener('resize', reset)
   return () => {

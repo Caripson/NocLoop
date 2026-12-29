@@ -15,6 +15,7 @@ import {
   Palette,
 } from 'lucide-preact'
 import { active, health, mapping, queue, select } from '../../packages/core/engine.ts'
+import { patrolSettings } from '../../packages/core/rotation.ts'
 import { Appearance } from '../../packages/views/Appearance.tsx'
 import { civil, instantFor } from '../../packages/core/calendar.ts'
 import {
@@ -431,12 +432,17 @@ function Directory({ api, l, run }: Props) {
 function Profiles({ api, l, run }: Props) {
   const t = tx(l),
     m = api.model
-  const [c, update] = useState(() => structuredClone(m.config))
+  const [c, update] = useState(() => {
+    const config = structuredClone(m.config)
+    for (const profile of config.profiles) Object.assign(profile, patrolSettings(profile))
+    return config
+  })
   const [index, show] = useState(c.profiles.findIndex((v) => v.id === c.active))
   const p = c.profiles[index]
   const change = (patch: Partial<Profile>) =>
     update({ ...c, profiles: c.profiles.map((v, i) => (i === index ? { ...v, ...patch } : v)) })
-  const sites = Array.from(new Set(c.services.filter((s) => p.scope.includes(s.id)).map((s) => s.site)))
+  const available = c.services.filter((s) => p.scope.includes(s.id))
+  const sites = Array.from(new Set(available.map((s) => s.site)))
   return (
     <div class="box">
       <h2>{t('profiles.screenProfiles')}</h2>
@@ -463,9 +469,11 @@ function Profiles({ api, l, run }: Props) {
                   ...p,
                   id: crypto.randomUUID(),
                   theme: undefined,
+                  fixed: undefined,
+                  tour: true,
                   name: 'TV ' + (c.profiles.length + 1),
                   scope: [],
-                  views: [{ site: '*', seconds: 20 }],
+                  views: [{ site: '*', seconds: 8 }],
                 },
               ],
             })
@@ -547,75 +555,150 @@ function Profiles({ api, l, run }: Props) {
               <input
                 type="checkbox"
                 checked={p.scope.includes(s.id)}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const scope = e.currentTarget.checked
+                    ? [...p.scope, s.id]
+                    : p.scope.filter((v) => v !== s.id)
+                  const views = p.views.filter(
+                    (v) =>
+                      v.site === '*' || c.services.some((a) => scope.includes(a.id) && a.site === v.site),
+                  )
                   change({
-                    scope: e.currentTarget.checked ? [...p.scope, s.id] : p.scope.filter((v) => v !== s.id),
+                    scope,
+                    fixed: p.fixed && scope.includes(p.fixed) ? p.fixed : undefined,
+                    views: views.length ? views : [{ site: '*', seconds: 8 }],
                   })
-                }
+                }}
               />
               {s.site} · {s.alias}
             </label>
           ))}
         </details>
-        <h3>{t('profiles.playlistSecondsPerView')}</h3>
-        {p.views.map((v, i) => (
-          <div class="flex" key={i}>
+        <h3>{t('wall.patrol')}</h3>
+        <div class="grid">
+          <label>
+            {t('profiles.displayMode')}
             <select
-              aria-label={t('profiles.site') + ' ' + (i + 1)}
-              value={v.site}
-              onChange={(e) =>
-                change({
-                  views: p.views.map((a, n) => (i === n ? { ...v, site: e.currentTarget.value } : a)),
-                })
-              }
-            >
-              <option value="*">{t('profiles.overview')}</option>
-              {sites.map((s) => (
-                <option value={s}>{s}</option>
-              ))}
-            </select>
-            <input
-              aria-label={t('profiles.seconds') + ' ' + (i + 1)}
-              type="number"
-              required
-              min={5}
-              max={300}
-              value={v.seconds}
-              onInput={(e) =>
-                change({
-                  views: p.views.map((a, n) =>
-                    i === n ? { ...v, seconds: Number(e.currentTarget.value) } : a,
-                  ),
-                })
-              }
-            />
-            <button
-              type="button"
-              disabled={!i}
-              aria-label={t('profiles.moveUp')}
-              onClick={() => {
-                const views = [...p.views]
-                views.splice(i, 1)
-                views.splice(i - 1, 0, v)
-                change({ views })
+              value={p.fixed ? 'single' : p.tour ? 'tour' : 'lists'}
+              onChange={(e) => {
+                const mode = e.currentTarget.value
+                change(
+                  mode === 'single'
+                    ? { fixed: available[0]?.id }
+                    : { tour: mode === 'tour', fixed: undefined },
+                )
               }}
             >
-              <ArrowUp />
+              <option value="tour">{t('profiles.tour')}</option>
+              <option value="lists">{t('profiles.lists')}</option>
+              <option value="single" disabled={!available.length}>
+                {t('profiles.fixed')}
+              </option>
+            </select>
+          </label>
+          {p.fixed ? (
+            <label>
+              {t('profiles.fixedService')}
+              <select value={p.fixed} onChange={(e) => change({ fixed: e.currentTarget.value })}>
+                {available.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.site} · {s.alias}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            p.tour && (
+              <label>
+                {t('profiles.chartSeconds')}
+                <input
+                  type="number"
+                  min={5}
+                  max={300}
+                  required
+                  value={p.chartSeconds}
+                  onInput={(e) => change({ chartSeconds: Number(e.currentTarget.value) })}
+                />
+              </label>
+            )
+          )}
+          <label>
+            {t('profiles.incidentSeconds')}
+            <input
+              type="number"
+              min={5}
+              max={300}
+              required
+              value={p.incidentSeconds}
+              onInput={(e) => change({ incidentSeconds: Number(e.currentTarget.value) })}
+            />
+          </label>
+        </div>
+        <p>{t('profiles.rotationHelp')}</p>
+        {!p.fixed && (
+          <>
+            {p.tour && <p>{t('profiles.tourHelp')}</p>}
+            <h3>{t('profiles.playlistSecondsPerView')}</h3>
+            {p.views.map((v, i) => (
+              <div class="flex" key={i}>
+                <select
+                  aria-label={t('profiles.site') + ' ' + (i + 1)}
+                  value={v.site}
+                  onChange={(e) =>
+                    change({
+                      views: p.views.map((a, n) => (i === n ? { ...v, site: e.currentTarget.value } : a)),
+                    })
+                  }
+                >
+                  <option value="*">{t('profiles.overview')}</option>
+                  {sites.map((s) => (
+                    <option value={s}>{s}</option>
+                  ))}
+                </select>
+                <input
+                  aria-label={t('profiles.seconds') + ' ' + (i + 1)}
+                  type="number"
+                  required
+                  min={5}
+                  max={300}
+                  value={v.seconds}
+                  onInput={(e) =>
+                    change({
+                      views: p.views.map((a, n) =>
+                        i === n ? { ...v, seconds: Number(e.currentTarget.value) } : a,
+                      ),
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  disabled={!i}
+                  aria-label={t('profiles.moveUp')}
+                  onClick={() => {
+                    const views = [...p.views]
+                    views.splice(i, 1)
+                    views.splice(i - 1, 0, v)
+                    change({ views })
+                  }}
+                >
+                  <ArrowUp />
+                </button>
+                <button
+                  type="button"
+                  disabled={p.views.length === 1}
+                  aria-label={t('profiles.removeView')}
+                  onClick={() => change({ views: p.views.filter((_, n) => n !== i) })}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            ))}
+            <button type="button" onClick={() => change({ views: [...p.views, { site: '*', seconds: 20 }] })}>
+              <Plus />
+              {t('profiles.addView')}
             </button>
-            <button
-              type="button"
-              disabled={p.views.length === 1}
-              aria-label={t('profiles.removeView')}
-              onClick={() => change({ views: p.views.filter((_, n) => n !== i) })}
-            >
-              <Trash2 />
-            </button>
-          </div>
-        ))}
-        <button type="button" onClick={() => change({ views: [...p.views, { site: '*', seconds: 20 }] })}>
-          <Plus />
-          {t('profiles.addView')}
-        </button>
+          </>
+        )}
         {(
           [
             ['slow', t('profiles.lowRefreshRate')],

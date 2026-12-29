@@ -386,3 +386,146 @@ test('a hanging body respects cancellation and does not produce a partial succes
   c.abort()
   await assert.rejects(read, { code: 'timeout' })
 })
+
+test('provider duration and response samples never certify a successful probe', async () => {
+  const { trace } = await import('../packages/core/series.ts')
+  const duration = normalizeMonitor({
+    ...mon,
+    status: 'UP',
+    currentStateDuration: 34353,
+    lastCheckAt: new Date(start).toISOString(),
+  })
+  assert.equal(duration.stateSeconds, 34353)
+  assert.equal(duration.observed, null)
+  assert.equal(duration.success, null)
+  for (const currentStateDuration of [-1, 0.2, true, '38', Number.MAX_SAFE_INTEGER])
+    assert.equal(normalizeMonitor({ ...mon, currentStateDuration }).stateSeconds, undefined)
+  const from = start - 86400000
+  const time_series = Array.from({ length: 288 }, (_, i) => ({
+    timestamp: new Date(from + i * 300000).toISOString(),
+    value: 45 + i,
+  })).filter((_, i) => i < 101 || i > 117)
+  const h = harness(
+    { uptime: 99.57, total_downtime_seconds: 371, incident_count: 1 },
+    { summary: { min: 45, max: 332, avg: 192.3 }, data_points: 271, time_series: time_series.reverse() },
+  )
+  const stats = await h.api.readStats({ id: '1', from, to: start }, h.ctx)
+  assert.equal(stats.points.length, 271)
+  assert.equal(stats.points[0][0], from)
+  assert.equal(stats.points.at(-1)?.[0], start - 300000)
+  assert.equal(stats.count, 271)
+  assert.equal(stats.uptime, 99.57)
+  assert.equal(stats.downtime, 371)
+  assert.equal(stats.incidents, 1)
+  assert.equal(stats.average, 192.3)
+  assert.equal(stats.min, 45)
+  assert.equal(stats.max, 332)
+  assert.deepEqual(
+    trace(stats, 300).segments.map((s) => s.length),
+    [101, 170],
+  )
+  assert.equal(trace(stats, 300, start - 3600000).readings.length, 12)
+  assert.equal(trace(stats, 300).hasGap, true)
+  assert.equal(trace(stats, 300, start - 3600000).hasGap, false)
+  assert.equal(trace({ ...stats, points: stats.points.slice(-96) }, 300).hasGap, true)
+  assert.equal(new URL(h.calls[1]).searchParams.get('includeTimeSeries'), 'true')
+  const sparse = harness({
+    data_points: 3,
+    time_series: [{ timestamp: new Date(from - 1).toISOString(), value: 9 }],
+  })
+  await assert.rejects(sparse.api.readResponse({ id: '1', from, to: start }, sparse.ctx), { code: 'format' })
+})
+test('long fractional statistics stay numeric while duplicate keys and strings stay invalid', async () => {
+  const q = { id: '1', from: start - 86400000, to: start }
+  const value = 96.60144927536231
+  const h = harness(
+    { uptime: 99.78703703703704 },
+    {
+      summary: { avg: value },
+      data_points: 1,
+      time_series: [{ timestamp: new Date(start).toISOString(), value }],
+    },
+    { summary: { avg: String(value) }, data_points: 1 },
+    new Response('{"uptime":0,"uptime":100}'),
+  )
+  const stats = await h.api.readStats(q, h.ctx)
+  assert.equal(stats.average, value)
+  assert.equal(stats.points[0][1], value)
+  assert.equal(stats.uptime, 99.78703703703704)
+  await assert.rejects(h.api.readResponse(q, h.ctx), { code: 'format' })
+  await assert.rejects(h.api.readUptime(q, h.ctx), { code: 'format' })
+})
+test('high-frequency traces keep both ends, isolated peaks and gaps within a fixed storage budget', async () => {
+  const { chartPointLimit } = await import('../packages/contracts/model.ts')
+  const { boundedSeries, trace } = await import('../packages/core/series.ts')
+  const input: Array<[number, number | null]> = Array.from({ length: 1440 }, (_, i) => [
+    i * 60000,
+    i === 650 ? 500 : i === 751 ? null : 30,
+  ])
+  const points = boundedSeries(input, 0, 86400000)
+  assert.ok(points.length <= chartPointLimit)
+  assert.deepEqual(points.at(0), input[0])
+  assert.deepEqual(points.at(-1), input.at(-1))
+  assert.ok(points.some((p) => p[1] === 500))
+  assert.ok(points.some((p) => p[1] === null))
+  assert.ok(points.every((p, i) => !i || points[i - 1][0] <= p[0]))
+  const stats = { id: '1', from: 0, to: 86400000, count: input.length, points, uptime: null, average: 30 }
+  assert.equal(trace(stats, 60).segments.length, 2)
+  const missing = input.filter((_, n) => n < 345 || n > 350)
+  const reduced = boundedSeries(missing, 0, stats.to)
+  assert.ok(reduced.length <= chartPointLimit)
+  assert.equal(trace({ ...stats, points: reduced }, 60).segments.length, 3)
+  const fragmented = input.filter((_, n) => n % 4)
+  assert.ok(boundedSeries(fragmented, 0, stats.to).length <= chartPointLimit)
+})
+test('four charts on the first spare budget, matching uptime windows on the second and no extra calls on the third', async () => {
+  const many = Array.from({ length: 4 }, (_, i) => ({
+    ...mon,
+    id: i + 1,
+    status: 'UP',
+    currentStateDuration: 500,
+  }))
+  const h = harness(
+    list(...many),
+    list(),
+    list(),
+    ...many.map((_, i) => ({
+      data_points: 1,
+      summary: { avg: 40 + i },
+      time_series: [{ timestamp: new Date(start - 5000).toISOString(), value: 40 + i }],
+    })),
+    list(...many),
+    list(),
+    ...many.map(() => ({ uptime: 99.99, incident_count: 1, total_downtime_seconds: 9 })),
+    list(...many),
+    list(),
+  )
+  h.m.config = select(
+    empty(),
+    many.map((v) => mapping(normalizeMonitor(v), 'en')),
+  )
+  const first = await h.scheduler.enrich(await h.scheduler.poll(h.m, h.signal), h.signal)
+  assert.equal(h.calls.length, 7)
+  assert.equal(first.remaining, 1)
+  assert.deepEqual(
+    first.stats.map((s) => s.average),
+    [40, 41, 42, 43],
+  )
+  assert.ok(first.stats.every((s) => s.pendingUptime && s.uptime === null))
+  assert.equal(health(first, first.config.services[0], start), 'neutral')
+  h.advance()
+  const second = await h.scheduler.enrich(await h.scheduler.poll(first, h.signal), h.signal)
+  assert.equal(h.calls.length, 13)
+  assert.ok(second.stats.every((s) => !s.pendingUptime && s.uptime === 99.99))
+  for (let i = 0; i < 4; i++) {
+    const response = new URL(h.calls[3 + i]),
+      uptime = new URL(h.calls[9 + i])
+    assert.ok(response.pathname.endsWith('/' + (i + 1) + '/stats/response-time'))
+    assert.ok(uptime.pathname.endsWith('/' + (i + 1) + '/stats/uptime'))
+    for (const k of ['from', 'to']) assert.equal(response.searchParams.get(k), uptime.searchParams.get(k))
+  }
+  h.advance()
+  const third = await h.scheduler.enrich(await h.scheduler.poll(second, h.signal), h.signal)
+  assert.equal(third.error, null)
+  assert.equal(h.calls.length, 15)
+})

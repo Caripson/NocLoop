@@ -105,6 +105,24 @@ export function ScreenGuide({ lang, root }: { lang: Lang; root: string }) {
       <ol>
         <li>
           {t(
+            'I Inställningar → Skärmar → Visningsläge väljer du översikt och grafer, enbart listor eller en enda tjänst. Förvalet visar översikten i åtta sekunder och varje graf i tio.',
+            'In Settings → Displays → Display mode, choose overview and charts, lists only or a single service. The default shows the overview for eight seconds and each chart for ten.',
+          )}
+        </li>
+        <li>
+          {t(
+            'Välj en rad för att stanna på en graf. Jämför 1, 6 eller 24 timmar. Välj Fortsätt patrull för att växla igen. En lucka betyder att mätvärden saknas. Uppe i anger hur länge leverantören rapporterat samma status.',
+            'Select a row to hold its chart. Compare 1, 6 or 24 hours. Choose Resume patrol to rotate again. Gaps indicate missing samples. Up for is the duration of the status reported by the provider.',
+          )}
+        </li>
+        <li>
+          {t(
+            'Avbrott tar över även en pausad vy. Vid flera avbrott visas ett i taget med högsta prioritet först. Patrullen fortsätter efter att alla avbrott är lösta och återställningen visats.',
+            'Incidents take over even a paused display. Multiple incidents rotate in priority order. Once they all resolve, the recovery view appears before patrol resumes.',
+          )}
+        </li>
+        <li>
+          {t(
             'Öppna Utseende i sidhuvudet. Välj Ljust, Mörkt eller Följ systemet.',
             'Open Appearance in the header. Choose Light, Dark or Use system setting.',
           )}

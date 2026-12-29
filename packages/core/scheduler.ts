@@ -1,5 +1,5 @@
 import type { Model, MonitoringProviderV1, Observation, Outage, Page, Stats } from '../contracts/model.ts'
-import { defaults, reduce, type Sync } from './engine.ts'
+import { active, defaults, reduce, type Sync } from './engine.ts'
 import { AccountDenied, SourceError, category } from './provider.ts'
 
 class Pages<T extends { id: string }> {
@@ -44,10 +44,10 @@ export class Scheduler {
   private backfill?: { after: number; at: number; pages: Pages<Outage> }
   private busy = false
   private failures = 0
-  private statsBlocked = false
+  private responseBlocked = false
+  private uptimeBlocked = false
   private historyBlocked = false
   private firstHistory = true
-  private chart = 0
   due = 0
   constructor(
     private api: MonitoringProviderV1,
@@ -146,7 +146,7 @@ export class Scheduler {
     this.busy = true
     let next = m
     const ctx = { signal, deadline: Math.min(this.due - 2000, now + 24000) }
-    let operation: 'history' | 'stats' = 'history'
+    let operation: 'history' | 'response' | 'uptime' = 'history'
     try {
       if (
         !this.historyBlocked &&
@@ -176,27 +176,66 @@ export class Scheduler {
         next.optional = null
         this.firstHistory = false
       }
-      operation = 'stats'
-      if (
-        !this.statsBlocked &&
-        this.api.readStats &&
-        this.remaining() >= 2 &&
-        ctx.deadline - this.clock() > 8000
-      ) {
-        const service = m.config.services[this.chart++ % m.config.services.length]
-        const to = Math.floor(now / 900000) * 900000
-        if (!m.stats.some((v) => v.id === service.id && v.to === to)) {
-          const stats: Stats = await this.api.readStats({ id: service.id, from: to - 86400000, to }, ctx)
-          next = {
-            ...next,
-            revision: next.revision + 1,
-            stats: [
-              ...m.stats.filter((v) => v.id !== stats.id && m.config.services.some((s) => s.id === v.id)),
-              stats,
-            ],
-          }
+      // Share one cache and one sliding budget across every display. Finish
+      // outstanding uptime reads using the exact window of the response trace.
+      // On a fresh four-service wall, load all four traces before summaries.
+      const profile = active(m)
+      const cache = new Map(next.stats.map((s) => [s.id, s]))
+      const rank = (id: string) => (id === profile.fixed ? 0 : profile.scope.includes(id) ? 1 : 2)
+      const ordered = m.config.services
+        .map((s) => s.id)
+        .sort((a, b) => (cache.get(a)?.to ?? 0) - (cache.get(b)?.to ?? 0) || rank(a) - rank(b))
+      const spare = (cost = 1) =>
+        !signal.aborted && this.remaining() > cost && ctx.deadline - this.clock() > 8000
+      const save = (stats: Stats) => {
+        cache.set(stats.id, stats)
+        next = {
+          ...next,
+          revision: next.revision + 1,
+          stats: [...cache.values()],
+          optional: this.historyBlocked || this.responseBlocked || this.uptimeBlocked ? 'auth' : null,
         }
       }
+      const split = this.api.readResponse && this.api.readUptime
+      const finish = async () => {
+        if (!this.api.readUptime || this.uptimeBlocked) return
+        operation = 'uptime'
+        for (const row of cache.values()) {
+          if (!row.pendingUptime || row.to > now || now - row.to >= 900000) continue
+          if (!spare()) break
+          const uptime = await this.api.readUptime({ id: row.id, from: row.from, to: row.to }, ctx)
+          save({ ...row, ...uptime, pendingUptime: false })
+        }
+      }
+      await finish()
+      let loaded = 0
+      for (const id of ordered) {
+        const row = cache.get(id)
+        if (row && row.to <= now && now - row.to < 300000) continue
+        if (!spare() || loaded >= 4) break
+        const q = { id, from: now - 86400000, to: now }
+        operation = 'response'
+        if (split && this.api.readResponse && !this.responseBlocked) {
+          // During a refresh keep a complete window visible until its
+          // replacement is ready. Low budgets can still warm up in two cycles.
+          const paired =
+            !!row && row.uptime != null && !this.uptimeBlocked && this.api.readUptime && m.config.budget >= 5
+          if (paired && !spare(2)) break
+          const response = await this.api.readResponse(q, ctx)
+          if (paired && this.api.readUptime) {
+            if (!spare()) break
+            operation = 'uptime'
+            save({ ...response, ...(await this.api.readUptime(q, ctx)), pendingUptime: false })
+          } else save({ ...response, pendingUptime: !this.uptimeBlocked })
+        } else if (this.responseBlocked && !this.uptimeBlocked && this.api.readUptime) {
+          operation = 'uptime'
+          save({ ...q, average: null, points: [], ...(await this.api.readUptime(q, ctx)) })
+        } else if (!split && !this.responseBlocked && this.api.readStats && spare(2)) {
+          save(await this.api.readStats(q, ctx))
+        } else break
+        loaded++
+      }
+      if (loaded) await finish()
     } catch (err) {
       const error = category(err)
       if (err instanceof AccountDenied) {
@@ -207,7 +246,8 @@ export class Scheduler {
         return next
       }
       if (error === 'auth') {
-        if (operation === 'stats') this.statsBlocked = true
+        if (operation === 'response') this.responseBlocked = true
+        else if (operation === 'uptime') this.uptimeBlocked = true
         else this.historyBlocked = true
       }
       if (err instanceof SourceError && err.until) this.due = Math.max(this.due, err.until)

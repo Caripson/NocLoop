@@ -74,6 +74,26 @@
   color: var(--accent);
   stroke-width: 1.75;
 }
+.gate-intro .shared-host {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9em;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  padding: 1em;
+  border: 1px solid var(--outline);
+  border-radius: 1em;
+  background: var(--paper);
+}
+.gate-intro .shared-host p {
+  color: var(--secondary);
+  margin: 0.28em 0 0.48em;
+}
+.shared-host a {
+  display: inline-block;
+  color: var(--accent);
+  margin-right: 1.25em;
+}
 .gate-links {
   justify-content: center;
   gap: 1.8rem;

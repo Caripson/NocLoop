@@ -25,7 +25,16 @@ import {
 } from 'lucide-preact'
 import type { Lang, Model, Service, Episode } from '../contracts/model.ts'
 import { active, health, maintained, recent, reliable, stale, wall, type Health } from '../core/engine.ts'
-import { rotation, playlist, type Position } from '../core/rotation.ts'
+import {
+  rotation,
+  playlist,
+  incidentPosition,
+  patrolSettings,
+  type IncidentPosition,
+  type Navigation,
+  type Position,
+} from '../core/rotation.ts'
+import { MiniChart, ServiceChart, percentage, span } from './ServiceChart.tsx'
 import { stamp, tx, line, duration, reason } from './format.ts'
 import { Identity } from './Identity.tsx'
 import { useSound } from './useSound.ts'
@@ -113,7 +122,8 @@ export function Wall({
   const palette = useMemo(() => themeStyle(p.theme), [p.theme])
   const limit = mode === 'demo' ? 18 : size
   const [previous, save] = useState<Position>()
-  const [focus, choose] = useState<{ root: string; id: string }>()
+  const [focus, choose] = useState<IncidentPosition>()
+  const [inspect, inspectService] = useState<{ id: string; signature: string }>()
   const [full, toggle] = useState(!!document.fullscreenElement)
   const [fullscreenBlocked, warn] = useState(false)
   const [utc, setUtc] = useState(false)
@@ -126,29 +136,63 @@ export function Wall({
     zone = utc ? 'UTC' : p.zone
   const sound = useSound(!capture && p.sound, w.all, now)
   const warning = fullscreenBlocked ? 'wall.fullscreenBlocked' : sound.blocked ? 'wall.audioBlocked' : ''
-  const current = w.all.find((i) => focus?.root === root?.id && focus?.id === i.id) ?? root
-  useEffect(() => {
-    if (focus && (focus.root !== root?.id || focus.id !== current?.id)) choose(undefined)
-  }, [root?.id, current?.id, focus])
+  const incidentSeconds = patrolSettings(p).incidentSeconds
+  const cursor = incidentPosition(w.all, focus, clock, incidentSeconds)
+  const current = w.all.find((i) => i.id === cursor?.id) ?? root
+  const currentIndex = w.all.indexOf(current)
+  const switchIncident = (id: string) =>
+    choose(incidentPosition(w.all, cursor, mode === 'demo' ? now : performance.now(), incidentSeconds, id))
+  useLayoutEffect(() => {
+    if (focus !== cursor) choose(cursor)
+  }, [cursor, focus])
   const pos = position ?? rotation(model, now, previous, undefined, limit, clock)
   const views = useMemo(() => playlist(m, limit), [m.config, limit])
   const view = views[pos.index] ?? views[0]
   useEffect(() => resize(pageSize()), [p.id, lang, full])
   const services = m.config.services.filter((s) => p.scope.includes(s.id))
+  const inspecting =
+    inspect?.signature === pos.signature ? services.find((s) => s.id === inspect.id) : undefined
+  const detail = inspecting ?? view.detail
+  const rotating = views.length > 1 && !inspecting
+  const multiple = w.mode === 'incident' && w.all.length > 1
+  const changing = w.mode === 'patrol' ? rotating && pos.paused === null : multiple
+  const seconds = multiple ? incidentSeconds : view.seconds
+  const elapsed = clock - (multiple ? cursor!.since : pos.since)
+  const countdown = Math.max(0, seconds - Math.floor(elapsed / 1000))
   const hmap = new Map(services.map((s) => [s.id, health(model, s, now)]))
-  const unknown = services.filter((s) => !['up', 'down'].includes(hmap.get(s.id)!)).length
+  const reported = services.filter((s) => hmap.get(s.id) === 'neutral')
+  const unknown = services.filter((s) => !['up', 'down', 'neutral'].includes(hmap.get(s.id)!)).length
   const bad = lost || !reliable(model, now)
   const issue = model.error ?? (stale(model, now) ? 'gap' : null)
   useLayoutEffect(() => {
     if (!panel.current || mode === 'demo') return
     // Keep page sizes stable until a viewport or profile change.
     return fitDisplay(panel.current, (count) => resize((current) => Math.min(current, count)))
-  }, [size, mode, w.mode, pos.index, full, m.revision, issue, warning, lang, current?.id])
+  }, [size, mode, w.mode, pos.index, full, m.revision, issue, warning, lang, current?.id, detail?.id])
   const get = (i: Episode) => services.find((s) => s.id === i.monitor)!
-  function move(action: 'pause' | 'prev' | 'next') {
-    const n = rotation(model, now, pos, action, limit, clock)
+  function move(action: Navigation) {
+    const n = rotation(model, now, pos, action, limit, mode === 'demo' ? now : performance.now())
     if (setPosition) setPosition(n)
     else save(n)
+  }
+  function hold() {
+    if (rotating && pos.paused === null) move('pause')
+  }
+  function open(s: Service) {
+    const index = views.findIndex((v) => v.detail?.id === s.id)
+    if (index >= 0) move({ index, pause: true })
+    else {
+      hold()
+      inspectService({ id: s.id, signature: pos.signature })
+    }
+  }
+  function back() {
+    if (!detail || p.fixed) return
+    inspectService(undefined)
+    const index = views.findIndex(
+      (v) => !v.detail && v.slot === view.slot && v.items.some((s) => s.id === detail.id),
+    )
+    move({ index: index >= 0 ? index : 0, pause: false })
   }
   useEffect(() => {
     const change = () => toggle(!!document.fullscreenElement)
@@ -187,16 +231,25 @@ export function Wall({
   useLayoutEffect(() => {
     if (!position && JSON.stringify(pos) !== JSON.stringify(previous)) save(pos)
     keyboard.current = (e: KeyboardEvent) => {
+      if (!locked && e.key === 'Escape' && w.mode === 'patrol' && detail && !p.fixed) {
+        back()
+        return
+      }
       if (
         locked ||
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
         (e.target instanceof HTMLElement &&
-          e.target.closest('button,input,select,textarea,a,[contenteditable]'))
+          e.target.closest('button,input,select,textarea,a,[contenteditable],[role=slider]'))
       )
         return
-      if (w.mode === 'patrol' && ['ArrowRight', 'ArrowLeft', ' '].includes(e.key)) {
+      if (multiple && ['ArrowRight', 'ArrowLeft'].includes(e.key)) {
+        e.preventDefault()
+        switchIncident(
+          w.all[(currentIndex + (e.key === 'ArrowRight' ? 1 : -1) + w.all.length) % w.all.length].id,
+        )
+      } else if (w.mode === 'patrol' && rotating && ['ArrowRight', 'ArrowLeft', ' '].includes(e.key)) {
         e.preventDefault()
         move(e.key === ' ' ? 'pause' : e.key === 'ArrowRight' ? 'next' : 'prev')
       }
@@ -211,24 +264,65 @@ export function Wall({
     <time title={at === null ? '' : new Date(at).toISOString()}>{stamp(at, zone)}</time>
   )
   const name = (site: string) => (site === '*' ? t('wall.overview') : site)
+  const upcoming = views[(pos.index + 1) % views.length]
+  const next = rotating ? (
+    <span class="next-item">
+      {t('wall.next')} <ArrowRight />
+      {upcoming.detail?.alias ?? name(upcoming.site)}
+      {upcoming.pages > 1 && ' ' + upcoming.page + '/' + upcoming.pages}
+    </span>
+  ) : null
+  const demo = mode === 'demo' && !p.tour
   function row(s: Service) {
     const h = hmap.get(s.id)!,
       o = m.observations.find((v) => v.id === s.id),
-      stats = m.stats.find((v) => v.id === s.id)
-    const trace = stats?.points.map((v) => v[1]) ?? m.samples.find((v) => v.id === s.id)?.values ?? []
-    const ms = stats?.average ?? o?.latency
+      stats = m.stats.find((v) => v.id === s.id && v.to <= now && v.from < v.to)
+    const trace = m.samples.find((v) => v.id === s.id)?.values ?? []
+    const ms = demo ? o?.latency : stats?.average
+    const pending = (!stats || stats.pendingUptime) && !m.optional && !m.error && m.config.budget >= 4
+    const interactive = !capture && !locked
     return (
-      <div key={s.id} class={'metric ' + h}>
-        <strong>{s.alias}</strong>
+      <div
+        key={s.id}
+        class={'metric ' + h + (interactive ? ' selectable' : '')}
+        onClick={interactive ? () => open(s) : undefined}
+      >
+        <strong>
+          {interactive ? (
+            <button type="button" aria-label={t('wall.openChart') + ' · ' + s.alias}>
+              <span>{s.alias}</span>
+              {!demo && <ChevronRight />}
+            </button>
+          ) : (
+            s.alias
+          )}
+        </strong>
         <span class="state">
           {icon(h)}
           {statuses[h]}
         </span>
-        <span>{time(o?.success ?? null)}</span>
-        <span class="trace">
-          <Spark points={trace} />
+        <span data-label={t('wall.upFor')}>
+          {demo ? time(o?.success ?? null) : h === 'neutral' || h === 'up' ? span(o?.stateSeconds, t) : '—'}
         </span>
-        <span>{ms == null ? '—' : Math.round(ms) + ' ms'}</span>
+        {!demo && (
+          <span class="availability" data-label={t('wall.uptime24')}>
+            {stats?.uptime == null && pending ? '…' : percentage(stats?.uptime)}
+          </span>
+        )}
+        <span class="trace">
+          {stats && !demo ? (
+            <MiniChart stats={stats} interval={o?.interval ?? null} />
+          ) : demo ? (
+            <Spark points={trace} />
+          ) : pending ? (
+            '…'
+          ) : (
+            '—'
+          )}
+        </span>
+        <span class="response-avg" data-label={t('wall.avg24H')}>
+          {ms == null ? '—' : Math.round(ms) + ' ms'}
+        </span>
       </div>
     )
   }
@@ -248,7 +342,19 @@ export function Wall({
             )}
           </h1>
           <span>
-            {services.length} {t('wall.services')} · {unknown} {t('wall.uncertainCount')}
+            {services.length} {t('wall.services')}
+            {!!reported.length && (
+              <>
+                {' '}
+                · {reported.length} {t('wall.reported')}
+              </>
+            )}
+            {(!reported.length || unknown > 0) && (
+              <>
+                {' '}
+                · {unknown} {t('wall.uncertainCount')}
+              </>
+            )}
           </span>
         </div>
         {!!suspects.length && (
@@ -262,7 +368,7 @@ export function Wall({
           <p>{t('wall.chooseServicesInSettings')}</p>
         ) : (
           <div
-            class={dense ? 'tables dense' : 'tables'}
+            class={'tables' + (dense ? ' dense' : '') + (!demo ? ' measured' : '')}
             tabIndex={dense && size === 4 ? 0 : undefined}
             role="region"
             aria-label={t('wall.serviceStatus')}
@@ -272,13 +378,22 @@ export function Wall({
                 <div class="metric heading">
                   <span>{t('wall.service')}</span>
                   <span>{t('wall.status')}</span>
-                  <span>{t('wall.lastOK')}</span>
-                  <span>{mode === 'demo' ? 'ms' : t('wall.24HAvg')}</span>
-                  <span>ms</span>
+                  <span>{demo ? t('wall.lastOK') : t('wall.upFor')}</span>
+                  {!demo && <span>{t('wall.uptime24')}</span>}
+                  <span>{demo ? 'ms' : t('wall.response24')}</span>
+                  <span>{demo ? 'ms' : t('wall.avg24H')}</span>
                 </div>
                 {items.map(row)}
               </div>
             ))}
+          </div>
+        )}
+        {!demo && !!reported.length && (
+          <div class="probe-note">
+            <Info />
+            {reported.some((s) => m.observations.find((o) => o.id === s.id)?.success == null)
+              ? t('wall.missingProbe')
+              : t('wall.oldProbe')}
           </div>
         )}
         <div class="past">
@@ -287,9 +402,7 @@ export function Wall({
               {t('wall.lastOutage')} · {get(last)?.alias} · {duration(last.end! - last.start)}
             </span>
           )}
-          <span>
-            {t('wall.next')} <ArrowRight /> {name(views[(pos.index + 1) % views.length].site)}
-          </span>
+          {next}
         </div>
       </div>
     )
@@ -377,29 +490,27 @@ export function Wall({
           )}
           {maintained(s, now) && <span>{t('wall.maintenance')}</span>}
           {parent && (
-            <button onClick={() => choose({ root: root.id, id: parent.id })}>
+            <button onClick={() => switchIncident(parent.id)}>
               <CornerDownRight />
               {t('wall.suspectedDependency')} · P{parent.priority} · {get(parent).alias}
             </button>
           )}
           {children.slice(0, 1).map((v) => (
-            <button key={v.id} onClick={() => choose({ root: root.id, id: v.id })}>
+            <button key={v.id} onClick={() => switchIncident(v.id)}>
               <CornerDownRight />
               {t('wall.suspectedDependency')} · P{v.priority} · {get(v).alias}
               {children.length > 1 && ' +' + (children.length - 1)}
             </button>
           ))}
           {other.slice(0, parent || children.length ? 1 : 3).map((v) => (
-            <button key={v.id} onClick={() => choose({ root: root.id, id: v.id })}>
+            <button key={v.id} onClick={() => switchIncident(v.id)}>
               P{v.priority} · {get(v).alias}
               <ArrowRight />
             </button>
           ))}
           {w.all.length > 1 && (
-            <button
-              onClick={() => choose({ root: root.id, id: w.all[(w.all.indexOf(i) + 1) % w.all.length].id })}
-            >
-              {w.all.length} {t('wall.open')} <ChevronRight />
+            <button onClick={() => switchIncident(w.all[(w.all.indexOf(i) + 1) % w.all.length].id)}>
+              {t('wall.cycleOutages')} <ChevronRight />
             </button>
           )}
         </div>
@@ -408,7 +519,9 @@ export function Wall({
   }
   const title =
     w.mode === 'patrol'
-      ? t('wall.patrol')
+      ? p.fixed || inspecting
+        ? t('wall.details')
+        : t('wall.patrol')
       : w.mode === 'incident'
         ? t('wall.confirmedOutage')
         : t('wall.recovered')
@@ -418,6 +531,7 @@ export function Wall({
       aria-label={t('wall.wallboard')}
       style={palette}
       data-mode={w.mode}
+      data-view={w.mode === 'patrol' ? (detail ? 'chart' : 'list') : undefined}
       data-branded={p.theme ? 'true' : undefined}
       class={'wall ' + w.mode + (bad ? ' uncertain' : '') + (p.portrait ? ' vertical' : '')}
     >
@@ -436,27 +550,66 @@ export function Wall({
           )}
           {title}
         </strong>
-        {w.mode === 'patrol' && (
+        {w.mode === 'patrol' && rotating && (
           <span>
             {pos.index + 1} / {views.length} ·{' '}
-            {pos.paused !== null
-              ? t('wall.rotationPaused')
-              : Math.max(0, view.seconds - Math.floor((clock - pos.since) / 1000)) + ' s'}
+            {pos.paused !== null ? t('wall.rotationPaused') : countdown + ' s'}
+          </span>
+        )}
+        {multiple && (
+          <span class="incident-count">
+            {currentIndex + 1} / {w.all.length} {t('wall.open')} · {countdown} s
           </span>
         )}
         <button class="wall-clock" onClick={() => setUtc(!utc)}>
           {zone} <b>{time(now)}</b>
         </button>
       </header>
+      {changing && !capture && (
+        <div class="dwell-indicator" aria-hidden="true">
+          <i style={{ width: (100 * countdown) / seconds + '%' }} />
+        </div>
+      )}
       {issue && (
         <div class="caution" role="alert">
           <Unplug />
           {reason(issue, lang)} {model.retry !== null && model.retry > now && <>· {time(model.retry)}</>}
         </div>
       )}
-      {w.mode === 'patrol'
-        ? patrol()
-        : incident(w.mode === 'incident' ? current : w.closed!, w.mode === 'recovery')}
+      {w.mode === 'patrol' ? (
+        detail ? (
+          <ServiceChart
+            key={detail.id}
+            m={model}
+            service={detail}
+            now={now}
+            zone={zone}
+            status={
+              <>
+                {icon(hmap.get(detail.id)!)}
+                {statuses[hmap.get(detail.id)!]}
+              </>
+            }
+            health={hmap.get(detail.id)!}
+            hold={hold}
+            back={p.fixed || capture ? undefined : back}
+            after={
+              pos.paused !== null && rotating ? (
+                <button type="button" class="resume-tour" onClick={() => move('pause')}>
+                  <Play />
+                  {t('wall.resume')}
+                </button>
+              ) : (
+                next
+              )
+            }
+          />
+        ) : (
+          patrol()
+        )
+      ) : (
+        incident(w.mode === 'incident' ? current : w.closed!, w.mode === 'recovery')
+      )}
       <footer class="source">
         <span>
           <Signal />
@@ -473,7 +626,7 @@ export function Wall({
         )}
         {!capture && (
           <div class="wall-tools">
-            {w.mode === 'patrol' && (
+            {w.mode === 'patrol' && rotating && (
               <>
                 <button aria-label={t('wall.previous')} onClick={() => move('prev')}>
                   <ChevronLeft />
@@ -482,6 +635,22 @@ export function Wall({
                   {pos.paused === null ? <Pause /> : <Play />}
                 </button>
                 <button aria-label={t('wall.nextView')} onClick={() => move('next')}>
+                  <ChevronRight />
+                </button>
+              </>
+            )}
+            {multiple && (
+              <>
+                <button
+                  aria-label={t('wall.previous')}
+                  onClick={() => switchIncident(w.all[(currentIndex - 1 + w.all.length) % w.all.length].id)}
+                >
+                  <ChevronLeft />
+                </button>
+                <button
+                  aria-label={t('wall.nextView')}
+                  onClick={() => switchIncident(w.all[(currentIndex + 1) % w.all.length].id)}
+                >
                   <ChevronRight />
                 </button>
               </>

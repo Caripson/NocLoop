@@ -1,5 +1,7 @@
 # First run
 
+[Visit NocLoop](https://caripson.github.io/NocLoop/) or [try four fictional services](https://caripson.github.io/NocLoop/demo/?tour=1#en) without an account. GitHub Pages projects on this host share browser storage. Use a dedicated HTTPS host or a local installation for sensitive monitoring.
+
 English is the default, including on devices set to another language. The globe menu shows the current language, abbreviated on small screens. Choose **Svenska** for [Swedish instructions](sv.md) and Swedish controls. A saved display uses its own language after unlock. Change it in **Settings → Displays → Language**.
 
 ## Choose a mode
@@ -50,6 +52,26 @@ You can select up to 200 services. During a search, **Select matches** and **Cle
 The first selection fills your first screen. Later additions only change the directory. Explicitly add them to the intended profile under **Displays**. Changing the customer removes the service from every display and clears its cached metric series. A service with retained incidents cannot be reassigned to a different customer.
 
 For a slower display, turn on **Low refresh rate** in **Displays**. Both editions update the clock every five seconds instead of every second. New snapshots and connection warnings still interrupt the display immediately. This setting does not change the provider polling budget.
+
+## Watch a patrol or stay on one service
+
+In **Settings → Displays → Display mode**, choose **Overview and individual charts**, **Lists only** or **Single service**. A four-service screen starts with an eight-second overview, then shows one chart per service for ten seconds each. Grouped lists keep their order. A service in several groups gets one chart per rotation. Existing custom lists keep their schedule until you enable charts. Set each interval between 5 and 300 seconds.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/tour-en-dark.webp">
+  <img src="screens/tour-en.webp" alt="Four services with reported state, time up, daily uptime and response traces">
+</picture>
+
+Select a row to hold the chart. Switch between 1, 6 and 24 hours, then point to the curve or focus it and press the arrow keys to inspect an actual sample. The four figures above remain on the daily window. Choose **Resume patrol** to continue or press **Escape** to return to the list. In full screen, the browser may use Escape first.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/chart-en-dark.webp">
+  <img src="screens/chart-en.webp" alt="Web shop response time over 24 hours with a gap in the readings">
+</picture>
+
+**Reported up** means UptimeRobot returned UP. **Up for** shows how long it has reported that state. **Last OK** remains unknown when the provider supplies no verified success time. **Latest sample** is a response time reading. A blank section in the line means data is missing. **Fetched** refers to the last complete status refresh. Charts and uptime use spare quota, so the two can arrive on different polls.
+
+Confirmed incidents in scope interrupt any view, including a fixed chart. Higher priority goes first, then open incidents rotate every ten seconds. Pick another incident for a full turn. After the last recovery, an automatic patrol advances to its next view. A paused or fixed chart stays selected.
 
 ## Light and dark mode
 

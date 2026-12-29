@@ -1,0 +1,49 @@
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: light-dark(#f5f8ff, #080e1b);
+  color: light-dark(#0d1832, #f8faff);
+  font:
+    500 1rem/1.5 system-ui,
+    sans-serif;
+}
+main {
+  margin: 2rem;
+}
+main > a {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: inherit;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  text-decoration: none;
+}
+svg {
+  width: 1.9em;
+}
+p,
+nav a {
+  color: light-dark(#124ad1, #97beff);
+}
+p {
+  margin: 3em 0 0;
+  font: 600 1rem/1.5 monospace;
+}
+h1 {
+  margin: 0.2em 0 0.65em;
+  font-size: clamp(2.4em, 6vw, 5em);
+  line-height: 1.12;
+  letter-spacing: -0.055em;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8em 1.5em;
+}
+nav a {
+  text-underline-offset: 0.28em;
+}

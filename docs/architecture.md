@@ -53,6 +53,14 @@ The reducer receives time as an argument. Evidence, service state, workflow and 
 
 Källfel och tjänstefel skiljs åt. En utebliven incident på en lista räcker inte för friskförklaring. Nya belägg krävs efter avbrott i datavägen. Underhåll är avgränsat i tid. Kvittens och tystnad ändrar arbetsflödet, inte hälsan. Ett avslutat historiskt avbrott tas med i historiken utan att skärmen avbryts.
 
+### Patrol and measurements / Patrull och mätvärden
+
+A display's scope limits both the playlist and the incident queue. The default uses eight seconds per overview page and ten per service chart. The factory single 20-second overview upgrades in memory. Custom playlists retain their timing. An operator can select lists only, include charts or pin a single service. A confirmed incident interrupts every mode. A newly higher priority gets focus first. The incident timer then moves through the open services without resetting on ordinary refreshes. The last resolution starts recovery before patrol returns.
+
+Chart navigation reads existing snapshots. Available quota after status, incident and history requests first goes to response times. A later request fills in uptime for the same window. Optional data never confirms health or creates an incident. Curves use the timestamps in the provider window. A null value or a long interval between readings breaks the line. Up to 320 points are stored per service, retaining both endpoints and time-binned extrema for denser streams. A break marker is excluded from counts, summaries and readouts. Missing probe times remain unknown even if response times exist.
+
+Översikten följs av en graf per tjänst. Ett bekräftat avbrott tar över även om du har valt en fast graf. Flera avbrott visas i tur och ordning. Valet av graf gör inga extra anrop. Svarstider visas på sin egen tidsaxel. Luckor betyder att mätvärden saknas. Bekräftade avbrott bygger på separata uppgifter om tjänstens status och incidenter.
+
 ### Request reservations / Anropsbudget
 
 The provider limit and the operator's allocation are separate. A display never owns an extra quota. Each writer first commits a conservative slot through the request deadline and replaces it with dispatch time on the next commit. The companion uses a small owner-only `window.v1` file tied to the journal revision. The browser uses its encrypted envelope. A crash can delay a retry. The process refuses a corrupt or unexpectedly newer reservation. A 403 specific to history or statistics disables that optional read. A 401 stops the credential.

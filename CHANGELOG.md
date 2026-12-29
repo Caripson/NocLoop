@@ -2,6 +2,10 @@
 
 ## 0.2.0-dev · Unreleased
 
+* Patrol now rotates through an overview and individual charts. Pause on a service, save a fixed display or cycle lists. Multiple incidents rotate in priority order, including related services.
+* The daily graph preserves the full window and shows missing readings as gaps. Reported state duration, response samples, daily uptime and the last confirmed success are separate.
+* Footnotes and prose use the available width of their containers.
+
 * The standard endurance rehearsal lasts six minutes. All test durations are capped at 12 hours.
 * English is the default across the website, new profiles and offline tools. The language menu shows the current language. The Swedish site lives at `/sv/`. Existing display profiles keep their saved language.
 * NocLoop includes a credential-free demo, an encrypted browser vault, a read-only UptimeRobot v3 connection and an optional local service.
@@ -12,9 +16,13 @@
 * The translation editor starts with English originals. Pick a language by name and optionally compare a second language. Suggest a single phrase or a whole language. Combine drafts, resolve conflicting entries and review changes in three fictional wallboard scenes before sharing.
 * The offline ZIP includes a bilingual start page, demo, theme designer and translation editor.
 * **Before upgrading**, back up your vault. The browser now stores report images in separate encrypted records.
-* This build stays private. It sends no external notifications.
+* The public preview includes English and Swedish metadata, a multilingual sitemap, project icons and a custom 404 page. Private tools are excluded from indexing. The build sends no external notifications.
 
 ## Svenska
+
+* Patrullen växlar mellan översikt och tjänstegrafer. Du kan pausa, spara en fast vy eller enbart visa listor. Vid flera avbrott får varje tjänst egen skärmtid.
+* Dygnsgrafen visar hela tidsfönstret med luckor där mätvärden saknas. Skärmen skiljer på tid med aktuell status, svarstid, dygnets tillgänglighet och senaste lyckade kontroll.
+* Fotnoter, stycken och listor kan använda hela bredden i sina avsnitt.
 
 ### 0.2.0-dev · Ej utgiven
 
@@ -28,4 +36,4 @@
 * Engelska visas från början i översättningsverktyget. Välj språk efter namn och jämför med ett andra språk om du vill. Översätt en enstaka rad eller ett helt språk. Kombinera utkast, välj mellan olika förslag och prova ändringarna i tre fiktiva TV-vyer innan du delar dem.
 * Offlinepaketet innehåller en tvåspråkig startsida, en demo, en temaredigerare och ett översättningsverktyg.
 * **Säkerhetskopiera valvet före uppdatering.** Webbappen lagrar nu rapportbilder som separata krypterade poster.
-* Den här versionen är privat och skickar inga externa aviseringar.
+* Den publika förhandsversionen har metadata på svenska och engelska, en flerspråkig webbplatskarta, ikoner och en egen 404-sida. Verktygen är undantagna från indexering. Versionen skickar inga externa aviseringar.

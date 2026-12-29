@@ -15,6 +15,7 @@ export function screen(m: Model, secret: string, profile = active(m).id): Model 
   const same = (monitor: string, customer: string) =>
     services.some((v) => v.id === monitor && v.customer === customer)
   const shown = { ...p, name: 'TV', scope: p.scope.map(scoped), id: 'main' }
+  if (p.fixed) shown.fixed = scoped(p.fixed)
   safe.config = {
     ...safe.config,
     profiles: [shown],
@@ -45,6 +46,7 @@ export function screen(m: Model, secret: string, profile = active(m).id): Model 
   safe.revision = m.revision
   safe.error = m.error
   safe.retry = m.retry
+  safe.optional = m.optional
   safe.last = m.last
   safe.observations = m.observations
     .filter((o) => allowed(o.id))

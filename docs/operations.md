@@ -14,9 +14,9 @@ Säkerställ att bara avsett konto har åtkomst till datorn. Kör inte som admin
 
 ## Common installation / Gemensam installation
 
-Use a dedicated user with full-disk encryption. Install Git, GitHub CLI, Node 24.24.0 and npm 11.21.3. As this is a private repository, authenticate to GitHub first. Put source outside the data directory. On Windows first create a personal, non-shared folder for data with inheritance disabled and give only your operating account and required system administrators access. Review ACLs with `icacls`. Node mode bits alone do not control Windows access.
+Use a dedicated user with full-disk encryption. Install Git, GitHub CLI, Node 24.24.0 and npm 11.21.3. Put source outside the data directory. On Windows first create a personal, non-shared folder for data with inheritance disabled and give only your operating account and required system administrators access. Review ACLs with `icacls`. Node mode bits alone do not control Windows access.
 
-Använd ett separat konto med krypterad disk. Installera verktygen ovan och logga in med GitHub CLI. Håll källkod och lagring åtskilda. Kontrollera Windows-behörigheter manuellt. Kör i en tom arbetskatalog.
+Använd ett separat konto med krypterad disk. Installera verktygen ovan inklusive GitHub CLI. Håll källkod och lagring åtskilda. Kontrollera Windows-behörigheter manuellt. Kör i en tom arbetskatalog.
 
 ```sh
 gh repo clone Caripson/NocLoop

@@ -269,13 +269,7 @@ export class Session {
       const next = await sync.poll(this.data.model, signal)
       if (signal.aborted || generation !== this.generation) return
       if (next !== this.data.model) await this.accept(next, generation)
-      if (!next.error && !signal.aborted) {
-        void this.queue(async () => {
-          if (signal.aborted || generation !== this.generation) return
-          const extra = await sync.enrich(this.data.model, signal)
-          if (!signal.aborted && this.alive && extra !== this.data.model) await this.accept(extra)
-        }).catch(() => {})
-      }
+      if (!next.error && !signal.aborted) this.charts()
     })
       .catch(() => {
         if (this.alive && !this.failed) {
@@ -287,6 +281,16 @@ export class Session {
       .finally(() => {
         this.pending = false
       })
+  }
+  private charts() {
+    const sync = this.scheduler,
+      signal = this.controller.signal
+    if (!sync || signal.aborted || !this.refreshed || this.failed) return
+    void this.queue(async () => {
+      if (signal.aborted || this.failed) return
+      const extra = await sync.enrich(this.data.model, signal)
+      if (!signal.aborted && this.alive && extra !== this.data.model) await this.accept(extra)
+    }).catch(() => {})
   }
   private writable() {
     if (!this.leader || this.failed || !this.alive) throw Error('readonly')
@@ -312,6 +316,12 @@ export class Session {
       await this.accept(next)
       if (cmd.type === 'configure' && (next.error === 'cold' || next.config.budget !== previousBudget))
         this.reset()
+      else if (
+        cmd.type === 'configure' &&
+        !next.error &&
+        next.config.services.some((s) => !latest.config.services.some((old) => old.id === s.id))
+      )
+        this.charts()
     })
     this.tick()
   }

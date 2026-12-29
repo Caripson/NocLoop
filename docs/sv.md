@@ -1,10 +1,12 @@
 # Startguide
 
+[Öppna NocLoop på svenska](https://caripson.github.io/NocLoop/sv/) eller [prova fyra fiktiva tjänster](https://caripson.github.io/NocLoop/demo/?tour=1#sv) utan konto. Flera projekt på den här GitHub Pages-värden delar webbläsarens lagring. Använd en egen HTTPS-värd eller en lokal installation för känsliga driftdata.
+
 NocLoop öppnas på engelska. Språkvalet i sidhuvudet visar det aktiva språket. Välj **Svenska** eller öppna [den svenska startsidan](http://127.0.0.1:4173/sv/) när förhandsvisningen körs. På en smal skärm står det EN eller SV. Efter upplåsning gäller skärmprofilens språk. Ändra det under **Inställningar → Skärmar → Språk**.
 
 ## Starta förhandsvisningen
 
-Installera Git, GitHub CLI, Node.js 24.24.0 och npm 11.21.3. Du behöver tillgång till det privata repot. Kör följande i en katalog där du vill lägga projektet.
+Installera Git, GitHub CLI, Node.js 24.24.0 och npm 11.21.3. Kör följande i en katalog där du vill lägga projektet.
 
 ```sh
 gh repo clone Caripson/NocLoop
@@ -67,6 +69,26 @@ Du kan välja upp till 200 tjänster. När du söker gäller **Välj träffar** 
 Första urvalet fyller den första skärmen. Därefter påverkar nya mätpunkter bara tjänstekatalogen. Lägg till dem i rätt profil under **Skärmar**. Ett kundbyte tar bort tjänsten från alla skärmar och rensar tidigare mätserier. Tjänster med bevarade incidenter får inte flyttas mellan kunder.
 
 På en långsammare dator kan du välja **Låg uppdateringsfrekvens** under **Skärmar**. Klockan uppdateras då var femte sekund i båda versionerna. Nya mätvärden och anslutningsvarningar visas fortfarande direkt. Inställningen påverkar inte anropsbudgeten.
+
+## Följ patrullen eller stanna på en tjänst
+
+Öppna **Inställningar → Skärmar → Visningsläge** och välj **Översikt och en graf per tjänst**, **Endast listor** eller **En tjänst**. Med fyra tjänster visas först översikten i åtta sekunder och därefter varje graf i tio sekunder. En tjänst som ingår i flera grupper får en graf per varv. Egna listor behåller sina inställningar tills du väljer grafer. Du kan välja mellan 5 och 300 sekunder per vy.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/tour-sv-dark.webp">
+  <img src="screens/tour-sv.webp" alt="Fyra tjänster med rapporterat läge, upptid och svarstider">
+</picture>
+
+Välj en rad för att stanna på grafen. Växla mellan 1, 6 och 24 timmar. Peka på kurvan eller använd piltangenterna i grafen för att läsa av ett mätvärde. Siffrorna ovanför grafen gäller fortfarande dygnet. Välj **Fortsätt patrull** för att växla igen eller tryck **Escape** för att gå tillbaka till listan. I helskärm kan webbläsaren först lämna helskärmsläget.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/chart-sv-dark.webp">
+  <img src="screens/chart-sv.webp" alt="Webbutikens svarstid under ett dygn med en lucka där mätvärden saknas">
+</picture>
+
+**Rapporterad uppe** betyder att UptimeRobot har svarat UP. **Uppe i** är tiden med den statusen. Saknas en verifierad tid för senaste lyckade kontrollen visas den som okänd. Det senaste mätvärdet är en svarstid. En lucka i grafen betyder att mätvärden saknas. Hämtningstiden gäller den senaste fullständiga statuskontrollen. Grafer och upptid hämtas när det finns ledig anropsbudget och kan därför komma vid olika tillfällen.
+
+Bekräftade avbrott inom skärmens urval tar över även en fast vy. Högsta prioritet visas först. Därefter växlar skärmen mellan öppna avbrott var tionde sekund. Välj ett avbrott för att ge det en hel visningsperiod. När alla är lösta visas återställningen innan patrullen går vidare. En pausad eller fast graf förblir vald.
 
 ## Ljust och mörkt läge
 
