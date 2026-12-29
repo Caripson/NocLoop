@@ -1,0 +1,120 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {normalizeMonitor,normalizeIncident,UptimeRobot,quota,SourceError} from '../packages/core/provider.ts'
+import {Scheduler} from '../packages/core/scheduler.ts'
+import {empty,select,mapping,queue,health} from '../packages/core/engine.ts'
+
+const key='TEST-ONLY-KEY'
+const base='https://api.uptimerobot.com/v3/'
+const mon={id:1,friendlyName:'Payments',status:'DOWN',interval:300,apiKey:'CANARY',url:'https://example.invalid/?CANARY',requestHeaders:['CANARY']}
+const raw={id:'999999999999999990',status:'open',monitor:{id:1},startedAt:'2026-01-14T09:00:10Z',resolvedAt:null,cause:503,type:'Downtime',rootCause:{requestBody:'CANARY'}}
+const list=(...data:unknown[])=>({data,nextLink:null})
+const page=(nextLink:unknown,...data:unknown[])=>({data,nextLink})
+const start=Date.parse('2026-01-14T09:01:00Z')
+function harness(...responses:unknown[]){
+ let time=start
+ const calls:string[]=[]
+ const http:typeof fetch=async (url,options)=>{
+ assert.equal(options?.method,'GET')
+ assert.equal(options?.redirect,'error')
+ assert.equal(options?.credentials,'omit')
+ assert.equal(options?.cache,'no-store')
+ assert.equal(options?.referrerPolicy,'no-referrer')
+ assert.equal(new Headers(options?.headers).get('Authorization'),'Bearer '+key)
+ assert.ok(String(url).startsWith(base)&&!String(url).includes(key))
+ calls.push(String(url))
+ if(!responses.length)throw Error('empty')
+ const r=responses.shift()
+ if(r instanceof Error)throw r
+ return r instanceof Response?r:Response.json(r)
+ }
+ const api=new UptimeRobot(key,quota(),http,()=>time,()=>0)
+ const scheduler=new Scheduler(api,()=>api.remaining(),()=>time,()=>0)
+ const m=empty()
+ m.config=select(m,[mapping(normalizeMonitor(mon),'en')])
+ const signal=new AbortController().signal
+ return {advance:(n=60000)=>{time+=n},clock:()=>time,api,calls,scheduler,m,signal,ctx:{signal,deadline:start+600000}}
+}
+test('pagination, empty middle page, replay, explicit detail, only two steady calls',async()=>{
+ const up={...mon,status:'UP'}
+ const h=harness(page('?cursor=10'),list(raw,raw),page('?cursor=11'),list(mon),list(mon),list(raw),list(up),list(),{id:raw.id,status:'resolved',resolvedAt:'2026-01-14T09:02:30Z',startedAt:raw.startedAt,rootCause:'CANARY'})
+ const a=await h.scheduler.poll(h.m,h.signal)
+ assert.equal(a.error,null)
+ assert.equal(queue(a).all.length,1);assert.equal(h.calls.length,4)
+ assert.ok(!JSON.stringify(a).includes('CANARY'))
+ h.advance()
+ const b=await h.scheduler.poll(a,h.signal)
+ assert.equal(h.calls.length,6);assert.equal(b.reports.length,1)
+ h.advance()
+ const c=await h.scheduler.poll(b,h.signal)
+ assert.equal(queue(c).all.length,0);assert.equal(c.reports.length,2)
+ assert.equal(health(c,c.config.services[0],h.clock()),'neutral')
+ assert.equal(h.calls[8],base+'incidents/'+raw.id)
+})
+test('untrusted cursor, schema drift and mixed pages fail closed',async()=>{
+ for(const bad of ['https://example.invalid/v3/monitors?cursor=2','/v3/user/me?cursor=2','?cursor=bad','?cursor=2&extra=1','?cursor=1&cursor=1','?cursor=1#x','',undefined]){
+ const h=harness(page(bad,mon))
+ assert.equal((await h.scheduler.poll(h.m,h.signal)).error,'format')
+ assert.equal(h.calls.length,1)
+ }
+ for(const [a,b,c,expected] of [
+ [page('?cursor=1'),list(),page('?cursor=1'),'format'],
+ [list(mon,{...mon,status:'UP'}),list(),null,'conflict'],
+ [list(),list(),null,'partial'],
+ [list(mon),list({...raw,startedAt:'yesterday'}),null,'format'],
+ [list(mon),list({...raw,monitor:null}),null,'format'],
+ [list(mon),list({...raw,resolvedAt:'2026-01-01T00:00:00Z'}),null,'format'],
+ [new Response('<html>'),null,null,'format'],
+ [new Response('x'.repeat(4194305)),null,null,'format'],
+ [new Error('TLS'),null,null,'network'],
+ [new Response(null,{status:503}),null,null,'server']
+ ]){
+ const h=harness(a,b,c)
+ assert.equal((await h.scheduler.poll(h.m,h.signal)).error,expected)
+ }
+})
+test('bounded quotas, server deadlines and denial',async()=>{
+ for(const code of [401,403]){
+ const h=harness(new Response(null,{status:code}))
+ assert.equal((await h.scheduler.poll(h.m,h.signal)).error,'auth')
+ h.advance()
+ await h.scheduler.poll(h.m,h.signal,true)
+ assert.equal(h.calls.length,1)
+ }
+ for(const seconds of [0,90]){
+ const h=harness(new Response(null,{status:429,headers:seconds?{'Retry-After':String(seconds)}:{}}),list(mon),list())
+ const m=await h.scheduler.poll(h.m,h.signal)
+ assert.equal(m.retry,start+(seconds||60)*1000)
+ h.advance(59000);await h.scheduler.poll(m,h.signal,true)
+ assert.equal(h.calls.length,1)
+ }
+ const h=harness(...Array(9).fill(list(mon)))
+ for(let i=0;i<8;i++)await h.api.listMonitors(null,h.ctx)
+ await assert.rejects(h.api.listMonitors(null,h.ctx),SourceError)
+ assert.equal(h.calls.length,8)
+ h.advance()
+ await h.api.listMonitors(null,h.ctx)
+ assert.equal(h.calls.length,9)
+})
+test('optional stats denial does not revoke critical API. 64-bit identifiers stay exact',async()=>{
+ const h=harness(new Response(null,{status:403}),new Response('{"data":[{"id":9999999999999999999,"status":2}],"nextLink":null}'))
+ await assert.rejects(h.api.readStats({id:'1',from:0,to:50},h.ctx),SourceError)
+ const row=(await h.api.listMonitors(null,h.ctx)).data[0]
+ assert.equal(row.id,'9999999999999999999')
+ assert.equal(row.state,'UNKNOWN')
+ assert.equal(normalizeIncident({...raw,cause:'ConfigError'}).kind,'config')
+ assert.equal(normalizeIncident({...raw,cause:null}).kind,'unknown')
+ assert.equal(normalizeIncident({...raw,type:'SlowResponse'}).kind,'other')
+})
+test('lost detail and partial sync preserve an open incident, retry resumes within budget',async()=>{
+ const h=harness(list(mon),list(raw),list({...mon,status:'UP'}),list(),new Response(null,{status:500}))
+ const a=await h.scheduler.poll(h.m,h.signal)
+ h.advance()
+ const b=await h.scheduler.poll(a,h.signal)
+ assert.equal(b.error,'server');assert.equal(queue(b).all.length,1)
+ const p=harness(page('?cursor=2'),list(),list(mon))
+ p.api.budget.limit=2
+ const c=await p.scheduler.poll(p.m,p.signal)
+ assert.equal(c.error,'rate');p.advance()
+ assert.equal((await p.scheduler.poll(c,p.signal)).error,null)
+})

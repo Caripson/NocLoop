@@ -1,0 +1,65 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {replay,start,moments,branches} from '../fixtures/scenario.ts'
+import {health,wall,reduce,defaults,queue} from '../packages/core/engine.ts'
+import {availability,evidenceVotes,aggregate} from '../packages/core/rotation.ts'
+import {modelSchema,configSchema} from '../packages/contracts/model.ts'
+test('two scopes, deterministic decisions and exact hold',()=>{
+ const first=replay(0)
+ assert.equal(first.m.observations.length,50)
+ assert.equal(first.pos.index,0);assert.equal(replay(10).pos.index,1)
+ const suspect=replay(12);assert.equal(suspect.m.incidents.length,0);assert.equal(health(suspect.m,suspect.m.config.services[16],suspect.now),'suspect')
+ assert.deepEqual(replay(18).decisions,['pay-open'])
+ assert.equal(queue(replay(25).m).parents.get('pos'),'pay')
+ assert.equal(queue(replay(35).m).roots[0].id,'p1')
+ assert.equal(queue(replay(35,'sv','normal','B').m).all.length,2)
+ assert.equal(queue(replay(65).m).roots[0].ack,start+45000)
+ assert.equal(queue(replay(130).m).roots[0].id,'pos')
+ const last=replay(180)
+ assert.equal(wall(last.m,last.now-1).mode,'recovery')
+ assert.equal(wall(last.m,last.now).mode,'patrol')
+ assert.equal(last.pos.index,2)
+ assert.equal(wall(replay(180,'en','interrupt').m,last.now).mode,'incident')
+ assert.equal(last.decisions.length,6)
+ for(const b of branches)for(const t of moments){
+ const r=replay(t,'sv',b)
+ assert.equal(modelSchema.safeParse(r.m).success,true)
+ assert.equal(new Set(r.decisions).size,r.decisions.length)
+ assert.deepEqual(r,replay(t,'sv',b))
+ }
+})
+test('gap, conflict, missing probe, late and failed reads never invent health',()=>{
+ const r=replay(150,'sv','unknown')
+ assert.equal(health(r.m,r.m.config.services[17],r.now),'neutral')
+ assert.equal(health(r.m,r.m.config.services[6],r.now+90001),'neutral')
+ assert.equal(health(r.m,r.m.config.services[6],r.now+135000),'unknown')
+ assert.equal(replay(130,'sv','gap').m.incidents.find(i=>i.id==='gap')?.historical,true)
+ assert.equal(queue(replay(150,'sv','conflict').m).roots[0].id,'pay')
+ assert.equal(replay(130,'sv','skew').m.error,'clock')
+ const {m,now}=replay(18)
+ const fail=reduce(m,{type:'failure',error:'network'},defaults,now).next
+ assert.equal(wall(fail,now).mode,'incident')
+ assert.equal(health(fail,fail.config.services[0],now),'unknown')
+ assert.equal(reduce(m,{type:'sync',at:now-1,monitors:[],events:[]},defaults,now).next,m)
+})
+test('graph, maintenance, snooze, evidence votes and metrics',()=>{
+ const {m,now}=replay(12)
+ const c=m.config
+ c.services[16].dependencies=['18'];assert.equal(configSchema.safeParse(c).success,false)
+ c.services[16].dependencies=['35'];assert.equal(configSchema.safeParse(c).success,false)
+ c.services[16].dependencies=[]
+ c.services[16].maintenance={from:now-100000000,to:now+10000,reason:'test',zone:'Europe/Stockholm'}
+ const live=replay(18).m
+ const e={type:'sync' as const,at:live.last!,monitors:live.observations,events:live.outages}
+ const muted=reduce(m,e,defaults,live.last!).next
+ assert.equal(queue(muted).all.length,0)
+ const open=reduce(muted,{...e,at:now+10000},defaults,now+10000).next
+ assert.equal(queue(open).all.length,1)
+ const held=reduce(open,{type:'snooze',by:'A',note:'test',target:'pay'},defaults,now+20000).next
+ assert.equal(queue(modelSchema.parse(JSON.parse(JSON.stringify(held)))).roots[0].snooze,now+920000)
+ const vote={id:'a',at:42,ok:false}
+ assert.equal(evidenceVotes([vote,vote],50),'unknown')
+ assert.equal(evidenceVotes([vote,{...vote,id:'b',at:45}],50),'down')
+ assert.equal(aggregate(['up','down'],'redundant'),'degraded')
+ assert.deepEqual(availability([{ms:10,state:'up'},{ms:10,state:'gap'}]),{uptime:1,coverage:0.5})
+})

@@ -1,0 +1,24 @@
+# Verification register / Verifieringslogg
+
+Reviewed 2026-12-29. Region and account unknown unless listed. No permission to use customer credentials or to publish. D = documented, I = inferred, U = unknown, S = synthetic. A documented field is not an observed response.
+
+|Assumption · plan|Source / revision|Method and evidence|State and fallback|
+|---|---|---|---|
+|GET routes and envelopes · v3|[API](https://uptimerobot.com/api/v3/), [CDN spec](https://cdn.uptimerobot.com/api/openapi.yaml), [CLI](https://github.com/uptimerobot/uptimerobot-cli/blob/2a8f081f6200d37413b1efc4811a6a326c32b295/openapi/openapi.yaml)|Inspected schemas, CDN SHA256 216ddf0e436f0b8a5507e3cc163a618088fff70f77343b3f8134ee6156d41cda. data and nullable nextLink, numeric monitor and opaque incident cursors. Detail can lack monitor and type.|D. Join details only by exact previously verified incident ID and onset. Reject ambiguous input.|
+|Status, cause, last success, interval · all|[v3](https://uptimerobot.com/api/v3/)|Status enums in filters, loosely typed responses, numeric cause, no reliable last-success field established. Check approved account against native history, timestamps and units.|I/U. Unknown encodings stay unconfirmed. Unknown last probe stays neutral even after explicit resolution.|
+|Authorization and CORS · all|[v3 announcement](https://uptimerobot.com/blog/introducing-the-uptimerobot-v3-api/)|Browser support announced. Test browser-managed OPTIONS plus authenticated lists, pagination, detail and stats, errors and exposed headers on isolated target origin in three engines. No live evidence.|D/U. Keep browser gate open. No proxy.|
+|Account grant · all|[API](https://uptimerobot.com/api/)|Owner confirms read-only key. Check normal authorized GETs separately for installed and browser. No introspection or attempted write.|U. Stop on denied grant.|
+|Quota · Free|[announcement](https://uptimerobot.com/blog/introducing-the-uptimerobot-v3-api/)|10/min documented. Verify exposed limits on ordinary traffic only. Never force 429.|D/U. Cap at 8, reduce with lower readable limit, wait 60s or more if timing absent.|
+|Statistics and history · Free|[pricing](https://uptimerobot.com/pricing/), CDN above|90-day query bound does not establish retention or entitlement. Check 24h samples against dashboard.|D/U. Statistics optional. No derived probe votes.|
+|Capacity · Free|[pricing](https://uptimerobot.com/pricing/), [interval](https://help.uptimerobot.com/en/articles/11360876-what-is-a-monitoring-interval-in-uptimerobot)|50 monitors advertised, typical five-minute checks. Verify actual monitor configuration and recheck behavior.|D/U. No seconds-level detection claim.|
+|Use and distribution · all|[terms §14](https://uptimerobot.com/terms/), [fair use](https://uptimerobot.com/terms-fair-use/)|Read restrictions on redistribution and standalone resale. Recheck intended market and evidence permissions before release.|D/U. Customer account only, no resale, no external sends.|
+|Hosting · Pages|[limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)|Sensitive transactions discouraged. Verify terms and origin ownership, browser headers and no credentials sent to host before launch.|U. Hold publication.|
+|KDF · web|[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)|PBKDF2 SHA-256 at 600000. Measure unlock on reference hardware.|D/U. No downgraded fallback.|
+
+## NL-01 trial / Användartest
+
+Recruit five first-time operators per mode. Prepare browser, network and monitored account. Start timer at landing or install guide, stop at first fresh sync plus complete rotation. Time imaging and account preparation separately. Randomize comparable tasks on native TV mode, Grafana playlist and this demo. Consider Uptime Kuma for teams running probes. From 3 m ask “Vilken tjänst, vem ansvarar, vad gör du nu?” Record all three answers, seconds to a correctly scoped preview, wrong recipients and whether clearer instructions alone suffice. Target ≥4/5 within 15 min and ≥4/5 correct within 10 s per mode, zero misaddressed previews. If tied, reconsider routing before adding integrations.
+
+|Anonymous run|Mode / comparison|Setup s|Service / owner / action correct|Response s|Preview s|Errors and instructions|
+|---|---|---|---|---|---|---|
+|Pending / Ej genomfört|—|—|—|—|—|—|
