@@ -51,7 +51,7 @@ With the preview running, [design a theme](http://127.0.0.1:4173/theme/) without
 
 ### Help translate
 
-Select **Help translate** in [the language menu](docs/screens/language-en.webp) or [open the editor](http://127.0.0.1:4173/translate/) during preview. A single phrase is welcome. Save a draft locally, check your suggestions against fictional wallboards and share only the text you want reviewed. [Read the contribution guide](locales/README.md).
+Select **Help translate** in [the language menu](docs/screens/language-en.webp) or [open the editor](http://127.0.0.1:4173/translate/) during preview. Pick a language by name under **Translate into**. The editor shows English originals by default. Choose **Compare with…** to see a second language. A single phrase is welcome. Save a draft locally, check your suggestions against fictional wallboards and share only the text you want reviewed. [Read the contribution guide](locales/README.md).
 
 ### Offline tools
 

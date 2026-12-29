@@ -7,9 +7,15 @@ import { Appearance } from '../../packages/views/Appearance.tsx'
 import { CombineDrafts } from './CombineDrafts.tsx'
 import { ReviewDraft } from './ReviewDraft.tsx'
 import { CopyDraft } from './CopyDraft.tsx'
+import { DraftLanguage, type Target } from './DraftLanguage.tsx'
 import { catalog } from '../../locales/catalog.ts'
 import { Language, siteHome, siteLanguages, usePageLanguage } from '../../packages/views/Language.tsx'
-import type { Message } from '../../packages/contracts/language.ts'
+import {
+  languages,
+  languageName,
+  type LanguageCode,
+  type Message,
+} from '../../packages/contracts/language.ts'
 import {
   maxMessageLength,
   messageIds,
@@ -52,21 +58,6 @@ const ordered = [
   ...first,
   ...groups.flatMap((group) => messageIds.filter((id) => area(id) === group && !first.includes(id))),
 ]
-const suggestions: Record<string, string> = {
-  ...Object.fromEntries(Object.values(catalog).map((pack) => [pack.language, pack.name])),
-  da: 'Dansk',
-  de: 'Deutsch',
-  es: 'Español',
-  fi: 'Suomi',
-  fr: 'Français',
-  it: 'Italiano',
-  nb: 'Norsk bokmål',
-  nl: 'Nederlands',
-  pl: 'Polski',
-  'pt-BR': 'Português (Brasil)',
-  uk: 'Українська',
-  ja: '日本語',
-}
 const size = 6
 const offline = location.protocol === 'file:'
 
@@ -74,8 +65,9 @@ function Editor() {
   const [language, setLanguage] = usePageLanguage(siteLanguages)
   const sv = language === 'sv'
   const t = (swedish: string, english: string) => (sv ? swedish : english)
-  const [code, setCode] = useState('')
-  const [name, setName] = useState('')
+  const [target, setTarget] = useState<Target>({ code: '', name: '' })
+  const { code, name } = target
+  const [comparison, setComparison] = useState<LanguageCode | ''>('')
   const [lines, setLines] = useState<Proposal['messages']>({})
   const [dirty, setDirty] = useState(false)
   const [query, search] = useState('')
@@ -98,18 +90,27 @@ function Editor() {
   const invalid = entered.filter((id) => !validMessage(id, lines[id]?.trim()))
   const done = entered.length - invalid.length
   const ready = validCode(code) && validName(name.trim()) && done > 0 && !invalid.length
-  const matches = ordered.filter(
-    (id) =>
-      (!group || area(id) === group) &&
-      [id, catalog.en.messages[id], catalog.sv.messages[id]].some((value) =>
-        value.toLowerCase().includes(query.trim().toLowerCase()),
-      ),
-  )
+  const term = query.trim().toLowerCase()
+  const contains = (text: string) => text.toLowerCase().includes(term)
+  const second = comparison && comparison !== language ? comparison : ''
+  const sources: LanguageCode[] = second ? [language, second] : [language]
+  const section = group ? ordered.filter((id) => area(id) === group) : ordered
+  const matches = term
+    ? section.filter((id) => contains(id) || sources.some((l) => contains(catalog[l].messages[id])))
+    : section
+  const alternative =
+    term && !matches.length
+      ? languages.find((l) => !sources.includes(l) && section.some((id) => contains(catalog[l].messages[id])))
+      : undefined
   const start = page * size
   const rows = matches.slice(start, start + size)
   const missing = matches.find((id) => !lines[id]?.trim())
   const messages = Object.fromEntries([...entered].sort().map((id) => [id, lines[id]!.trim()]))
   const raw = ready ? JSON.stringify({ language: code, name: name.trim(), messages }, null, 2) + '\n' : ''
+  function compareWith(l: LanguageCode | '') {
+    setComparison(l)
+    if (term) go(0)
+  }
   function change() {
     setDirty(true)
     announce(undefined)
@@ -190,8 +191,7 @@ function Editor() {
         )
       )
         return
-      setCode(next.language)
-      setName(next.name)
+      setTarget({ code: next.language, name: next.name })
       setLines(next.messages)
       setDirty(false)
       resetFilter()
@@ -225,7 +225,14 @@ function Editor() {
           </>
         )}
         <Appearance l={language} />
-        <Language lang={language} set={setLanguage} available={siteLanguages} />
+        <Language
+          lang={language}
+          set={(l) => {
+            compareWith('')
+            setLanguage(l)
+          }}
+          available={siteLanguages}
+        />
       </header>
       <main>
         <div class="intro">
@@ -242,56 +249,14 @@ function Editor() {
           <aside aria-labelledby="draft">
             <div class="paper">
               <h2 id="draft">{t('Ditt utkast', 'Your draft')}</h2>
-              <label>
-                {t('Språkkod', 'Language code')}
-                <input
-                  value={code}
-                  name="language"
-                  list="suggestions"
-                  placeholder="fi"
-                  autoComplete="off"
-                  autoCapitalize="off"
-                  maxLength={14}
-                  spellcheck={false}
-                  aria-invalid={!!code && !validCode(code)}
-                  onInput={(e) => {
-                    const next = e.currentTarget.value.trim()
-                    if (!name || name === suggestions[code])
-                      setName(Object.hasOwn(suggestions, next) ? suggestions[next] : '')
-                    setCode(next)
-                    change()
-                  }}
-                />
-                <datalist id="suggestions">
-                  {Object.entries(suggestions).map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </datalist>
-              </label>
-              {!!code && !validCode(code) && (
-                <p class="error">{t('Ange till exempel fi, de eller pt-BR.', 'Try fi, de or pt-BR.')}</p>
-              )}
-              <label>
-                {t('Språkets eget namn', 'Native language name')}
-                <input
-                  name="name"
-                  dir="auto"
-                  value={name}
-                  placeholder="Suomi"
-                  autoComplete="off"
-                  maxLength={48}
-                  aria-invalid={!!name && !validName(name.trim())}
-                  onInput={(e) => {
-                    setName(e.currentTarget.value)
-                    change()
-                  }}
-                />
-              </label>
-              {!!name && !validName(name.trim()) && (
-                <p class="error">{t('Ange enbart språkets namn.', 'Enter just the language name.')}</p>
-              )}
+              <DraftLanguage
+                language={language}
+                target={target}
+                update={(next) => {
+                  setTarget(next)
+                  change()
+                }}
+              />
               <div class="meter">
                 <p>
                   {t('Översatta rader', 'Translated lines')}{' '}
@@ -415,6 +380,7 @@ function Editor() {
               </div>
               <select
                 value={group}
+                name="section"
                 aria-label={t('Del av appen', 'App section')}
                 onChange={(e) => {
                   filter(e.currentTarget.value)
@@ -427,6 +393,23 @@ function Editor() {
                     {t(...areas[key])}
                   </option>
                 ))}
+              </select>
+              <select
+                name="compare"
+                value={second}
+                aria-label={t('Jämför med', 'Compare with')}
+                onChange={(e) => compareWith(e.currentTarget.value as LanguageCode | '')}
+              >
+                <option value="">
+                  {second ? t('Ingen jämförelse', 'No comparison') : t('Jämför med…', 'Compare with…')}
+                </option>
+                {languages
+                  .filter((l) => l !== language)
+                  .map((l) => (
+                    <option key={l} lang={l} value={l}>
+                      + {languageName(l)}
+                    </option>
+                  ))}
               </select>
             </div>
             <div class="position flex">
@@ -441,7 +424,23 @@ function Editor() {
                 </button>
               )}
             </div>
-            {!rows.length && <button onClick={resetFilter}>{t('Visa alla rader', 'Show all lines')}</button>}
+            {!rows.length && (
+              <div class="flex search-options">
+                {alternative && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      compareWith(alternative)
+                      list.current?.focus({ preventScroll: true })
+                    }}
+                  >
+                    {t('Visa träffar', 'Show matches')} ·{' '}
+                    <bdi lang={alternative}>{languageName(alternative)}</bdi>
+                  </button>
+                )}
+                <button onClick={resetFilter}>{t('Visa alla rader', 'Show all lines')}</button>
+              </div>
+            )}
             {rows.map((id) => {
               const bad = invalid.includes(id)
               const limit = maxMessageLength(id)
@@ -452,17 +451,17 @@ function Editor() {
                     <span class="key">
                       {t(...areas[area(id)])} · {id}
                     </span>
-                    {(sv ? (['sv', 'en'] as const) : (['en', 'sv'] as const)).map((l) => (
+                    {sources.map((l) => (
                       <p key={l} lang={l}>
                         <span>{l.toUpperCase()}</span>
-                        {catalog[l].messages[id]}
+                        <bdi>{catalog[l].messages[id]}</bdi>
                       </p>
                     ))}
                   </div>
                   <div class="target">
                     <label htmlFor={id} class="rowLabel">
                       {name.trim() && validName(name.trim()) ? (
-                        <bdi>{name}</bdi>
+                        <bdi lang={validCode(code) ? code : undefined}>{name}</bdi>
                       ) : (
                         t('Ditt förslag', 'Your suggestion')
                       )}

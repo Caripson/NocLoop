@@ -10,8 +10,8 @@ If you received `NocLoop-translate.html`, open it in a current browser. You can 
 
 **One line is enough.** Choose **Help translate** from [the language menu](../docs/screens/language-en.webp) on the site, in the online demo or at the browser vault. [Open the editor](http://127.0.0.1:4173/translate/#en) while the [local preview](../README.md#start) runs. No vault or monitoring account is needed.
 
-1. Enter a locale code and the language's own name, such as `fi` and `Suomi`. Corrections to Swedish and English are welcome too.
-2. Search by label or select **Wallboard**. Compare both reference texts. Leave other rows empty. Keep `{brand}` wherever the source uses it.
+1. Choose **Translate into** and select your language by name. You can improve an installed language or suggest a new one. For a language or regional variant outside the list, choose **Other language…** and enter its code and native name, such as `fr-CA` and `Français (Canada)`.
+2. English is the default source. Choose **Compare with…** to see a second language alongside it. Search by label or select **Wallboard**. Search covers the visible languages and message IDs. If a phrase appears only in another language, **Show matches** offers to open that comparison. Leave other rows empty. Keep `{brand}` wherever the source uses it.
 3. **Save JSON file** before closing the page. Use **Open draft** to continue later. The file is unencrypted. The editor keeps drafts in memory and never reads the vault or submits a suggestion.
 4. Choose **Copy JSON**. If prompted, copy the selected text manually. **Show text to copy** also lets you inspect the JSON first. Paste it into the [translation form](https://github.com/Caripson/NocLoop/issues/new?template=translation.yml) yourself. You can also enter the original phrase and your wording directly. GitHub requires repository access while the preview is private. Without access, keep your file or share it with a maintainer. A complete translation can be proposed as a pull request.
 
@@ -29,8 +29,8 @@ Har du fått filen `NocLoop-translate.html`? Öppna den i en modern webbläsare.
 
 **En rad räcker.** Välj **Hjälp till att översätta** i [språkmenyn](../docs/screens/language-sv.webp) på startsidan, i demon eller vid webbläsarens valv. När [förhandsvisningen](../README.md#start) körs fungerar även [översättningssidan direkt](http://127.0.0.1:4173/translate/#sv). Du kan delta utan att skapa ett valv eller ansluta en övervakningstjänst.
 
-1. Ange språkkod och språkets eget namn, exempelvis `fi` och `Suomi`. Du kan också förbättra en text på svenska eller engelska.
-2. Sök på en knapptext eller välj exempelvis **TV-vy**. Jämför svenska och engelska. Lämna andra fält tomma. Behåll `{brand}` där det finns i originalet.
+1. Välj språk efter namn under **Översätt till**. Du kan förbättra ett befintligt språk eller föreslå ett nytt. Saknas språket eller språkvarianten i listan väljer du **Annat språk…**. Ange koden och språkets eget namn, exempelvis `fr-CA` och `Français (Canada)`.
+2. Engelska är förvalt. När du har valt svenska i sidhuvudet visas de svenska originaltexterna. Välj **Jämför med…** för att se ett språk till. Sök på en knapptext eller välj exempelvis **TV-vy**. Om du bara får träff på ett annat språk kan du välja **Visa träffar** för att öppna jämförelsen. Lämna andra fält tomma. Behåll `{brand}` där det finns i originalet.
 3. Välj **Spara JSON-fil** innan du stänger sidan. **Öppna utkast** läser en fil från din enhet. Utkastet är okrypterat. Sidan läser aldrig appens valv och skickar inga förslag.
 4. Välj **Kopiera JSON**. Om webbläsaren ber dig att kopiera den markerade texten själv gör du det. Med **Visa text att kopiera** kan du också kontrollera filens innehåll först. Klistra själv in texten i [ett översättningsärende](https://github.com/Caripson/NocLoop/issues/new?template=translation.yml). Det går också bra att skriva originaltexten och ditt förslag direkt i formuläret. GitHub kräver tillgång till det privata repot. Den som saknar tillgång kan behålla filen eller lämna den till en projektmedlem. En hel språkfil kan lämnas som en pull request.
 

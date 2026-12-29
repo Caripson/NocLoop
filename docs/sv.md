@@ -109,7 +109,7 @@ I [testguiden](trial/README.md#svenska) finns ett svenskt protokoll och två fik
 
 Med **Granska mina förslag** kan du hitta dina ändringar, hoppa tillbaka till en rad och [se dina TV-texter med fiktiva tjänster](screens/review-sv.webp). Prova till exempel de första tre raderna i patrull, avbrott och återställning.
 
-Välj **Hjälp till att översätta** i [språkmenyn](screens/language-sv.webp) på startsidan, i webbdemon eller vid valvet. Ange språk och skriv en eller flera rader. **Spara JSON-fil** sparar ett utkast på enheten. Välj **Öppna utkast** för att fortsätta senare. Välj **Granska mina förslag** för att jämföra dina ändringar med den nuvarande texten. Med **Kopiera JSON** kan du klistra in förslagen i ett GitHub-ärende när du vill dela dem. Du behöver tillgång till repot för att lämna ärendet. Verktyget läser inga driftdata och skickar inga förslag automatiskt. [Se redigeraren](screens/translate-sv.webp) · [Guide och exempel](../locales/README.md).
+Välj **Hjälp till att översätta** i [språkmenyn](screens/language-sv.webp) på startsidan, i webbdemon eller vid valvet. Välj språk efter namn under **Översätt till** och skriv en eller flera rader. Engelska är förvalt. Välj **Jämför med…** om du vill se ett språk till bredvid originalet. **Spara JSON-fil** sparar ett utkast på enheten. Välj **Öppna utkast** för att fortsätta senare. Välj **Granska mina förslag** för att jämföra dina ändringar med den nuvarande texten. Med **Kopiera JSON** kan du klistra in förslagen i ett GitHub-ärende när du vill dela dem. Du behöver tillgång till repot för att lämna ärendet. Verktyget läser inga driftdata och skickar inga förslag automatiskt. [Se redigeraren](screens/translate-sv.webp) · [Guide och exempel](../locales/README.md).
 
 ## Åtgärder och rapporter
 

@@ -90,7 +90,7 @@ With **Review my suggestions** you can find your changes, jump back to a line an
 
 [Preview the translation editor](screens/translate-en.webp)
 
-Choose **Help translate** from [the language menu](screens/language-en.webp) on the site, in the web demo or at the vault. Enter your language and suggest one or more lines. **Save JSON file** keeps a draft on your device. **Open draft** lets you continue later. Select **Review my suggestions** to compare your changes with the current text. Use **Copy JSON** to paste your suggestions into a GitHub issue when you want to share them. The form requires repository access. The editor reads no monitoring data and submits nothing automatically. [Guide and example](../locales/README.md).
+Choose **Help translate** from [the language menu](screens/language-en.webp) on the site, in the web demo or at the vault. Choose your language by name under **Translate into** and suggest one or more lines. The editor starts in English. Use **Compare with…** to show another language next to the original. **Save JSON file** keeps a draft on your device. **Open draft** lets you continue later. Select **Review my suggestions** to compare your changes with the current text. Use **Copy JSON** to paste your suggestions into a GitHub issue when you want to share them. The form requires repository access. The editor reads no monitoring data and submits nothing automatically. [Guide and example](../locales/README.md).
 
 ## Testing at a distance
 

@@ -7,7 +7,7 @@
 * Both editions share the same incident rules, recovery views, screen profiles, scoped reports, diagnostics and endurance tests.
 * A new vector logo and interactive preview accompany light and dark modes. The interface follows the device by default. A saved display theme has priority.
 * Customise each screen with a logo and colours. Preview the result, check the automatic contrast adjustment and move themes between displays.
-* The translation editor accepts suggestions for a single phrase or a whole language. Combine drafts, resolve conflicting entries and review changes in three fictional wallboard scenes before sharing.
+* The translation editor starts with English originals. Pick a language by name and optionally compare a second language. Suggest a single phrase or a whole language. Combine drafts, resolve conflicting entries and review changes in three fictional wallboard scenes before sharing.
 * The offline ZIP includes a bilingual start page, demo, theme designer and translation editor.
 * **Before upgrading**, back up your vault. The browser now stores report images in separate encrypted records.
 * This build stays private. It sends no external notifications.
@@ -21,7 +21,7 @@
 * Båda versionerna använder samma incidentregler, återställningsvyer, skärmprofiler, avgränsade rapporter, diagnostik och uthållighetstester.
 * En ny vektorlogotyp och en interaktiv förhandsvisning finns i ljust och mörkt läge. Utseendet följer enheten från början. Sparade skärmteman har företräde.
 * Anpassa varje skärm med logotyp och färger. Förhandsgranska resultatet, kontrollera den automatiska kontrastjusteringen och flytta teman mellan skärmar.
-* Översätt en enstaka rad eller ett helt språk. Kombinera utkast, välj mellan olika förslag och prova ändringarna i tre fiktiva TV-vyer innan du delar dem.
+* Engelska visas från början i översättningsverktyget. Välj språk efter namn och jämför med ett andra språk om du vill. Översätt en enstaka rad eller ett helt språk. Kombinera utkast, välj mellan olika förslag och prova ändringarna i tre fiktiva TV-vyer innan du delar dem.
 * Offlinepaketet innehåller en tvåspråkig startsida, en demo, en temaredigerare och ett översättningsverktyg.
 * **Säkerhetskopiera valvet före uppdatering.** Webbappen lagrar nu rapportbilder som separata krypterade poster.
 * Den här versionen är privat och skickar inga externa aviseringar.

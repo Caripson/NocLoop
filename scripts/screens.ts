@@ -74,6 +74,19 @@ try {
     }
     const checks = views[target.split('/').at(-1)!.split('-')[0]]
     if (!checks) throw Error('Missing language checks for ' + target)
+    if (target.includes('translate-') || target.includes('review-')) {
+      const sources = source.locator('.phrase p[lang]')
+      if (
+        (await sources.count()) !== 6 ||
+        (await source.locator('.phrase p[lang="' + language + '"]').count()) !== 6 ||
+        (await source.locator('select[name=target]').inputValue()) !== language ||
+        (await source.locator('.rowLabel bdi').first().textContent()) !== languageName(language)
+      )
+        throw Error('Wrong source or draft language for ' + target)
+      const sample = await sources.locator('bdi').allTextContents()
+      for (const [i, key] of (['wall.patrol', 'wall.confirmedOutage', 'wall.recovered'] as const).entries())
+        if (sample[i] !== t(key)) throw Error('Unexpected original text in ' + key + ' for ' + target)
+    }
     const normalise = (s: string) => s.replace(/\s+/gu, ' ').toLowerCase()
     for (const [selector, expected] of checks) {
       const label = source.locator(selector)
@@ -205,7 +218,7 @@ try {
       )
     await page.goto(origin + '/translate/#' + l)
     // Show an editorial correction in the same language as the interface.
-    await page.fill('input[name=language]', l)
+    await page.locator('select[name=target]').selectOption(l)
     await page.fill('[name="wall.patrol"]', l === 'sv' ? 'Rond' : 'Service patrol')
     await page.fill(
       '[name="wall.confirmedOutage"]',

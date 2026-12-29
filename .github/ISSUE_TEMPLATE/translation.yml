@@ -11,8 +11,9 @@ body:
   - type: input
     id: language
     attributes:
-      label: Language and locale code
-      placeholder: Suomi (fi)
+      label: Language
+      description: The name is enough. Include a region or language code if it helps.
+      placeholder: English
     validations:
       required: true
   - type: textarea
