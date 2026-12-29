@@ -115,4 +115,8 @@ test('blocked fullscreen keeps the manual controls visible', async ({ page }) =>
   })
   await page.getByRole('button', { name: 'Fullscreen' }).click()
   await expect(page.getByText('Fullscreen blocked')).toBeVisible()
+  await page.locator('select.lang').selectOption('sv')
+  await expect(page.locator('.wall .message')).toHaveText('Helskärm blockerad')
+  await page.locator('select.lang').selectOption('en')
+  await expect(page.locator('.wall .message')).toHaveText('Fullscreen blocked')
 })

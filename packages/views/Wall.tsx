@@ -114,7 +114,7 @@ export function Wall({
   const [previous, save] = useState<Position>()
   const [focus, choose] = useState<{ root: string; id: string }>()
   const [full, toggle] = useState(!!document.fullscreenElement)
-  const [warning, warn] = useState('')
+  const [warning, warn] = useState<'wall.audioBlocked' | 'wall.fullscreenBlocked' | ''>('')
   const [utc, setUtc] = useState(false)
   const [audio, sound] = useState(false)
   const [wake, awake] = useState(false)
@@ -176,7 +176,7 @@ export function Wall({
       warn('')
       if (root) sounded.current.add(root.id)
     } catch {
-      warn(t('wall.audioBlocked'))
+      warn('wall.audioBlocked')
     }
   }
   useEffect(() => {
@@ -186,7 +186,7 @@ export function Wall({
         cue()
       } catch {
         sound(false)
-        warn(t('wall.audioBlocked'))
+        warn('wall.audioBlocked')
       }
     }
   }, [audio, root?.id, root?.ack, root?.snooze, now])
@@ -540,7 +540,7 @@ export function Wall({
                   else await document.querySelector('.wall')!.requestFullscreen()
                   warn('')
                 } catch {
-                  warn(t('wall.fullscreenBlocked'))
+                  warn('wall.fullscreenBlocked')
                 }
               }}
             >
@@ -549,7 +549,7 @@ export function Wall({
           </div>
         )}
       </footer>
-      {(warning || (full && !wake)) && <div class="message">{warning || t('wall.displayMaySleep')}</div>}
+      {(warning || (full && !wake)) && <div class="message">{t(warning || 'wall.displayMaySleep')}</div>}
     </section>
   )
 }

@@ -14,7 +14,7 @@ import '../../packages/views/common.css'
 import { active } from '../../packages/core/engine.ts'
 import { Wall, Mark } from '../../packages/views/Wall.tsx'
 import { Language, usePageLanguage, siteHome } from '../../packages/views/Language.tsx'
-import { languages } from '../../packages/contracts/language.ts'
+import { languages, type Message } from '../../packages/contracts/language.ts'
 import { tx } from '../../packages/views/format.ts'
 import { brand } from '../../brand.ts'
 import { Vault, blank, commit, exists, fresh, load, restore } from './vault.ts'
@@ -31,7 +31,7 @@ function Browser() {
   >('wait')
   const ref = useRef<Session | null>(null)
   const [busy, wait] = useState(false),
-    [error, fail] = useState(''),
+    [error, fail] = useState<Message | ''>(''),
     [now, tick] = useState(Date.now())
   const [, refresh] = useState(0)
   const s = ref.current
@@ -98,10 +98,10 @@ function Browser() {
       .catch((err) =>
         fail(
           err instanceof Error && err.message === 'phrase'
-            ? t('vault.useMatchingPassphrasesOfAtLeast12')
+            ? 'vault.useMatchingPassphrasesOfAtLeast12'
             : state === 'new'
-              ? t('vault.couldNotSaveCheckFreeSpaceAnd')
-              : t('vault.couldNotUnlockCheckPassphraseFormatAnd'),
+              ? 'vault.couldNotSaveCheckFreeSpaceAnd'
+              : 'vault.couldNotUnlockCheckPassphraseFormatAnd',
         ),
       )
       .finally(() => wait(false))
@@ -181,7 +181,6 @@ function Browser() {
           <Language
             lang={l}
             set={(code) => {
-              fail('')
               if (state === 'verify') chooseVerification(code)
               else set(code)
             }}
@@ -270,7 +269,7 @@ function Browser() {
               )}
               {error && (
                 <div role="alert" class="warning">
-                  {error}
+                  {t(error)}
                 </div>
               )}
               <button disabled={busy} class="primary">

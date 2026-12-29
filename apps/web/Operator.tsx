@@ -35,8 +35,9 @@ import { brand } from '../../brand.ts'
 import { download, url, release } from './files.ts'
 import { preview, raster } from './export.ts'
 import type { Operator as API } from './runtime.ts'
+import type { Message } from '../../packages/contracts/language.ts'
 import { ThemeEditor } from './ThemeEditor.tsx'
-type Run = (task: () => Promise<void>, success?: string) => Promise<void>
+type Run = (task: () => Promise<void>, success?: Message) => Promise<void>
 export type Props = { api: API; l: Lang; run: Run }
 const value = (form: HTMLFormElement, key: string) => String(new FormData(form).get(key) ?? '').trim()
 const fields = (t: ReturnType<typeof tx>) => ({
@@ -93,7 +94,7 @@ function Source({ api, l, run }: Props) {
               const f = e.currentTarget,
                 key = value(f, 'token')
               f.reset()
-              void run(() => b.connect(key), t('source.loadingMonitors'))
+              void run(() => b.connect(key), 'source.loadingMonitors')
             }}
           >
             <label>
@@ -970,7 +971,7 @@ export function Operator({ api }: { api: API }) {
   const [index, show] = useState(
     m.config.services.length && queue(m).all.length ? tabs.findIndex((v) => v.view === Incidents) : 0,
   )
-  const [msg, message] = useState(''),
+  const [msg, message] = useState<Message | ''>(''),
     [busy, wait] = useState(false)
   const Current = tabs[index].view
   const run: Run = async (task, success) => {
@@ -979,14 +980,14 @@ export function Operator({ api }: { api: API }) {
     message('')
     try {
       await task()
-      message(success ?? t('operator.done'))
+      message(success ?? 'operator.done')
     } catch (err) {
       message(
         err instanceof Error && err.message === 'conflict'
-          ? t('operator.stateChangedReviewAndRetry')
+          ? 'operator.stateChangedReviewAndRetry'
           : err instanceof Error && err.message === 'clock'
-            ? t('fault.checkTheDeviceClock')
-            : t('operator.couldNotSaveCheckValuesPermissionsDependencies'),
+            ? 'fault.checkTheDeviceClock'
+            : 'operator.couldNotSaveCheckValuesPermissionsDependencies',
       )
     } finally {
       wait(false)
@@ -1038,7 +1039,7 @@ export function Operator({ api }: { api: API }) {
           )}
           {msg && (
             <div class="notice" role="status">
-              {msg}
+              {t(msg)}
             </div>
           )}
           <fieldset disabled={busy}>

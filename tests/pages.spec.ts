@@ -490,6 +490,31 @@ test.describe('maintenance', () => {
     await expect(from).toHaveValue('2026-10-25T02:25')
   })
 })
+test('active warnings and save confirmations follow a language change', async ({ page, context }) => {
+  await fake(context)
+  await page.goto(base + 'app/#sv')
+  await page.locator('[name=phrase]').fill(phrase)
+  await page.locator('[name=repeat]').fill(phrase + '!')
+  await page.locator('.login form button').click()
+  await expect(page.getByRole('alert')).toContainText('Lösenfraserna måste vara lika')
+  await page.locator('select.lang').selectOption('en')
+  await expect(page.getByRole('alert')).toHaveText('Use matching passphrases of at least 12 characters.')
+  await create(page)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await unlock(page)
+  await page.getByRole('button', { name: 'Displays' }).click()
+  for (const [before, after, submit, saved] of [
+    ['Language', 'sv', 'Save and activate', 'Klart'],
+    ['Språk', 'en', 'Spara och aktivera', 'Done'],
+  ] as const) {
+    await page.getByRole('combobox', { name: before, exact: true }).selectOption(after)
+    await page.locator('[name=by]').fill('Operator')
+    await page.locator('[name=note]').fill('Language preference')
+    await page.getByRole('button', { name: submit, exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', after)
+    await expect(page.locator('.notice')).toHaveText(saved)
+  }
+})
 test('manual profile switch requires new unlock and retains Swedish playlist', async ({ page, context }) => {
   await fake(context)
   await create(page)
