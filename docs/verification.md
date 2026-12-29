@@ -68,3 +68,15 @@ The deterministic demo and `fixtures/v3.ts` share 50 fictional monitors, three s
 * The separate provider contract test for 50 simultaneous resolutions exercises multiple real limiter windows under a manual clock. It verifies all 50 distinct detail links, refreshes the status lists and produces one opening and one resolution per episode. The fixture never contacts a monitoring account.
 
 Båda driftlägena har körts med samma påhittade kundunderlag via sin vanliga adapter. Testklockan ger hämtningarna var sitt anropsfönster. Låst webbläsare, omstart av den lokala tjänsten och tillfälligt stopp i datakällan ingår. Resultaten säger inget om leverantörens faktiska detekteringstid.
+
+## Installed display heartbeat · 2026-12-29
+
+Real elapsed time, one sample per headless engine on this Mac. The production display from 6e0a0cb received a complete synthetic snapshot from a local SSE fixture. The connection stayed open without heartbeats. The test clock started after the first visible healthy row and stopped at the disconnected warning. The second interval started when the fixture became ready and ended when a fresh P1 service name appeared. No healthy rows remained while disconnected. See `tests/local.spec.ts`.
+
+|Engine|Warning ms|Reconnection ms|
+|---|---:|---:|
+|Chromium|14,449|9,006|
+|Firefox|14,367|8,508|
+|WebKit|14,567|8,580|
+
+Varje prov höll 15 sekunder till varning och 10 sekunder till återanslutning. Den andra lokala testslingan använder den riktiga tjänsten med syntetisk datakälla, parkoppling, avstängning och återstart. Fysisk TV och nätverket hos användaren återstår.

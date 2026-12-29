@@ -43,13 +43,24 @@ test('silent heartbeat loss removes healthy styling within 15 s and a ready serv
     const up = page.locator('.metric.up')
     await expect(up.first()).toBeVisible()
     const before = performance.now()
-    await expect(page.locator('.wall .caution')).toContainText('Disconnected', { timeout: 15000 })
-    expect(performance.now() - before).toBeLessThanOrEqual(15000)
+    await page.waitForFunction(
+      () => document.querySelector('.wall .caution')?.textContent?.includes('Disconnected'),
+      null,
+      { timeout: 15000 },
+    )
+    const warningMs = Math.round(performance.now() - before)
+    expect(warningMs).toBeLessThanOrEqual(15000)
     await expect(up).toHaveCount(0)
     const restart = performance.now()
     ready = true
-    await expect(page.locator('.wall h1')).toHaveText('Customer portal', { timeout: 10000 })
-    expect(performance.now() - restart).toBeLessThanOrEqual(10000)
+    await page.waitForFunction(
+      () => document.querySelector('.wall h1')?.textContent === 'Customer portal',
+      null,
+      { timeout: 10000 },
+    )
+    const reconnectMs = Math.round(performance.now() - restart)
+    expect(reconnectMs).toBeLessThanOrEqual(10000)
+    console.log(JSON.stringify({ engine: test.info().project.name, warningMs, reconnectMs }))
     await expect(page.locator('.wall .caution')).toHaveCount(0)
   } finally {
     await page.close()
