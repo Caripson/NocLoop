@@ -1,4 +1,6 @@
-# Verification register / Verifieringslogg
+# Verification register
+
+See [timing measurements and downloadable synthetic logs](evidence/README.md) for confirmed incidents, recoveries, reports and memory use. Each result applies to its listed build. The dated sections below retain the earlier tests and corrections.
 
 Reviewed 2026-12-29. Region and account unknown unless listed. Owner authorization limited to a read-only local test. No authorization to deploy, distribute credentials or change monitoring. D = documented, I = inferred, U = unknown, S = synthetic. A documented field is not an observed response.
 

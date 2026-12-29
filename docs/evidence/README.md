@@ -1,0 +1,42 @@
+# NocLoop test evidence
+
+These measurements use fictional services. The [verification register](../verification.md) separates them from the authorised read-only provider test. All times are UTC. Each compressed log contains the tested commit, platform, engine, fixture seed, viewport, minute samples and a concluding record. No account data, machine name, logs from a live provider or report contents belong in this directory.
+
+## Incident timing
+
+The tests use 50 simulated monitors, real polling intervals and 100 outage and recovery cycles per edition. Each cycle includes a confirming response and a separately observed recovery. **p95** is the 95th smallest of 100 timed takeovers. The time starts at the accepted confirmation stored with the incident. It ends on the second animation frame after the view changes. Physical screen latency and detection time at a real provider are outside that interval.
+
+|Run|Edition|Takeovers / recoveries|p95 / max (ms)|Reports / images|Peak requests per minute|
+|---|---|---:|---:|---:|---:|
+|Chromium · company theme · `37c59a2`|[Browser](transitions/web.jsonl.gz)|100 / 100|26 / 43|200 / 64|8|
+|Chromium · company theme · `37c59a2`|[Local](transitions/local.jsonl.gz)|100 / 100|76 / 142|200 / 200|6|
+
+The first two rows used an Ocean palette, a fictional company name and a test logo. Both editions kept the saved identity in view. All opening and recovery reports were checked after the last transition. Image counts follow the respective retention settings. The browser keeps the most recent 64 encrypted pictures. The companion retains pictures within its disk budget.
+
+### Resources on the development Mac
+
+Apple M5 Pro, macOS 27 arm64, Node 24.24.0, headless browsers at 1920 × 1080. The first 60 minutes are excluded. The process tree includes the test harness and, where applicable, the local service. RSS can count shared pages more than once. Tests shared the development machine with other activity.
+
+|Run|Edition|Median CPU|p95 RSS (MiB)|First / last hour median RSS (MiB)|Change|
+|---|---|---:|---:|---:|---:|
+|Chromium · company theme|Browser|1.62%|433.86|367.81 / 375.16|+2.00%|
+|Chromium · company theme|Local|1.61%|391.03|358.03 / 327.41|−8.55%|
+
+Each file in `transitions/` has 201 minute samples. No minute was skipped. No crashes, unexpected requests, readback mismatches or thermal warnings were recorded. Numeric temperatures were unavailable. No Raspberry Pi, physical TV or end-user performance claim follows from these numbers.
+
+## Reproduce the summaries
+
+After `npm ci`, run from the project root.
+
+```sh
+npm run --silent results -- docs/evidence/transitions
+npm run --silent results -- --mode web docs/evidence/baseline
+```
+
+The [earlier baseline](../verification.md#first-timed-synthetic-baseline--2026-12-29) used a different timing interval and stopped at the last incident frame. Compare its source-to-frame times separately. The appearance and hardware test commands are in the [operations guide](../operations.md#rehearse-a-restart-or-change-of-display-colours).
+
+The [initial restart drill](restarts.jsonl) and the [branded](restart-branded.jsonl) and [unbranded](restart-unbranded.jsonl) repeats each contain thirteen rounds. These are separate process tests, independent of the timing runs.
+
+## Svenska
+
+Mätningarna använder fiktiva tjänster. Den första tabellen visar tid från sparad bekräftelse till den andra bildrutan efter att incidentvyn visats. Den andra visar utvecklingsdatorns resursanvändning efter en timmes uppvärmning. Loggarna innehåller mätvärden och antal rapporter. Inga kunduppgifter ingår. Prov på en fysisk skärm, ett helt dygn på referenshårdvara och test med förstagångsanvändare återstår.
