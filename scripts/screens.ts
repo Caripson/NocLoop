@@ -1,5 +1,6 @@
 import { uploadLogo } from '../tests/theme.fixture.ts'
 import { languageName, tx } from '../packages/contracts/language.ts'
+import { brand } from '../brand.ts'
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs'
@@ -22,6 +23,66 @@ try {
       : r.abort(),
   )
   const canvas = await browser.newPage()
+  // Verify the visible copy too. A translated picker alone cannot establish
+  // the language of a wallboard, a hero preview or a contribution draft.
+  async function checkCopy(target: string, language: 'en' | 'sv', source = page) {
+    const t = tx(language)
+    const en = language === 'en'
+    const hero: [string, string][] = [
+      ['.pitch h1', en ? 'Spot outages.' : 'Se avbrottet.'],
+      ['.specimen', t('wall.nextAction')],
+    ]
+    const views: Record<string, [string, string][]> = {
+      home: hero,
+      language: [...hero, ['.language-contribute', en ? 'Help translate' : 'Hjälp till att översätta']],
+      login: [
+        ['.gate-intro h1', t('vault.yourWallboardInThisBrowser')],
+        ['.gate-intro div:first-of-type p', t('vault.yourKeyReadingsAndIncidentsAreEncrypted')],
+      ],
+      offline: [
+        ['.kit-tools', en ? 'Run the demo' : 'Starta demon'],
+        ['.specimen', t('wall.nextAction')],
+      ],
+      patrol: [
+        ['.wall [role=status]', t('wall.patrol')],
+        ['.wall .source', t('wall.simulation')],
+      ],
+      incident: [
+        ['.wall [role=status]', t('wall.confirmedOutage')],
+        ['.wall', t('wall.nextAction')],
+      ],
+      recovery: [
+        ['.wall [role=status]', t('wall.recovered')],
+        ['.wall', t('wall.reviewTheIncident')],
+      ],
+      theme: [
+        ['.theme-heading', t('theme.displayTheme')],
+        ['.theme-editor', t('theme.saveTheme')],
+      ],
+      designer: [
+        ['.studio-title h1', t('theme.buildTitle')],
+        ['.studio-stage', t('wall.nextAction')],
+      ],
+      translate: [
+        ['h1', (en ? 'Translate ' : 'Översätt ') + brand.name],
+        ['#draft', en ? 'Your draft' : 'Ditt utkast'],
+      ],
+      review: [
+        ['#review-title', en ? 'My suggestions' : 'Mina förslag'],
+        ['dialog .wall [role=status]', en ? 'Service outage confirmed' : 'Avbrott bekräftat'],
+      ],
+    }
+    const checks = views[target.split('/').at(-1)!.split('-')[0]]
+    if (!checks) throw Error('Missing language checks for ' + target)
+    const normalise = (s: string) => s.replace(/\s+/gu, ' ').toLowerCase()
+    for (const [selector, expected] of checks) {
+      const label = source.locator(selector)
+      await label.waitFor({ state: 'visible', timeout: 5000 })
+      if (!normalise(await label.innerText()).includes(normalise(expected))) {
+        throw Error('Unexpected text in ' + selector + ' for ' + target + '. Expected ' + expected)
+      }
+    }
+  }
   async function save(target: string, fullPage = false, source = page) {
     const language = /-sv[.-]/.test(target) ? 'sv' : 'en'
     await source.locator('html[lang="' + language + '"]').waitFor({ timeout: 5000 })
@@ -32,8 +93,23 @@ try {
     }
     await source.evaluate(() => document.fonts.ready)
     await source.mouse.move(3, 3)
+    await checkCopy(target, language, source)
     const png = await source.screenshot({ fullPage })
     await saveWebP(target, png)
+  }
+  async function pair(view: string, lang: 'en' | 'sv', fullPage = false, source = page) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await source.emulateMedia({ reducedMotion: 'reduce', colorScheme })
+      await source.evaluate(
+        () =>
+          new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      )
+      await save(
+        'docs/screens/' + view + '-' + lang + (colorScheme === 'dark' ? '-dark' : '') + '.webp',
+        fullPage,
+        source,
+      )
+    }
   }
   async function saveWebP(target: string, png: Buffer) {
     const webp = await canvas.evaluate(
@@ -91,10 +167,15 @@ try {
       await page.goto(origin + route)
       await page.locator('.look-trigger').waitFor()
       await save('docs/screens/' + view + '-' + colorScheme + '.webp')
-      if (view.startsWith('home') && colorScheme === 'light') {
+      if (view.startsWith('home')) {
         await page.locator('.language-picker summary').click()
         await page.locator('.language-contribute a').waitFor()
-        await save('docs/screens/language-' + (view === 'home' ? 'en' : 'sv') + '.webp')
+        await save(
+          'docs/screens/language-' +
+            (view === 'home' ? 'en' : 'sv') +
+            (colorScheme === 'dark' ? '-dark' : '') +
+            '.webp',
+        )
       }
     }
     const kit = await browser.newPage({
@@ -132,21 +213,21 @@ try {
     )
     await page.fill('[name="wall.recovered"]', l === 'sv' ? 'I drift igen' : 'Service restored')
     await page.locator('h1').click()
-    await save('docs/screens/translate-' + l + '.webp')
+    await pair('translate', l)
     await page
       .getByRole('button', { name: l === 'sv' ? 'Granska mina förslag' : 'Review my suggestions' })
       .click()
     await page.locator('.review-scenes button').nth(2).click()
     await page.locator('dialog .wall.incident').waitFor()
     await page.mouse.move(8, 8)
-    await save('docs/screens/review-' + l + '.webp')
+    await pair('review', l)
     await page.goto(origin + '/theme/#' + l)
     await page.getByRole('button', { name: t('theme.ocean'), exact: true }).click()
     await page.fill('[name=displayTitle]', l === 'sv' ? 'Fjord Drift' : 'Fjord Operations')
     await uploadLogo(page, '.studio-stage img')
     await page.locator('.canvas .scenes button').nth(1).click()
     await page.locator('.studio-title h1').click()
-    await save('docs/screens/designer-' + l + '.webp', true)
+    await pair('designer', l, true)
     // Use a clean, synthetic vault per locale. Never open a persistent profile.
     const demo = await browser.newPage({ viewport: { width: 1420, height: 1030 } })
     try {
@@ -168,7 +249,7 @@ try {
       await demo.fill('[name=displayTitle]', l === 'sv' ? 'Fjord Drift' : 'Fjord Operations')
       await uploadLogo(demo)
       await demo.locator('.theme-preview').click()
-      await save('docs/screens/theme-' + l + '.webp', true, demo)
+      await pair('theme', l, true, demo)
     } finally {
       await demo.close()
     }

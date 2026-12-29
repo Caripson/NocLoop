@@ -47,7 +47,7 @@ Select **Patrol → P2 → P1 → Recovery** or let the tour play for 100 second
 
 Use **Appearance** in the header to choose **Light**, **Dark** or **Use system setting**. Open **Settings → Theme** to add your company logo, name and colours to an individual screen. A saved theme keeps its own colours.
 
-With the preview running, [design a theme](http://127.0.0.1:4173/theme/) without accessing an account. Import it in the operator view, check the preview and save. The portable theme file contains **unencrypted** display artwork and colours. [Preview the designer](docs/screens/designer-en.webp).
+With the preview running, [design a theme](http://127.0.0.1:4173/theme/) without accessing an account. Import it in the operator view, check the preview and save. The portable theme file contains **unencrypted** display artwork and colours. See the designer in [light](docs/screens/designer-en.webp) or [dark](docs/screens/designer-en-dark.webp) mode.
 
 ### Help translate
 

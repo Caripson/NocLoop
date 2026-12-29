@@ -16,16 +16,25 @@ A native provider dashboard may suffice for a simple status list. Consider Uptim
 
 ## Try it without credentials
 
-If you received a ZIP file, extract it before opening **Start.html**. The language you select on the [offline start page](screens/offline-en-light.webp) carries through to the tool you choose. Keep the four HTML files together. Each tool can also run independently. Save any changes as a file before going back.
+If you received a ZIP file, extract it before opening **Start.html**. The language you select on the offline start page in [light](screens/offline-en-light.webp) or [dark](screens/offline-en-dark.webp) mode carries through to the tool you choose. Keep the four HTML files together. Each tool can also run independently. Save any changes as a file before going back.
 
 See [README](../README.md) for setup. Run `npm run dev:demo` or open the self-contained `artifacts/NocLoop-demo.html`. It opens in English. Step between events or let the complete tour play for 100 seconds at 2×.
 
-![Synthetic patrol](../screens/patrol-en.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../screens/patrol-en.webp">
+  <img src="../screens/patrol-en-light.webp" alt="Synthetic patrol">
+</picture>
 
 A suspect payment observation precedes a confirmed P2 in Gothenburg. A dependent terminal joins it. A separate P1 at another company takes focus on the shared display. Choose **Only B** to restrict the screen. Rate limiting leaves open incidents intact. The terminal stays visible after gateway recovery until its own explicit resolution.
 
-![Outage](../screens/incident-en.webp)
-![Recovery](../screens/recovery-en.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../screens/incident-en.webp">
+  <img src="../screens/incident-en-light.webp" alt="Outage">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../screens/recovery-en.webp">
+  <img src="../screens/recovery-en-light.webp" alt="Recovery">
+</picture>
 
 ## Connect monitors
 
@@ -46,13 +55,26 @@ A manual choice is shared by tabs on the same origin in this browser profile. **
 
 Displays with no custom theme follow this choice. A saved profile keeps its own colours so an operator can work in dark mode while a customer screen keeps its light palette. Choose **Restore default** and **Save theme** to return a display to automatic colours. This also removes the profile logo and company name.
 
+### Compare the tools in both modes
+
+|View|Light|Dark|
+|---|---|---|
+|Theme designer|[Light](screens/designer-en.webp)|[Dark](screens/designer-en-dark.webp)|
+|Display settings|[Light](screens/theme-en.webp)|[Dark](screens/theme-en-dark.webp)|
+|Language menu|[Light](screens/language-en.webp)|[Dark](screens/language-en-dark.webp)|
+|Translation editor|[Light](screens/translate-en.webp)|[Dark](screens/translate-en-dark.webp)|
+|Review on a wallboard|[Light](screens/review-en.webp)|[Dark](screens/review-en-dark.webp)|
+
 ## Display branding
 
 **Without an operator account** choose **Try a theme** on the home page or open `artifacts/NocLoop-theme.html` on your computer. Add a logo and colours, switch between patrol, P1 and recovery with example services and expand the view to check it on a display. Choose **Download theme file** to keep your work. The designer keeps no changes when the tab closes. [See the standalone editor](screens/designer-en.webp).
 
-[Preview the editor with a fictional logo](screens/theme-en.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/designer-en-dark.webp">
+  <img src="screens/designer-en.webp" width="800" alt="The theme designer with a fictional company logo and payment incident">
+</picture>
 
-Open **Settings → Theme** in the browser or **Theme** as a paired local operator. Pick a profile and palette or enter background and accent colors with the picker or hex codes. The preview indicates any adjustments for readability. Incident and recovery status colors remain distinct. Add a public company name and a logo you have permission to display. Use the white backing for dark logos. Choose **Save theme**. To remove the customization, choose **Restore default** and save.
+Open **Settings → Theme** in the browser or **Theme** as a paired local operator. Pick a profile and palette or enter background and accent colours with the picker or hex codes. The preview indicates any adjustments for readability. Incident and recovery status colours remain distinct. Add a public company name and a logo you have permission to display. Use the white backing for dark logos. Choose **Save theme**. To remove the customisation, choose **Restore default** and save.
 
 Use a PNG, JPEG or WebP up to 4 MiB and 16 megapixels. Your device creates a fresh PNG up to 480 × 128 pixels and 24 KiB. It stays in the encrypted IndexedDB vault or in the companion's private data directory. It travels with configuration backups and is visible on screens for that profile. The original, filename and metadata are discarded. Reports exclude the logo. New profiles start without branding.
 

@@ -37,12 +37,21 @@ Har du fått en ZIP-fil med offlineversionen? Packa upp den och öppna **Start.h
 
 Kör `npm run dev:demo` efter installation enligt [README](../README.md). Du kan också dubbelklicka på den byggda filen `artifacts/NocLoop-demo.html`. Den fristående filen innehåller sina egna resurser. Öppna språkvalet i sidhuvudet och välj **Svenska**. Klicka på nästa händelse för att stega fram, eller spela hela förloppet på 100 sekunder i 2×.
 
-![Patrull med fiktiva mätpunkter](../screens/patrol-sv.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../screens/patrol-sv.webp">
+  <img src="../screens/patrol-sv-light.webp" alt="Patrull med fiktiva mätpunkter">
+</picture>
 
 I Göteborg får betalväxeln en misstänkt observation. En matchande öppen incident gör att P2 tar över. Kortterminalen grupperas utifrån sitt beroende. Ett annat företags P1 går först på den gemensamma skärmen. Välj **Bara B** för att visa den lokala avgränsningen. Vid kvotfel ligger tidigare avbrott kvar. När betalväxeln är återställd syns kortterminalen tills dess egen återställning är bekräftad.
 
-![Bekräftat avbrott](../screens/incident-sv.webp)
-![Återställd tjänst](../screens/recovery-sv.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../screens/incident-sv.webp">
+  <img src="../screens/incident-sv-light.webp" alt="Bekräftat avbrott">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../screens/recovery-sv.webp">
+  <img src="../screens/recovery-sv-light.webp" alt="Återställd tjänst">
+</picture>
 
 ## Anslut mätpunkter
 
@@ -63,11 +72,24 @@ Ett manuellt val gäller för flikarna på samma webbplats och sparas i den webb
 
 Skärmar utan eget tema följer valet. Ett sparat skärmtema har företräde, så operatören kan arbeta i mörkt läge medan en kundskärm fortfarande använder företagets ljusa färger. Välj **Återställ standard** och **Spara tema** om skärmen ska följa utseendet igen. Det tar även bort logotyp och företagsnamn från profilen.
 
+### Jämför verktygen i båda lägena
+
+|Vy|Ljust|Mörkt|
+|---|---|---|
+|Temaredigerare|[Ljust](screens/designer-sv.webp)|[Mörkt](screens/designer-sv-dark.webp)|
+|Skärminställningar|[Ljust](screens/theme-sv.webp)|[Mörkt](screens/theme-sv-dark.webp)|
+|Språkmeny|[Ljust](screens/language-sv.webp)|[Mörkt](screens/language-sv-dark.webp)|
+|Översättningsverktyg|[Ljust](screens/translate-sv.webp)|[Mörkt](screens/translate-sv-dark.webp)|
+|Granska på en TV|[Ljust](screens/review-sv.webp)|[Mörkt](screens/review-sv-dark.webp)|
+
 ## Eget skärmtema
 
 **Utan driftkonto** kan du välja **Prova ett tema** på startsidan eller öppna `artifacts/NocLoop-theme.html` på datorn. Välj färger, lägg in logotypen och växla mellan patrull, P1 och återställning med exempeltjänster. Förstora vyn för att granska den på skärmen. Välj **Ladda ned temafil** för att behålla ändringarna. Den fristående redigeraren sparar inget när fliken stängs. [Se ett exempel](screens/designer-sv.webp).
 
-[Se redigeraren med en fiktiv logotyp](screens/theme-sv.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/designer-sv-dark.webp">
+  <img src="screens/designer-sv.webp" width="800" alt="Temaredigeraren med en fiktiv logotyp och ett betalningsavbrott">
+</picture>
 
 Öppna **Inställningar → Tema** i webbappen eller **Tema** som parkopplad lokal operatör. Välj profil och ett färgpar, eller ange bakgrund och accent med färgväljaren eller hexkod. Förhandsvisningen visar om kontrasten behöver justeras. Statusfärger för avbrott och återställning styrs av driftläget. Lägg till ett publikt företagsnamn och en logotyp som du har rätt att visa. Välj vit bakgrund om logotypen är mörk. Tryck **Spara tema**. **Återställ standard** följt av **Spara tema** tar bort anpassningen.
 

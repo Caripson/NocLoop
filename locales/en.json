@@ -248,7 +248,7 @@
     "storage.theBackupUsesYourCurrentPassphraseAnd": "The backup uses your current passphrase and excludes your API token. Restore in an empty profile and reconnect the same account.",
     "storage.thisPermanentlyDeletesTheEntireVaultFile": "This permanently deletes the entire vault. File backups are unaffected.",
     "storage.vaultAndBackup": "Vault and backup",
-    "theme.accentColor": "Accent color",
+    "theme.accentColor": "Accent colour",
     "theme.addLogo": "Add logo",
     "theme.auto": "This display follows your appearance setting. Choose a palette to keep fixed colours on this profile.",
     "theme.background": "Background",

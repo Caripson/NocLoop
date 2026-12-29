@@ -282,3 +282,11 @@ The first timed WebKit browser rehearsal rejected two image loads. An isolated i
 Cross-engine logs count the nodes attached to the document separately from Chromium's total DOM counters. Unsupported heap or listener metrics are unknown. The results command now reports failure when a finished run contains a crash, an unexpected request, an invalid readback, a fixture budget breach or another recorded error. Old logs that predate the engine field were all collected using Chromium.
 
 A comparison with a clean clone also found user and group names in the previous local tar headers and a checkout-dependent root name in the SBOM. The package now normalises those values. Neither archive was deployed.
+
+## Screenshot language and appearance · 2026-12-29
+
+The [English guide](en.md) and [Swedish guide](sv.md) now link to the same set of views in their own language. Each shows the language menu, translation editor, review dialog, standalone designer and saved display settings in both light and dark mode. Screen branding keeps the selected Ocean palette in both previews.
+
+`npm run screenshots` inspected 44 browser views. Before capture it verified the document language, checked the active language label where present and read at least two visible text samples from each screen. These include the incident text inside the designer, review and starting examples. The four report images come directly from the synthetic report renderer. The guide tests check relative links, heading anchors, image file signatures and language parity in the repository and source archive.
+
+An independent clone of `44932dc` produced seven byte-identical distributable files. All 67 site archive entries had the expected content, timestamp and normalised ownership. The component inventory matched after excluding only its generation time and unique serial number.
