@@ -73,6 +73,7 @@ Kör `npm run pair` i en andra terminal och öppna [tjänsten](http://127.0.0.1:
 |`npm run test:e2e` · `npm run test:pages`|Run after build / Kör efter byggsteget|
 |`npm run diagnostics`|Local readiness without account data / Lokal diagnos|
 |`npm run benchmark:vault`|After building, measure unlock and theme saves with 0 and 64 synthetic images / Mät upplåsning och temabyte i testprofiler|
+|`npm run test:restarts`|After building, exercise clean process restarts in all three engines and the companion with synthetic data / Prova riktiga omstarter med testdata i tre webbläsare och i den lokala tjänsten|
 |`npm run test:soak -- --hours 24`|Two concurrent synthetic real-time runs / Två parallella dygnstest|
 |`npm run package:preview`|From a clean committed build, generate archives, SBOM and checksums / Lokala arkiv och kontrollsummor|
 

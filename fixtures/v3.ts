@@ -15,6 +15,8 @@ const fixture = configuredModel()
 export function sample(
   second: number,
   address: string,
+  // The process restart drill replays these same events on a real clock.
+  timeline?: { origin: number; recovered: number | null },
 ): { status: number; headers?: Record<string, string>; json?: unknown } {
   const url = new URL(address)
   if (url.origin !== 'https://api.uptimerobot.com') throw Error('Unexpected origin')
@@ -24,8 +26,10 @@ export function sample(
   const events = event.events.map((d) => ({
     id: d.id,
     monitor: { id: d.monitor },
-    startedAt: new Date(d.start).toISOString(),
-    resolvedAt: d.end ? new Date(d.end).toISOString() : null,
+    startedAt: new Date((timeline?.origin ?? start) + (d.start - start)).toISOString(),
+    resolvedAt: d.end
+      ? new Date((timeline?.recovered ?? start + 150000) + (d.end - start - 150000)).toISOString()
+      : null,
     type: 'Downtime',
     status: d.end ? 'Resolved' : 'Open',
     cause: 503,

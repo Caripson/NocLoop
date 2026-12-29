@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { chromium, type Page } from 'playwright'
 import { Journal } from '../apps/companion/storage.ts'
 import { start, pairCode, type Options } from '../apps/companion/server.ts'
-import { Vault, type Records } from '../apps/web/vault.ts'
+import { readVault } from './read-fixture.ts'
 import { uploadLogo } from '../tests/theme.fixture.ts'
 import { active, empty, select, mapping } from '../packages/core/engine.ts'
 import type { Model } from '../packages/contracts/model.ts'
@@ -39,28 +39,6 @@ async function applyTheme(editor: Page) {
   await uploadLogo(editor)
   await editor.getByRole('button', { name: 'Save theme' }).click()
   await editor.getByText('Done', { exact: true }).waitFor()
-}
-async function readVault(page: Page) {
-  const raw = await page.evaluate(
-    () =>
-      new Promise<Records>((resolve, reject) => {
-        const request = indexedDB.open('nocloop-v1')
-        request.onerror = () => reject(Error('Vault not available'))
-        request.onsuccess = () => {
-          const db = request.result
-          const tx = db.transaction('vault')
-          const store = tx.objectStore('vault')
-          const keys = store.getAllKeys(undefined, 66)
-          const rows = store.getAll(undefined, 66)
-          tx.oncomplete = () => resolve({ keys: keys.result, values: rows.result })
-          tx.onabort = () => reject(Error('Vault read failed'))
-          db.close()
-        }
-      }),
-  )
-  const { vault, data } = await Vault.unlock(raw, phrase)
-  vault.close()
-  return data
 }
 const monitors = Array.from({ length: 50 }, (_, i) => ({
   id: i + 1,
@@ -485,7 +463,7 @@ async function run(kind: 'local' | 'web') {
           check.close()
         }
       } else {
-        const data = await readVault(page)
+        const data = await readVault(page, phrase)
         model = data.model
         images = checkWebImages(data)
       }
