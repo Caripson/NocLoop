@@ -5,7 +5,7 @@ import { screen } from '../apps/companion/screens.ts'
 import { project } from '../packages/views/evidence.ts'
 import { themeSchema, modelSchema } from '../packages/contracts/model.ts'
 import { standardTheme, themeStyle, contrast } from '../packages/views/theme.ts'
-import { exportTheme, importTheme } from '../apps/web/logo.ts'
+import { checkLogoSize, exportTheme, importTheme } from '../apps/web/logo.ts'
 import { defaults, reduce } from '../packages/core/engine.ts'
 
 test('a theme edit affects only its named profile and audit entry, even mid-incident', () => {
@@ -32,6 +32,56 @@ test('a theme edit affects only its named profile and audit entry, even mid-inci
   assert.throws(() => reduce(m, { ...change, target: 'missing' }, defaults, now))
   const reset = reduce(next, { ...change, theme: null }, defaults, now)
   assert.deepEqual(reset.next.config, m.config)
+})
+
+test('declared raster dimensions are bounded before any browser decoder runs', () => {
+  for (const width of [4000, 4001]) {
+    const height = 4000
+    // Header fixtures only. No high-resolution bitmap is created.
+    const headers: [string, ArrayBuffer][] = []
+    const png = new ArrayBuffer(33)
+    const p = Buffer.from(png)
+    p.write('\x89PNG\r\n\x1a\n', 0, 'latin1')
+    p.writeUInt32BE(13, 8)
+    p.write('IHDR', 12)
+    p.writeUInt32BE(width, 16)
+    p.writeUInt32BE(height, 20)
+    headers.push(['image/png', png])
+    for (const marker of [0xc0, 0xc2]) {
+      const jpeg = new ArrayBuffer(32)
+      const j = Buffer.from(jpeg)
+      j.set([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, marker, 0, 11, 8])
+      j.writeUInt16BE(height, 13)
+      j.writeUInt16BE(width, 15)
+      headers.push(['image/jpeg', jpeg])
+    }
+    for (const chunk of ['VP8X', 'VP8L', 'VP8 ']) {
+      const webp = new ArrayBuffer(30)
+      const v = Buffer.from(webp)
+      v.write('RIFF')
+      v.writeUInt32LE(22, 4)
+      v.write('WEBP' + chunk, 8)
+      v.writeUInt32LE(10, 16)
+      if (chunk === 'VP8X') {
+        v.writeUIntLE(width - 1, 24, 3)
+        v.writeUIntLE(height - 1, 27, 3)
+      } else if (chunk === 'VP8L') {
+        v.writeUInt8(0x2f, 20)
+        v.writeUInt32LE(((height - 1) << 14) | (width - 1), 21)
+      } else {
+        v.set([0x9d, 1, 0x2a], 23)
+        v.writeUInt16LE(width, 26)
+        v.writeUInt16LE(height, 28)
+      }
+      headers.push(['image/webp', webp])
+    }
+    for (const [type, raw] of headers) {
+      if (width === 4000) assert.doesNotThrow(() => checkLogoSize(type, raw))
+      else assert.throws(() => checkLogoSize(type, raw))
+      assert.throws(() => checkLogoSize(type, raw.slice(0, 12)))
+      assert.throws(() => checkLogoSize('image/svg+xml', raw))
+    }
+  }
 })
 
 test('theme transfers allow only bounded display settings', async () => {

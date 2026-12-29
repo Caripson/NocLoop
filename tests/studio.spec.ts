@@ -10,6 +10,56 @@ const origin = 'http://127.0.0.1:4187'
 const url = origin + brand.base
 const standalone = pathToFileURL('artifacts/' + brand.name + '-theme.html').href
 
+test('real JPEG and WebP uploads become bounded PNGs and a rejected header preserves the current logo', async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true)
+  await page.goto(standalone + '#en')
+  const image = page.locator('.studio-stage .wall-identity img')
+  const input = page.locator('#profile-logo')
+  const jpeg = await page.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 960
+    c.height = 240
+    const g = c.getContext('2d')!
+    g.fillStyle = '#336699'
+    g.fillRect(0, 0, c.width, c.height)
+    return c.toDataURL('image/jpeg').split(',')[1]
+  })
+  await input.setInputFiles({ name: 'logo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') })
+  await expect(image).toHaveAttribute('src', /^data:image\/png;base64,/)
+  await image.evaluate((img: HTMLImageElement) => img.decode())
+  expect(await image.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([
+    480, 120,
+  ])
+  const first = await image.getAttribute('src')
+  await input.setInputFiles('docs/screens/designer-en.webp')
+  await expect(image).not.toHaveAttribute('src', first!)
+  await image.evaluate((img: HTMLImageElement) => img.decode())
+  const current = await image.getAttribute('src')
+  expect(current).toMatch(/^data:image\/png;base64,/)
+  expect(current!.length).toBeLessThan(32791)
+  await page.evaluate(() => {
+    const root = document.documentElement
+    root.dataset.decode = 'no'
+    window.createImageBitmap = async () => {
+      root.dataset.decode = 'yes'
+      throw Error('Should not decode an oversized image')
+    }
+  })
+  const header = Buffer.alloc(33)
+  header.write('\x89PNG\r\n\x1a\n', 0, 'latin1')
+  header.writeUInt32BE(13, 8)
+  header.write('IHDR', 12)
+  header.writeUInt32BE(4001, 16)
+  header.writeUInt32BE(4000, 20)
+  await input.setInputFiles({ name: 'oversized.png', mimeType: 'image/png', buffer: header })
+  await expect(page.getByRole('alert')).toContainText('Cannot read')
+  await expect(page.locator('html')).toHaveAttribute('data-decode', 'no')
+  await expect(image).toHaveAttribute('src', current!)
+})
+
 test('offline designer exports only artwork and imports into an offline unlocked browser without a monitoring account', async ({
   page,
   context,
