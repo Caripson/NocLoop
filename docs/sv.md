@@ -1,6 +1,10 @@
 # Startguide
 
-[Öppna NocLoop på svenska](https://caripson.github.io/NocLoop/sv/) eller [prova fyra fiktiva tjänster](https://caripson.github.io/NocLoop/demo/?tour=1#sv) utan konto. Flera projekt på den här GitHub Pages-värden delar webbläsarens lagring. Använd en egen HTTPS-värd eller en lokal installation för känsliga driftdata.
+[Öppna NocLoop på svenska](https://caripson.github.io/NocLoop/sv/) eller [prova fyra fiktiva tjänster](https://caripson.github.io/NocLoop/demo/?tour=1#sv).
+
+För egna mätningar behöver du [skapa ett konto hos UptimeRobot](https://dashboard.uptimerobot.com/sign-up) eller logga in. Lägg till din webbplats som en HTTP(S)-mätpunkt. Kopiera din skrivskyddade nyckel, **Read-only API Key**, under [Integrations & API](https://dashboard.uptimerobot.com/integrations).
+
+Flera projekt på den här GitHub Pages-värden delar webbläsarens lagring. Använd en egen HTTPS-värd eller en lokal installation för känsliga driftdata.
 
 NocLoop öppnas på engelska. Språkvalet i sidhuvudet visar det aktiva språket. Välj **Svenska** eller öppna [den svenska startsidan](http://127.0.0.1:4173/sv/) när förhandsvisningen körs. På en smal skärm står det EN eller SV. Efter upplåsning gäller skärmprofilens språk. Ändra det under **Inställningar → Skärmar → Språk**.
 
@@ -33,7 +37,7 @@ Har du bara behov av en statuslista kan leverantörens egen TV-vy räcka. För e
 
 Kör `npm run setup:local` och ange en skrivskyddad nyckel när terminalen frågar. Starta tjänsten med `npm run start:local`. Kör `npm run pair` i en andra terminal och öppna [tjänsten](http://127.0.0.1:4178/) i en separat operatörsprofil. Välj **Pair** och ange engångskoden. Välj svenska i skärmprofilens inställningar. Visa TV-vyn i en separat webbläsarprofil som inte är parkopplad. Dela anropsbudgeten om flera enheter använder samma konto.
 
-## Prova utan konto
+## Prova demon
 
 Har du fått en ZIP-fil med offlineversionen? Packa upp den och öppna **Start.html** i en webbläsare. Välj **Svenska** i menyn till höger. Språkvalet följer med till verktyget du öppnar. Behåll de fyra HTML-filerna i samma mapp. Spara dina ändringar i en fil innan du går tillbaka. [Se startsidan i ljust läge](screens/offline-sv-light.webp) eller [i mörkt läge](screens/offline-sv-dark.webp).
 
@@ -153,6 +157,6 @@ Spara en krypterad kopia under **Valv**, med nuvarande lösenfras. En ny lösenf
 
 ## Kostnad och anslutningar
 
-NocLoop har ingen avgift eller reklam. Kontrollera [UptimeRobots villkor](https://uptimerobot.com/terms/) och [prislista](https://uptimerobot.com/pricing/) för ditt konto. Free har normalt 50 mätpunkter och fem minuter mellan kontrollerna. En hämtning varje minut skapar inga nya mätningar. El, enhet, domän och eventuell leverantörsavgift betalas separat. Behåll leverantörens egna larm.
+Appen är gratis och reklamfri. Kontrollera [UptimeRobots villkor](https://uptimerobot.com/terms/) och [prislista](https://uptimerobot.com/pricing/) för ditt konto. Free har normalt 50 mätpunkter och fem minuter mellan kontrollerna. En hämtning varje minut skapar inga nya mätningar. El, enhet, domän och eventuell leverantörsavgift betalas separat. Behåll leverantörens egna larm.
 
 I en senare version kan ett kundägt EmailJS-konto lämna godkända fält vidare till vald e-posttjänst medan fliken är aktiv. Leverantörerna hanterar då innehåll enligt sina lagringsregler. Direkt SMTP, Teams och webhooks hör till lokal installation i en senare milstolpe. Inga sådana utskick finns nu.

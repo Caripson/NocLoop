@@ -18,6 +18,7 @@ import {
 } from 'lucide-preact'
 import { Preview } from '../apps/web/DemoPreview.tsx'
 import { ScreenGuide, Support } from './ScreenGuide.tsx'
+import { AccountSteps, AffiliateChoice, affiliateLink, signup } from './UptimeRobot.tsx'
 import { brand as b } from '../brand.ts'
 import { Mark } from '../packages/views/Mark.tsx'
 import { LanguageFace, siteLanguages, type SiteLanguage } from '../packages/views/Language.tsx'
@@ -33,7 +34,7 @@ function introduction(lang: SiteLanguage) {
     'Connect your UptimeRobot monitors to one shared display. When a service goes down, see who owns it and what to do next.',
   )
 }
-function site(lang: SiteLanguage, page: string, root: string) {
+function site(lang: SiteLanguage, page: string, root: string, referral?: string) {
   const t = tx(lang),
     en = lang === 'en'
   const home = root + (en ? '' : 'sv/')
@@ -156,6 +157,15 @@ function site(lang: SiteLanguage, page: string, root: string) {
                     <em>{t('Agera direkt.', 'Act quickly.')}</em>
                   </h1>
                   <p>{introduction(lang)}</p>
+                  <p class="account-note">
+                    {t(
+                      'För egna mätningar krävs ett konto hos UptimeRobot.',
+                      'Live monitoring requires an UptimeRobot account.',
+                    )}{' '}
+                    <a href={signup}>
+                      {t('Skapa konto', 'Sign up')} <ArrowUpRight aria-hidden="true" />
+                    </a>
+                  </p>
                   <div class="actions">
                     {hero}
                     <a class="btn" href={demo}>
@@ -346,12 +356,14 @@ function site(lang: SiteLanguage, page: string, root: string) {
               <>
                 <h1>{t('Kom igång', 'Getting started')}</h1>
                 <nav aria-label={t('I guiden', 'In this guide')} class="guide-index">
+                  <a href="#account">{t('Konto och API-nyckel', 'Account and API key')}</a>
                   <a href="#browser">{t('Webbappen', 'Browser')}</a>
                   <a href="#local">{install}</a>
                   <a href="#display">{t('Skärm och tema', 'Display and theme')}</a>
                   <a href="#recover">{t('Omstart', 'Restart')}</a>
                   <a href={home + 'about/#support'}>{t('Testade miljöer', 'Tested platforms')}</a>
                 </nav>
+                <AccountSteps lang={lang} />
                 <h2 id="browser">{t('Webbappen', 'Browser')}</h2>
                 <p>{copy}</p>
                 <p>
@@ -461,6 +473,7 @@ function site(lang: SiteLanguage, page: string, root: string) {
                   <a href={git + '/blob/main/CONTRIBUTING.md'}>{t('Bidra', 'Contribute')}</a> ·{' '}
                   <a href={git + '/blob/main/docs/verification.md'}>{t('Verifiering', 'Verification')}</a>
                 </p>
+                {referral && <AffiliateChoice lang={lang} href={referral} />}
               </>
             )}
           </article>
@@ -600,6 +613,7 @@ const icon = renderToString(
   </svg>,
 )
 siteAssets(base, icon)
+const referral = affiliateLink(process.env.SITE_URL, process.env.NOCLOOP_UPTIMEROBOT_AFFILIATE_ID)
 for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate/', 'local/']) {
   const isSite = pages.includes(route) || aliases.includes(route),
     lang = route.startsWith('sv/') ? 'sv' : 'en',
@@ -631,7 +645,9 @@ for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate
     "; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'"
   const meta = isSite ? siteMeta(lang, page, title) : '<meta name="robots" content="noindex">'
   const body = isSite
-    ? renderToString(site(lang, page, root))
+    ? renderToString(
+        site(lang, page, root, route === 'about/' || route === 'sv/about/' ? referral : undefined),
+      )
     : '<div id="root"></div><noscript>JavaScript required</noscript>'
   if (route) mkdirSync(route, { recursive: true })
   writeFileSync(

@@ -1,6 +1,10 @@
 # First run
 
-[Visit NocLoop](https://caripson.github.io/NocLoop/) or [try four fictional services](https://caripson.github.io/NocLoop/demo/?tour=1#en) without an account. GitHub Pages projects on this host share browser storage. Use a dedicated HTTPS host or a local installation for sensitive monitoring.
+[Visit NocLoop](https://caripson.github.io/NocLoop/) or [try four fictional services](https://caripson.github.io/NocLoop/demo/?tour=1#en).
+
+For live data, [create an UptimeRobot account](https://dashboard.uptimerobot.com/sign-up) or sign in. Add an HTTP(S) monitor for your site. In [Integrations & API](https://dashboard.uptimerobot.com/integrations), copy your **Read-only API Key**.
+
+GitHub Pages projects on this host share browser storage. Use a dedicated HTTPS host or a local installation for sensitive monitoring.
 
 English is the default, including on devices set to another language. The globe menu shows the current language, abbreviated on small screens. Choose **Svenska** for [Swedish instructions](sv.md) and Swedish controls. A saved display uses its own language after unlock. Change it in **Settings → Displays → Language**.
 
@@ -16,7 +20,7 @@ English is the default, including on devices set to another language. The globe 
 
 A native provider dashboard may suffice for a simple status list. Consider Uptime Kuma to run probes or Grafana if existing dashboards are already useful. This project consumes measurements.
 
-## Try it without credentials
+## Try the demo
 
 If you received a ZIP file, extract it before opening **Start.html**. The language you select on the offline start page in [light](screens/offline-en-light.webp) or [dark](screens/offline-en-dark.webp) mode carries through to the tool you choose. Keep the four HTML files together. Each tool can also run independently. Save any changes as a file before going back.
 
@@ -138,6 +142,6 @@ Save an encrypted backup in **Vault** using the current passphrase. Old archives
 
 ## Cost and integrations
 
-No ads or NocLoop fee. Check [provider terms](https://uptimerobot.com/terms/) and [pricing](https://uptimerobot.com/pricing/). Free typically supports 50 monitors at five-minute intervals. Minute polling does not add measurements. Hardware, electricity, domain and optional provider charges are separate. Retain independent provider alerts.
+The app is free and has no ads. Check [provider terms](https://uptimerobot.com/terms/) and [pricing](https://uptimerobot.com/pricing/). Free typically supports 50 monitors at five-minute intervals. Minute polling does not add measurements. Hardware, electricity, domain and optional provider charges are separate. Retain independent provider alerts.
 
 In a later release an optional customer-owned EmailJS account could process approved message fields through a selected mail provider while the tab runs. Their retention policies would apply. Direct SMTP, Teams and webhooks are later companion features. This version has no send path.

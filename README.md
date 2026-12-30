@@ -17,7 +17,9 @@ NocLoop turns your UptimeRobot v3 monitors into a shared display. During normal 
 
 ## Public preview
 
-Try the [interactive demo](https://caripson.github.io/NocLoop/demo/?tour=1#en) with fictional data. It requires no account. The [browser app](https://caripson.github.io/NocLoop/app/#en) runs on a GitHub Pages hostname shared with other projects. For sensitive monitoring data, use a dedicated HTTPS host or the local companion. Keep provider alerts enabled. This preview sends no external notifications.
+Try the [interactive demo](https://caripson.github.io/NocLoop/demo/?tour=1#en) with fictional data. For live data, [create an UptimeRobot account](https://dashboard.uptimerobot.com/sign-up), add a monitor and copy your **Read-only API Key** from **Integrations & API**.
+
+The [browser app](https://caripson.github.io/NocLoop/app/#en) runs on a GitHub Pages hostname shared with other projects. For sensitive monitoring data, use a dedicated HTTPS host or the local companion. Keep provider alerts enabled. This preview sends no external notifications.
 
 See the [verification register](docs/verification.md) for tested behaviour and the [release checklist](docs/release.md) for remaining production checks.
 
@@ -43,7 +45,7 @@ Open [the local site](http://127.0.0.1:4173/), [browser app](http://127.0.0.1:41
 
 English is the default even on a device set to another language. The language menu shows the current language. Select **Svenska** for [the Swedish site](http://127.0.0.1:4173/sv/). After unlock, each display uses its saved language.
 
-### Try a complete incident without credentials
+### Try a complete incident
 
 For a smaller example, open the [four-site patrol](https://caripson.github.io/NocLoop/demo/?tour=1#en) or choose **Four-site patrol** in the offline demo. The [overview](docs/screens/tour-en.webp) lasts eight seconds. Each [service chart](docs/screens/chart-en-dark.webp) gets ten seconds. Select a row to hold its chart. At 00:53 two fictional incidents interrupt the tour. A P1 takes over at 01:08, then all open incidents get a turn. In the app, change **Settings → Displays → Display mode** to keep one chart on screen or show lists only.
 
@@ -63,7 +65,7 @@ Select **Help translate** in [the language menu](docs/screens/language-en.webp) 
 
 ### Offline tools
 
-If you received the offline ZIP, extract it and open **Start.html** in a modern browser. Keep the four HTML files together. No account or installation is required. Each tool also works on its own. Save your changes as a file before leaving the editor.
+If you received the offline ZIP, extract it and open **Start.html** in a modern browser. Keep the four HTML files together. Each tool also works on its own. Save your changes as a file before leaving the editor.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screens/offline-en-dark.webp">
@@ -106,4 +108,4 @@ Enter your read-only token at the hidden setup prompt. Run `npm run pair` in a s
 
 The build and ordinary tests require no credentials. See [Contributing](CONTRIBUTING.md) and [the operating model](docs/architecture.md). Milestones 03–05, including EmailJS, direct SMTP, signed webhooks and Teams, have separate approval and test requirements.
 
-Created by **Johan Caripson** · [MIT](LICENSE). No affiliation with monitoring providers.
+Created by **Johan Caripson** · [MIT](LICENSE). NocLoop is an independent project. On the [project’s About page](https://caripson.github.io/NocLoop/about/#uptimerobot), Johan may earn a commission on paid UptimeRobot plans through the optional affiliate link. The app and setup guides use no referral codes.

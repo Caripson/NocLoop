@@ -39,6 +39,7 @@ jobs:
       - run: npm run build
         env:
           SITE_URL: ${{ vars.NOCLOOP_SITE_URL }}
+          NOCLOOP_UPTIMEROBOT_AFFILIATE_ID: ${{ vars.NOCLOOP_UPTIMEROBOT_AFFILIATE_ID }}
       - run: npx playwright install --list
       - name: Run the three browser engines
         # The runner mounts /github/home with a different owner. Firefox

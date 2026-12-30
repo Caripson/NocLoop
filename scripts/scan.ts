@@ -41,9 +41,19 @@ const editor = 'artifacts/' + brand.name + '-translate.html'
 const designer = 'artifacts/' + brand.name + '-theme.html'
 const start = 'artifacts/Start.html'
 const standalone = [offline, editor, designer, start]
+const partner = process.env.NOCLOOP_UPTIMEROBOT_AFFILIATE_ID
+const about = new Set([join('dist', 'about', 'index.html'), join('dist', 'sv', 'about', 'index.html')])
 for (const file of [...git, ...dist, ...files('dist-local'), ...standalone]) {
   requireCondition(!/(?:^|\/)\.env|\.key$|\.pem$|\.log$|\.vault$|\.har$/.test(file), 'Private file: ' + file)
   const body = readFileSync(file, 'utf8')
+  if (dist.includes(file) || file.startsWith(join('dist-local', '/')) || standalone.includes(file)) {
+    const enabled = partner && about.has(file)
+    requireCondition(
+      (body.match(/\?red=/g) ?? []).length === (enabled ? 1 : 0) &&
+        (!enabled || body.includes('href="https://uptimerobot.com/?red=' + partner + '"')),
+      'Unexpected UptimeRobot referral in ' + file,
+    )
+  }
   requireCondition(
     !/(?:gh[pousr]_[A-Za-z0-9]{28,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|github_pat_[A-Za-z0-9_]{45,}|Bearer [A-Za-z0-9._-]{26,}|(?:UPTIMEROBOT_READ_ONLY_KEY|main-key)\s*=\s*[A-Za-z0-9_-]{12,})/.test(
       body,
