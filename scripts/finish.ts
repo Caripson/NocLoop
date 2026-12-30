@@ -66,7 +66,10 @@ if (!local) {
   copyFileSync('mark.svg', 'dist/mark.svg')
   writeFileSync('dist/.nojekyll', '')
 }
-writeFileSync(target + '/licenses.txt', licenses())
+writeFileSync(
+  target + '/licenses.txt',
+  licenses(undefined, !local && !!process.env.NOCLOOP_UPTIMEROBOT_AFFILIATE_ID),
+)
 mkdirSync('artifacts/schemas', { recursive: true })
 for (const [name, schema] of Object.entries({
   model: modelSchema,

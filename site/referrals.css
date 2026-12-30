@@ -1,0 +1,99 @@
+/* CookieConsent is bundled only on the information pages that offer referrals. */
+#cc-main {
+  --cc-font-family: Inter, system-ui, sans-serif;
+  --cc-bg: var(--surface);
+  --cc-primary-color: var(--ink);
+  --cc-secondary-color: var(--secondary);
+  --cc-btn-primary-bg: var(--primary);
+  --cc-btn-primary-color: white;
+  --cc-btn-primary-hover-bg: var(--press);
+  --cc-btn-primary-hover-color: white;
+  --cc-btn-secondary-bg: var(--wash);
+  --cc-btn-secondary-color: var(--ink);
+  --cc-btn-secondary-hover-bg: var(--tint);
+  --cc-btn-secondary-hover-color: var(--ink);
+  --cc-separator-border-color: var(--line);
+  --cc-cookie-category-block-bg: var(--wash);
+  --cc-cookie-category-block-border: var(--line);
+  --cc-overlay-bg: rgb(5 13 40 / 54%);
+  --cc-modal-border-radius: 22px;
+  --cc-btn-border-radius: 11px;
+}
+#cc-main .pm--box {
+  max-width: 35rem;
+  box-shadow: 0 16px 70px var(--shadow-color);
+}
+#cc-main .pm__title {
+  font-size: 1.2rem;
+  letter-spacing: -0.035em;
+}
+#cc-main .pm__section,
+#cc-main .pm__section:not(:first-child):hover,
+#cc-main .pm__section:first-child {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+}
+#cc-main .pm__section + .pm__section {
+  margin-top: 0.8rem;
+}
+#cc-main .pm__section-desc-wrapper {
+  font-size: 0.94rem;
+}
+#cc-main #referral-context {
+  display: block;
+  font-weight: 630;
+  color: var(--accent);
+  margin-bottom: 0.6em;
+}
+#cc-main .pm__section:has(.referral-row) {
+  padding: 1em;
+  background: var(--wash);
+  border-radius: 13px;
+}
+#cc-main .pm__section-title {
+  color: var(--ink);
+  font-weight: 635;
+  font-size: 0.96rem;
+}
+#cc-main .pm__section-title-wrapper + .pm__section-desc-wrapper {
+  margin-top: 0.45rem;
+}
+#cc-main .referral-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 0.7rem;
+  padding: 0.25em 0;
+}
+#cc-main .referral-row strong {
+  font-weight: 570;
+  color: var(--ink);
+}
+#cc-main .pm__btn-group:first-child {
+  flex: 1;
+}
+#cc-main .pm__footer .pm__btn-group:empty {
+  display: none !important;
+}
+#cc-main .pm__btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 570;
+}
+#cc-main button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+#cc-main .pm__body:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+@media (max-width: 480px) {
+  #cc-main .referral-row {
+    flex-direction: column;
+  }
+}

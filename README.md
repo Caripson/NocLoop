@@ -17,7 +17,7 @@ NocLoop turns your UptimeRobot v3 monitors into a shared display. During normal 
 
 ## Public preview
 
-Try the [interactive demo](https://caripson.github.io/NocLoop/demo/?tour=1#en) with fictional data. For live data, [create an UptimeRobot account](https://dashboard.uptimerobot.com/sign-up), add a monitor and copy your **Read-only API Key** from **Integrations & API**.
+Try the [interactive demo](https://caripson.github.io/NocLoop/demo/?tour=1#en) with fictional data. For live data, follow the [UptimeRobot setup steps](https://caripson.github.io/NocLoop/guide/#account) to create an account, add a monitor and copy your **Read-only API Key** from **Integrations & API**.
 
 The [browser app](https://caripson.github.io/NocLoop/app/#en) runs on a GitHub Pages hostname shared with other projects. For sensitive monitoring data, use a dedicated HTTPS host or the local companion. Keep provider alerts enabled. This preview sends no external notifications.
 
@@ -114,4 +114,4 @@ Enter your read-only token at the hidden setup prompt. Run `npm run pair` in a s
 
 The build and ordinary tests require no credentials. See [Contributing](CONTRIBUTING.md) and [the operating model](docs/architecture.md). Milestones 03–05, including EmailJS, direct SMTP, signed webhooks and Teams, have separate approval and test requirements.
 
-Created by **Johan Caripson** · [MIT](LICENSE). NocLoop is an independent project. On the [project’s About page](https://caripson.github.io/NocLoop/about/#uptimerobot), Johan may earn a commission on paid UptimeRobot plans through the optional affiliate link. The app and setup guides use no referral codes.
+Created by **Johan Caripson** · [MIT](LICENSE). NocLoop is an independent project. On the [project website](https://caripson.github.io/NocLoop/about/#uptimerobot), you can choose affiliate or direct links to UptimeRobot. If you register through an affiliate link and later subscribe, UptimeRobot may pay Johan a commission. Change your choice under **Cookies & affiliate links** in the footer. The app, API requests, local service and default builds contain no referral code.

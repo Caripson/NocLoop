@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { join, dirname, resolve } from 'node:path'
 import { brand } from '../brand.ts'
+import { destinations, referralPages, type Destination } from '../packages/views/referrals.ts'
 import { checkedSiteFiles } from './site-files.ts'
 function requireCondition(condition: boolean, reason: string) {
   if (!condition) throw Error(reason)
@@ -46,17 +47,51 @@ const designer = 'artifacts/' + brand.name + '-theme.html'
 const start = 'artifacts/Start.html'
 const standalone = [offline, editor, designer, start]
 const partner = process.env.NOCLOOP_UPTIMEROBOT_AFFILIATE_ID
-const about = new Set([join('dist', 'about', 'index.html'), join('dist', 'sv', 'about', 'index.html')])
+const publicLinks = new Map<string, readonly Destination[]>()
+if (partner) {
+  for (const prefix of ['', 'en', 'sv'])
+    for (const { path, links } of referralPages)
+      publicLinks.set(join('dist', prefix, path, 'index.html'), links)
+  requireCondition(
+    readFileSync('dist/licenses.txt', 'utf8').includes('vanilla-cookieconsent '),
+    'Missing consent library notice',
+  )
+}
 for (const file of [...git, ...dist, ...files('dist-local'), ...standalone]) {
   requireCondition(!/(?:^|\/)\.env|\.key$|\.pem$|\.log$|\.vault$|\.har$/.test(file), 'Private file: ' + file)
   const body = readFileSync(file, 'utf8')
   if (dist.includes(file) || file.startsWith(join('dist-local', '/')) || standalone.includes(file)) {
-    const enabled = partner && about.has(file)
+    const expected = publicLinks.get(file) ?? []
+    // Every approved destination must have a working, code-free href.
+    // Only the consent handler may activate the matching alternative.
     requireCondition(
-      (body.match(/\?red=/g) ?? []).length === (enabled ? 1 : 0) &&
-        (!enabled || body.includes('href="https://uptimerobot.com/?red=' + partner + '"')),
+      (body.match(/[?&]red=[a-zA-Z0-9_-]+/g) ?? []).length === expected.length &&
+        (body.match(/data-affiliate="/g) ?? []).length === expected.length &&
+        !/href="https:\/\/[^"]*uptimerobot\.com\/[^"]*\?red=/.test(body),
       'Unexpected UptimeRobot referral in ' + file,
     )
+    if (expected.length) {
+      const anchors = [
+        ...body.matchAll(/<a [^>]*href="https:\/\/(?:[\w-]+\.)*uptimerobot\.com\/[^"]*"[^>]*>/g),
+      ].map(([a]) => a)
+      requireCondition(
+        anchors.length === expected.length && body.includes('data-link-settings'),
+        'Missing link disclosure: ' + file,
+      )
+      for (const key of expected) {
+        const url = destinations[key]
+        requireCondition(
+          anchors.some(
+            (tag) =>
+              tag.includes('href="' + url + '"') &&
+              tag.includes('rel="sponsored nofollow noreferrer"') &&
+              tag.includes('data-provider="' + key + '"') &&
+              tag.includes('data-affiliate="' + url + '?red=' + partner + '"'),
+          ),
+          'Missing consent choice: ' + file + ' ' + key,
+        )
+      }
+    }
   }
   requireCondition(
     !/(?:gh[pousr]_[A-Za-z0-9]{28,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|github_pat_[A-Za-z0-9_]{45,}|Bearer [A-Za-z0-9._-]{26,}|(?:UPTIMEROBOT_READ_ONLY_KEY|main-key)\s*=\s*[A-Za-z0-9_-]{12,})/.test(

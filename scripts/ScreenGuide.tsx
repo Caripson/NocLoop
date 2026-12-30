@@ -82,17 +82,6 @@ export function Support({ lang }: { lang: Lang }) {
           </dd>
         </div>
       </dl>
-      <h2>{t('Kostnader', 'Costs')}</h2>
-      <p>
-        {t(
-          'Ingen avgift för programmet. Utrustning, el och eventuella abonnemang tillkommer. Läs',
-          'The software is free. Hardware, electricity and any subscriptions are separate. Check',
-        )}{' '}
-        <a href="https://uptimerobot.com/pricing/">
-          {t('UptimeRobots aktuella priser', 'UptimeRobot pricing')}
-        </a>{' '}
-        {t('och', 'and')} <a href="https://uptimerobot.com/terms/">{t('villkor', 'terms')}</a>.
-      </p>
     </>
   )
 }

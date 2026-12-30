@@ -13,11 +13,11 @@ Den [publika förhandsversionen](https://caripson.github.io/NocLoop/sv/) delar v
 
 ### UptimeRobot disclosure · 30 December 2026
 
-The owner approved an exception for the two canonical About pages on the project’s own GitHub Pages site. The owner supplied the public link. [Program details](https://uptimerobot.com/affiliate/) and [terms, section 15](https://uptimerobot.com/terms/) describe commission on eligible payments and a 30-day signup cookie. No payout is assumed. The author may receive a commission. The rest of the site, setup, source defaults, app and offline tools stay free of referral codes.
+The project owner opted in to offering referral links on Home, Guide and About, including their Swedish translations and English aliases. The owner supplied the public identifier. [Program details](https://uptimerobot.com/affiliate/) and [terms, section 15](https://uptimerobot.com/terms/) describe commission on eligible payments and a 30-day signup cookie. No payout is assumed. The author may receive a commission. The app, provider API, MCP, editors, simulation, offline files and default source builds stay free of referral codes.
 
 * Review [GitHub advertising rules](https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies#10-advertising-on-github), [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) and [Swedish disclosure requirements, section 9](https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/marknadsforingslag-2008486_sfs-2008-486/) before each release or if the arrangement changes. Check the program account for changes. No self-referrals, coupons, tracking scripts or test purchases.
-* Only the approved build receives the public identifier via `NOCLOOP_UPTIMEROBOT_AFFILIATE_ID`. This is a repository variable for the referral code, never a credential. Verify the advertising heading, recipient, commission explanation, cookie notice and equal direct link in both languages before any click. Check that viewing the page initiates no third-party requests.
-* To withdraw, remove that variable and redeploy. Verify both About pages and the unchanged signup path. Record withdrawal here.
+* Only the approved build receives the public identifier via `NOCLOOP_UPTIMEROBOT_AFFILIATE_ID`. This is a repository variable for the referral code, never a credential. Check the labels, commission disclosure and equivalent choices on each language version. Verify that signup, pricing, integrations and the provider homepage keep their original destinations. Test with the outgoing request intercepted. Confirm that page views and preferences alone initiate no third-party requests.
+* To withdraw, remove that variable and redeploy. Verify the direct links, absence of the consent bundle and unchanged signup path in both languages. Record withdrawal here.
 
 ### Pages checks
 

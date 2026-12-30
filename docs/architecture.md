@@ -22,6 +22,12 @@ English is the default, independent of browser preferences. Static public pages 
 
 Engelska är standard. Ett uttryckligt språkval gäller sidan, medan en upplåst driftvy följer den sparade skärmprofilen. Ett profilbyte ändrar inte webbadressen. Mottagarens rapportspråk väljs per tjänst.
 
+### Optional UptimeRobot links
+
+Only the configured project website bundles [CookieConsent](https://github.com/orestbida/cookieconsent) under the MIT license. The page renders direct URLs and an advertising label. The first regular click opens the two choices before navigation. The footer opens the same controls without requesting navigation. With JavaScript disabled the links stay direct.
+
+CookieConsent stores the decision, a locally generated consent ID, timestamps, revision and language under `nocloop.uptimerobot.v1` in localStorage for 180 days. NocLoop does not send this record to a server. Choosing affiliate links adds the project’s public referral code only to the listed UptimeRobot destinations. No visitor ID, account data or API credential is added. A change affects future navigation in open tabs. The browser manages any cookie UptimeRobot has already set. The link registry, labels and build checks are in [referrals.ts](../packages/views/referrals.ts), [UptimeRobot.tsx](../scripts/UptimeRobot.tsx) and [scan.ts](../scripts/scan.ts).
+
 ### Appearance / Utseende
 
 Served pages use the device colour scheme by default. A manual selection writes only the literal `light` or `dark` to `nocloop.appearance.v1` in localStorage. The value is public, shared on this origin and independent of vaults and operator accounts. Choosing the system setting removes the entry. A same-origin script reads the preference before the first paint. The script accepts no CSS, names, filenames or arbitrary strings. Missing, invalid and blocked storage fall back to the device preference. The hosted demo, offline start page and three standalone HTML tools omit this script. They never read or write this preference.

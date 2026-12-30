@@ -2,7 +2,7 @@
 
 [Öppna NocLoop på svenska](https://caripson.github.io/NocLoop/sv/) eller [prova fyra fiktiva tjänster](https://caripson.github.io/NocLoop/demo/?tour=1#sv).
 
-För egna mätningar behöver du [skapa ett konto hos UptimeRobot](https://dashboard.uptimerobot.com/sign-up) eller logga in. Lägg till din webbplats som en HTTP(S)-mätpunkt. Kopiera din skrivskyddade nyckel, **Read-only API Key**, under [Integrations & API](https://dashboard.uptimerobot.com/integrations).
+För egna mätningar följer du [guiden för UptimeRobot-kontot](https://caripson.github.io/NocLoop/sv/guide/#account). Skapa ett konto eller logga in. Lägg till din webbplats som en HTTP(S)-mätpunkt. Kopiera din skrivskyddade nyckel, **Read-only API Key**, under **Integrations & API**.
 
 Flera projekt på den här GitHub Pages-värden delar webbläsarens lagring. Använd en egen HTTPS-värd eller en lokal installation för känsliga driftdata.
 
@@ -149,7 +149,7 @@ Jämför [operatörens rapport](screens/report-operator-sv.webp) och [kundens ra
 
 ## Integritet och återställning
 
-GitHub Pages tar emot vanliga webbfrågor och loggar IP-adresser. NocLoop samlar inte in telemetri, nycklar eller incidenter på en server. Nyckeln skickas direkt till UptimeRobot via HTTPS, vars villkor gäller för dina mätningar. En upplåst profil kan läsas av den som kontrollerar datorn, tillägg eller webbplatsens kod.
+GitHub Pages tar emot vanliga webbfrågor och loggar IP-adresser. NocLoop samlar inte in telemetri, nycklar eller incidenter på en server. Nyckeln skickas direkt till UptimeRobot via HTTPS. [UptimeRobots villkor](https://uptimerobot.com/terms/) gäller för dina mätningar. En upplåst profil kan läsas av den som kontrollerar datorn, tillägg eller webbplatsens kod.
 
 Mätaren under **Valv** visar hur mycket av valvets 32 MiB som används för krypterade uppgifter och rapportbilder. Webbläsaren kan visa en annan storlek för hela webbplatsen. Gränsen reserverar inget diskutrymme. Lämna plats för uppdateringar och säkerhetskopior.
 
@@ -164,8 +164,10 @@ Välj **Inställningar → AI och MCP** och kontrollera tjänstenumren. Anslut e
   <img src="screens/mcp-sv.webp" alt="Inställningarna för AI och MCP med delningen avstängd och nummer för fyra fiktiva tjänster">
 </picture>
 
-## Kostnad och anslutningar
+## Övervakning och anslutningar
 
-Appen är gratis och reklamfri. Kontrollera [UptimeRobots villkor](https://uptimerobot.com/terms/) och [prislista](https://uptimerobot.com/pricing/) för ditt konto. Free har normalt 50 mätpunkter och fem minuter mellan kontrollerna. En hämtning varje minut skapar inga nya mätningar. El, enhet, domän och eventuell leverantörsavgift betalas separat. Behåll leverantörens egna larm.
+NocLoop är en gratis statuspanel för UptimeRobot. Din plan hos UptimeRobot avgör hur ofta dina tjänster kan kontrolleras. Att uppdatera NocLoop oftare ger inga nya mätvärden. Behåll UptimeRobots egna larm.
+
+Första gången du klickar på en UptimeRobot-länk på projektets webbplats kan du välja mellan annonslänkar och direktlänkar. Se [vilka sidor det gäller](https://caripson.github.io/NocLoop/sv/about/#uptimerobot) eller ändra ditt val under **Kakor och annonslänkar** i sidfoten. Om du registrerar dig via en annonslänk och sedan väljer ett betalt abonnemang kan UptimeRobot betala provision till Johan Caripson.
 
 I en senare version kan ett kundägt EmailJS-konto lämna godkända fält vidare till vald e-posttjänst medan fliken är aktiv. Leverantörerna hanterar då innehåll enligt sina lagringsregler. Direkt SMTP, Teams och webhooks hör till lokal installation i en senare milstolpe. Inga sådana utskick finns nu.

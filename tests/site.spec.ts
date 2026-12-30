@@ -4,7 +4,7 @@ import { brand } from '../brand.ts'
 const origin = 'http://127.0.0.1:4187'
 test.describe('static navigation', () => {
   test.use({ javaScriptEnabled: false })
-  test('account setup is direct and any commission is disclosed before a separate choice', async ({
+  test('account signup stays direct and affiliate information is available without scripts', async ({
     page,
   }) => {
     const external: string[] = []
@@ -35,6 +35,14 @@ test.describe('static navigation', () => {
       await expect(setup).toContainText('HTTP(S)')
       await expect(setup.locator('strong')).toHaveText('Read-only API Key')
       await page.goto(start + 'about/')
+      await expect(page.locator('article h1 + p')).toHaveText(
+        sv
+          ? 'NocLoop är en gratis statuspanel för UptimeRobot.'
+          : 'NocLoop is a free dashboard for UptimeRobot.',
+      )
+      await expect(page.getByRole('heading', { name: sv ? 'Kostnader' : 'Costs', exact: true })).toHaveCount(
+        0,
+      )
       const block = page.locator('#uptimerobot')
       enabled.push(await block.isVisible())
       if (!enabled.at(-1)) {
@@ -46,24 +54,19 @@ test.describe('static navigation', () => {
       )
       await expect(block.locator('#commission')).toContainText(brand.author)
       await expect(block.locator('#commission')).toContainText(sv ? 'provision' : 'commission')
-      const choices = block.locator('a')
-      await expect(choices).toHaveCount(2)
-      await expect(choices.first()).toHaveAttribute('href', 'https://uptimerobot.com/')
-      await expect(choices.last()).toHaveAttribute(
-        'href',
+      const visit = block.locator('[data-provider=website]')
+      await expect(visit).toHaveAttribute('href', 'https://uptimerobot.com/')
+      await expect(visit).toHaveAttribute(
+        'data-affiliate',
         /^https:\/\/uptimerobot\.com\/\?red=[a-zA-Z0-9_-]+$/,
       )
-      await expect(choices.last()).toHaveAttribute('rel', 'sponsored nofollow noreferrer')
-      await expect(choices.last()).toHaveAttribute('aria-describedby', 'commission')
-      await expect(choices.last()).toHaveAccessibleDescription(sv ? /provision/ : /commission/)
+      await expect(block.locator('.referral-pages dt')).toHaveText(
+        sv ? ['Startsidan', 'Guiden', 'Om'] : ['Home', 'Guide', 'About'],
+      )
+      await expect(block.locator('noscript p')).toContainText('JavaScript')
       for (const width of [320, 1280]) {
         await page.setViewportSize({ width, height: 800 })
-        await expect(choices.first()).toBeVisible()
-        await expect(choices.last()).toBeVisible()
-        const [direct, affiliate] = await choices.evaluateAll((links) =>
-          links.map((link) => link.getBoundingClientRect().width),
-        )
-        expect(Math.abs(direct - affiliate)).toBeLessThan(1)
+        await expect(visit).toBeVisible()
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
       }
     }

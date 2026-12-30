@@ -7,7 +7,7 @@
 * Patrol now rotates through an overview and individual charts. Pause on a service, save a fixed display or cycle lists. Multiple incidents rotate in priority order, including related services.
 * The daily graph preserves the full window and shows missing readings as gaps. Reported state duration, response samples, daily uptime and the last confirmed success are separate.
 * Footnotes and prose use the available width of their containers.
-* The homepage and guide explain the UptimeRobot account requirement. The project's hosted About pages identify an optional affiliate link alongside a direct link.
+* The homepage and guide explain the UptimeRobot account requirement. All UptimeRobot links on the project’s website offer a choice of affiliate or direct links. The footer opens CookieConsent with a list of the pages involved. The About page describes NocLoop as a free dashboard.
 
 * The standard endurance rehearsal lasts six minutes. All test durations are capped at 12 hours.
 * English is the default across the website, new profiles and offline tools. The language menu shows the current language. The Swedish site lives at `/sv/`. Existing display profiles keep their saved language.

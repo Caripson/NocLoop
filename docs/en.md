@@ -2,7 +2,7 @@
 
 [Visit NocLoop](https://caripson.github.io/NocLoop/) or [try four fictional services](https://caripson.github.io/NocLoop/demo/?tour=1#en).
 
-For live data, [create an UptimeRobot account](https://dashboard.uptimerobot.com/sign-up) or sign in. Add an HTTP(S) monitor for your site. In [Integrations & API](https://dashboard.uptimerobot.com/integrations), copy your **Read-only API Key**.
+For live data, follow the [UptimeRobot account setup guide](https://caripson.github.io/NocLoop/guide/#account). Create an account or sign in, add an HTTP(S) monitor for your site and copy your **Read-only API Key** under **Integrations & API**.
 
 GitHub Pages projects on this host share browser storage. Use a dedicated HTTPS host or a local installation for sensitive monitoring.
 
@@ -143,14 +143,16 @@ Choose **Settings → AI & MCP**. Check the service numbers and connect a truste
 
 ## Privacy and recovery
 
-GitHub Pages receives ordinary hosting traffic and logs IP addresses. NocLoop operates no telemetry, incident or credential service. Your key travels directly to UptimeRobot over HTTPS. Its terms apply. Administrators, extensions and running scripts may observe an unlocked session.
+GitHub Pages receives ordinary hosting traffic and logs IP addresses. NocLoop operates no telemetry, incident or credential service. Your key travels directly to UptimeRobot over HTTPS. [UptimeRobot’s terms](https://uptimerobot.com/terms/) apply. Administrators, extensions and running scripts may observe an unlocked session.
 
 The meter under **Vault** counts encrypted records and report images toward the 32 MiB vault limit. The browser may report a different size for the whole site. The limit does not reserve disk space. Leave room for updates and backups.
 
 Save an encrypted backup in **Vault** using the current passphrase. Old archives still require their old passphrase after rotation. Test restore in an empty profile, reconnect the same account with a new read-only token and review services, profiles and recipient approval. Restores disarm external previews. Deletion leaves downloaded copies untouched. Without a valid backup and its passphrase, eviction, clearing storage or changing origins can cause permanent loss. See the [companion runbook](operations.md) for local recovery.
 
-## Cost and integrations
+## Monitoring and integrations
 
-The app is free and has no ads. Check [provider terms](https://uptimerobot.com/terms/) and [pricing](https://uptimerobot.com/pricing/). Free typically supports 50 monitors at five-minute intervals. Minute polling does not add measurements. Hardware, electricity, domain and optional provider charges are separate. Retain independent provider alerts.
+NocLoop is a free dashboard for UptimeRobot. Your UptimeRobot plan determines how often your services can be checked. Refreshing NocLoop more often does not create new measurements. Keep your UptimeRobot alerts enabled.
+
+On the project website, the first click on an UptimeRobot link lets you choose affiliate or direct links. Review the [list of pages](https://caripson.github.io/NocLoop/about/#uptimerobot) or change your choice under **Cookies & affiliate links** in the footer. If you register through an affiliate link and later subscribe, UptimeRobot may pay Johan Caripson a commission.
 
 In a later release an optional customer-owned EmailJS account could process approved message fields through a selected mail provider while the tab runs. Their retention policies would apply. Direct SMTP, Teams and webhooks are later companion features. This version has no send path.

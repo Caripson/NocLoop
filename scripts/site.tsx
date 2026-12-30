@@ -19,7 +19,7 @@ import {
 } from 'lucide-preact'
 import { Preview } from '../apps/web/DemoPreview.tsx'
 import { McpGuide, ScreenGuide, Support } from './ScreenGuide.tsx'
-import { AccountSteps, AffiliateChoice, affiliateLink, signup } from './UptimeRobot.tsx'
+import { AccountSteps, AffiliateChoice, affiliateId, ProviderLink, LinkSettings } from './UptimeRobot.tsx'
 import { brand as b } from '../brand.ts'
 import { Mark } from '../packages/views/Mark.tsx'
 import { LanguageFace, siteLanguages, type SiteLanguage } from '../packages/views/Language.tsx'
@@ -163,9 +163,9 @@ function site(lang: SiteLanguage, page: string, root: string, referral?: string)
                       'För egna mätningar krävs ett konto hos UptimeRobot.',
                       'Live monitoring requires an UptimeRobot account.',
                     )}{' '}
-                    <a href={signup}>
+                    <ProviderLink lang={lang} referral={referral} to="signup">
                       {t('Skapa konto', 'Sign up')} <ArrowUpRight aria-hidden="true" />
-                    </a>
+                    </ProviderLink>
                   </p>
                   <div class="actions">
                     {hero}
@@ -282,9 +282,9 @@ function site(lang: SiteLanguage, page: string, root: string, referral?: string)
                   'NocLoop är gratis i båda lägena. Incidenter och rapporter lagras på enheten. UptimeRobot har egna villkor och kontrollintervall. Tätare hämtning ger inte fler mätningar.',
                   'NocLoop is free in both modes. Incidents and reports are stored on your device. UptimeRobot plans and check intervals vary. More frequent polling does not create new probes.',
                 )}{' '}
-                <a href="https://uptimerobot.com/pricing/">
-                  {t('Se aktuella villkor', 'Check current plans')}
-                </a>
+                <ProviderLink lang={lang} referral={referral} to="pricing">
+                  {t('Se aktuella priser', 'Check current plans')}
+                </ProviderLink>
                 .
               </p>
             </section>
@@ -381,7 +381,7 @@ function site(lang: SiteLanguage, page: string, root: string, referral?: string)
                   <a href="#recover">{t('Omstart', 'Restart')}</a>
                   <a href={home + 'about/#support'}>{t('Testade miljöer', 'Tested platforms')}</a>
                 </nav>
-                <AccountSteps lang={lang} />
+                <AccountSteps lang={lang} referral={referral} />
                 <h2 id="browser">{t('Webbappen', 'Browser')}</h2>
                 <p>{copy}</p>
                 <p>
@@ -446,6 +446,10 @@ function site(lang: SiteLanguage, page: string, root: string, referral?: string)
                   {t('Om', 'About')} {b.name}
                 </h1>
                 <p>
+                  {b.name}{' '}
+                  {t('är en gratis statuspanel för UptimeRobot.', 'is a free dashboard for UptimeRobot.')}
+                </p>
+                <p>
                   {credit}. MIT · {b.version}
                 </p>
                 <h2>{t('Arkitektur och stöd', 'Architecture and support')}</h2>
@@ -492,7 +496,7 @@ function site(lang: SiteLanguage, page: string, root: string, referral?: string)
                   <a href={git + '/blob/main/CONTRIBUTING.md'}>{t('Bidra', 'Contribute')}</a> ·{' '}
                   <a href={git + '/blob/main/docs/verification.md'}>{t('Verifiering', 'Verification')}</a>
                 </p>
-                {referral && <AffiliateChoice lang={lang} href={referral} />}
+                {referral && <AffiliateChoice lang={lang} home={home} referral={referral} />}
               </>
             )}
           </article>
@@ -510,6 +514,7 @@ function site(lang: SiteLanguage, page: string, root: string, referral?: string)
         <a href={home + 'about/'}>{t('Om', 'About')}</a>
         <a href={root + 'theme/#' + lang}>{t('Prova ett tema', 'Try a theme')}</a>
         <a href={root + 'translate/#' + lang}>{t('Hjälp till att översätta', 'Help translate')}</a>
+        {referral && <LinkSettings lang={lang} home={home} />}
         <a href={root + 'sitemap.xml'}>{t('Webbplatskarta', 'Sitemap')}</a>
       </footer>
     </>
@@ -639,7 +644,7 @@ const icon = renderToString(
   </svg>,
 )
 siteAssets(base, icon)
-const referral = affiliateLink(process.env.SITE_URL, process.env.NOCLOOP_UPTIMEROBOT_AFFILIATE_ID)
+const referral = affiliateId(process.env.SITE_URL, process.env.NOCLOOP_UPTIMEROBOT_AFFILIATE_ID)
 for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate/', 'local/']) {
   const isSite = pages.includes(route) || aliases.includes(route),
     lang = route.startsWith('sv/') ? 'sv' : 'en',
@@ -671,9 +676,7 @@ for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate
     "; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'"
   const meta = isSite ? siteMeta(lang, page, title) : '<meta name="robots" content="noindex">'
   const body = isSite
-    ? renderToString(
-        site(lang, page, root, route === 'about/' || route === 'sv/about/' ? referral : undefined),
-      )
+    ? renderToString(site(lang, page, root, referral))
     : '<div id="root"></div><noscript>JavaScript required</noscript>'
   if (route) mkdirSync(route, { recursive: true })
   writeFileSync(
@@ -691,7 +694,9 @@ for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate
       body +
       '<script type="module" src="/apps/web/' +
       entry +
-      '.tsx"></script></body></html>',
+      '.tsx"></script>' +
+      (isSite && referral ? '<script type="module" src="/apps/web/referrals.ts"></script>' : '') +
+      '</body></html>',
   )
 }
 
