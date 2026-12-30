@@ -155,6 +155,15 @@ Mätaren under **Valv** visar hur mycket av valvets 32 MiB som används för kry
 
 Spara en krypterad kopia under **Valv**, med nuvarande lösenfras. En ny lösenfras låser inte upp gamla kopior. Testa återläsning i en tom profil, ange samma kontos nya läsnyckel och granska tjänster, mottagare och profiler. Godkännanden för externa vyer måste göras om. Radering lämnar filkopior orörda. Utan lösenfras och giltig kopia kan data gå förlorade vid rensning, gallring eller byte av webbplats. För lokal drift, se [driftguiden](operations.md).
 
+## AI och MCP
+
+Välj **Inställningar → AI och MCP** och kontrollera tjänstenumren. Anslut en betrodd AI-klient enligt [installationsguiden](https://caripson.github.io/NocLoop/sv/guide/#mcp). Klienten får läsa driftstatus, avbrott och svarstider för den aktiva skärmen. Den kan spara eller skicka vidare svaren. Nyckeln ingår aldrig i ett MCP-svar. Avsluta med **Stoppa MCP**. [Läs om verktygen och felsökning](mcp.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/mcp-sv-dark.webp">
+  <img src="screens/mcp-sv.webp" alt="Inställningarna för AI och MCP med delningen avstängd och nummer för fyra fiktiva tjänster">
+</picture>
+
 ## Kostnad och anslutningar
 
 Appen är gratis och reklamfri. Kontrollera [UptimeRobots villkor](https://uptimerobot.com/terms/) och [prislista](https://uptimerobot.com/pricing/) för ditt konto. Free har normalt 50 mätpunkter och fem minuter mellan kontrollerna. En hämtning varje minut skapar inga nya mätningar. El, enhet, domän och eventuell leverantörsavgift betalas separat. Behåll leverantörens egna larm.

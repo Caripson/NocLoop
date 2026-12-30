@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#2755d7, #92b6ff);
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  color: light-dark(#101933, #eff4ff);
+  background: light-dark(#fbfcff, #080e1b);
+}
+main {
+  width: min(88%, 30rem);
+  margin: 2rem auto;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 720;
+  font-size: 1.28rem;
+  letter-spacing: -0.045em;
+}
+svg,
+small {
+  color: var(--accent);
+}
+small {
+  margin-left: auto;
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+}
+h1 {
+  font-size: clamp(1.55rem, 6vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin: 2.4rem 0 1rem;
+}
+#host:not(:empty) {
+  overflow-wrap: anywhere;
+  background: light-dark(#eaf0fa, #192640);
+  border-radius: 0.7rem;
+  padding: 0.7rem;
+  font-weight: 560;
+}
+#info {
+  color: light-dark(#32435f, #c4d2e8);
+  margin: 1rem 0 1.4rem;
+}
+button {
+  font: inherit;
+  font-weight: 580;
+  border-radius: 0.72rem;
+  background: transparent;
+  color: inherit;
+  min-height: 44px;
+  border: 1px solid light-dark(#b4c3d9, #465976);
+  cursor: pointer;
+  padding: 0.6rem 1rem;
+  margin: 0 0.6rem 0.5rem 0;
+}
+#allow {
+  color: white;
+  background: #2852e3;
+  border-color: transparent;
+}
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+button:hover {
+  box-shadow: 0 0 0 1px var(--accent);
+}

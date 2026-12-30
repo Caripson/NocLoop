@@ -12,6 +12,7 @@
 |app/|apps/web/browser.tsx and Session|One unlocked writer selected with [Web Locks](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API). Direct GET from the browser to the allowlisted provider. No discovery, proxy, cookies or arbitrary outbound fetch.|
 |Companion|apps/companion/cli.ts and server.ts|Loopback snapshot and SSE for displays. Single scheduler, local operator API, owner files. No API key delivered to browser.|
 |Shared|packages/contracts, core, views|Zod schemas, deterministic reducer, bounded charts and report renderer.|
+|Optional [MCP](mcp.md)|apps/web/mcp.ts and apps/mcp/server.ts|A display-scoped read on demand via WebMCP or an explicitly approved local window with a private message port. The desktop server's stdio transport reads a bounded response via its own loopback window. No credentials, source lookups, writes, response cache or remote HTTP tools.|
 
 NocLoop har ingen server för kunddata. Webbappen körs direkt i webbläsaren. Demon har ett eget startskript, egna mätpunkter och egen klocka. Den valfria tjänsten hämtar mätningar även om skärmen är avstängd. Båda använder samma incidentregler. Se [besluten](plan.md) för bakgrunden.
 

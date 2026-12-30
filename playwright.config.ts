@@ -7,6 +7,8 @@ export default defineConfig({
   expect: { timeout: 8000 },
   use: { trace: 'off', screenshot: 'off', video: 'off', serviceWorkers: 'block' },
   projects: [
+    // One desktop connector owns the test port at a time.
+    { name: 'mcp', testMatch: '**/*.mcp.ts', workers: 1 },
     { name: 'chromium', use: { browserName: 'chromium' } },
     {
       name: 'firefox',

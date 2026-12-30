@@ -1,0 +1,68 @@
+.mcp-title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.mcp-title h2,
+.mcp-channel h3 {
+  margin: 0;
+}
+.mcp-on,
+.stop-mcp {
+  background: var(--good-bg);
+  color: var(--teal);
+  font-weight: 600;
+}
+.mcp-on {
+  padding: 0.4em 0.8em;
+  font-size: 0.9rem;
+  border-radius: 1em;
+}
+.mcp-panel .info {
+  display: grid;
+  grid-template-columns: auto 1fr;
+}
+.mcp-panel .info svg {
+  color: var(--accent);
+}
+.mcp-panel summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 550;
+}
+.mcp-panel ol {
+  padding-left: 2.5rem;
+  max-height: 14rem;
+  overflow: auto;
+  line-height: 1.75;
+}
+.mcp-channel {
+  padding-top: 1.35rem;
+  display: grid;
+  gap: 0.85rem;
+  border-top: 1px solid var(--line);
+  justify-items: start;
+}
+.mcp-channel code {
+  font: 0.96rem var(--mono);
+  background: var(--paper);
+  padding: 0.75rem 1rem;
+  border-radius: 0.7rem;
+  user-select: all;
+  max-width: 100%;
+}
+.mcp-channel a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--accent);
+}
+.mcp-channel .flex {
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+.mcp-panel > button {
+  justify-self: start;
+}

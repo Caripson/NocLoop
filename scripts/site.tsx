@@ -4,6 +4,7 @@ import { alternates, pages, sections, siteAssets } from './site-assets.ts'
 import {
   ArrowRight,
   ArrowUpRight,
+  Cable,
   Monitor,
   ShieldCheck,
   HardDrive,
@@ -17,7 +18,7 @@ import {
   Palette,
 } from 'lucide-preact'
 import { Preview } from '../apps/web/DemoPreview.tsx'
-import { ScreenGuide, Support } from './ScreenGuide.tsx'
+import { McpGuide, ScreenGuide, Support } from './ScreenGuide.tsx'
 import { AccountSteps, AffiliateChoice, affiliateLink, signup } from './UptimeRobot.tsx'
 import { brand as b } from '../brand.ts'
 import { Mark } from '../packages/views/Mark.tsx'
@@ -278,8 +279,8 @@ function site(lang: SiteLanguage, page: string, root: string, referral?: string)
               </div>
               <p class="footnote">
                 {t(
-                  'NocLoop är gratis i båda lägena. Incidenter och rapporter stannar på enheten. UptimeRobot har egna villkor och kontrollintervall. Tätare hämtning ger inte fler mätningar.',
-                  'NocLoop is free in both modes. Incidents and reports stay on your device. UptimeRobot plans and check intervals vary. More frequent polling does not create new probes.',
+                  'NocLoop är gratis i båda lägena. Incidenter och rapporter lagras på enheten. UptimeRobot har egna villkor och kontrollintervall. Tätare hämtning ger inte fler mätningar.',
+                  'NocLoop is free in both modes. Incidents and reports are stored on your device. UptimeRobot plans and check intervals vary. More frequent polling does not create new probes.',
                 )}{' '}
                 <a href="https://uptimerobot.com/pricing/">
                   {t('Se aktuella villkor', 'Check current plans')}
@@ -330,6 +331,22 @@ function site(lang: SiteLanguage, page: string, root: string, referral?: string)
                   {t('Föreslå en översättning', 'Suggest a translation')} <ArrowRight />
                 </a>
               </article>
+              <article id="mcp">
+                <div class="tool-illustration">
+                  <Cable aria-hidden="true" />
+                  <span class="mcp-label">MCP · {t('Skrivskyddat', 'Read-only')}</span>
+                </div>
+                <h2>{t('Fråga din AI om avbrott.', 'Ask your AI about outages.')}</h2>
+                <p>
+                  {t(
+                    'Dela status, avbrott och svarstider via MCP medan fliken är öppen. AI:n får tjänstenummer och mätvärden. Din API-nyckel förblir privat.',
+                    'Share status, incidents and response times through MCP while your tab is open. Your assistant sees numbered services and readings. Your API key stays private.',
+                  )}
+                </p>
+                <a href={guide + '#mcp'}>
+                  {t('Anslut en AI-klient', 'Connect an AI client')} <ArrowRight />
+                </a>
+              </article>
             </section>
             <section id="privacy" class="wrap block prose">
               <h2>{privacy}</h2>
@@ -360,6 +377,7 @@ function site(lang: SiteLanguage, page: string, root: string, referral?: string)
                   <a href="#browser">{t('Webbappen', 'Browser')}</a>
                   <a href="#local">{install}</a>
                   <a href="#display">{t('Skärm och tema', 'Display and theme')}</a>
+                  <a href="#mcp">{t('AI och MCP', 'AI & MCP')}</a>
                   <a href="#recover">{t('Omstart', 'Restart')}</a>
                   <a href={home + 'about/#support'}>{t('Testade miljöer', 'Tested platforms')}</a>
                 </nav>
@@ -418,6 +436,7 @@ function site(lang: SiteLanguage, page: string, root: string, referral?: string)
                   </a>
                 </p>
                 <ScreenGuide lang={lang} root={root} />
+                <McpGuide lang={lang} git={git} />
                 <h2>{privacy}</h2>
                 <p>{privacyText}</p>
               </>
@@ -487,6 +506,7 @@ function site(lang: SiteLanguage, page: string, root: string, referral?: string)
         <a href={home + '#compare'}>{modes}</a>
         <a href={home + '#privacy'}>{privacy}</a>
         <a href={guide}>{t('Guide', 'Guide')}</a>
+        <a href={guide + '#mcp'}>{t('AI och MCP', 'AI & MCP')}</a>
         <a href={home + 'about/'}>{t('Om', 'About')}</a>
         <a href={root + 'theme/#' + lang}>{t('Prova ett tema', 'Try a theme')}</a>
         <a href={root + 'translate/#' + lang}>{t('Hjälp till att översätta', 'Help translate')}</a>
@@ -502,8 +522,8 @@ function siteMeta(lang: SiteLanguage, page: string, title: string) {
   const description =
     page === 'guide/'
       ? t(
-          'Kom igång med UptimeRobot i webbläsaren eller på en lokal dator. Välj tjänster, prova skärmen och lär dig hur du återställer inställningarna.',
-          'Set up UptimeRobot in your browser or on a local computer. Select services, try the wallboard and learn how to restore your settings.',
+          'Skapa ett UptimeRobot-konto, anslut en skrivskyddad API-nyckel och välj tjänster i NocLoop. Lär dig hur du delar driftstatus med en AI-klient via MCP.',
+          'Set up an UptimeRobot account, connect a read-only API key and choose services for your NocLoop display. Learn how to share status with an AI client via MCP.',
         )
       : page === 'about/'
         ? t(
@@ -555,6 +575,12 @@ function siteMeta(lang: SiteLanguage, page: string, title: string) {
             url: base,
             description: introduction(lang),
             applicationCategory: 'UtilitiesApplication',
+            featureList: [
+              t('Automatisk växling mellan tjänster', 'Automatic service rotation'),
+              t('Svarstidsgrafer och incidenter', 'Response time charts and incidents'),
+              t('Skärmteman', 'Display themes'),
+              t('Valfri skrivskyddad delning via MCP', 'Optional read-only MCP tools'),
+            ],
             softwareVersion: b.version,
             isAccessibleForFree: true,
             offers: { '@type': 'Offer', price: 0 },
@@ -625,7 +651,7 @@ for (const route of [...pages, ...aliases, 'app/', 'demo/', 'theme/', 'translate
     b.name +
     ' · ' +
     (page === 'guide/'
-      ? t('Kom igång med UptimeRobot och driftvyn', 'UptimeRobot dashboard setup guide')
+      ? t('Guide till UptimeRobot, driftvyn och MCP', 'UptimeRobot dashboard and MCP setup guide')
       : page === 'about/'
         ? t('Om projektet, integritet och stöd', 'About the project, privacy and support')
         : isSite

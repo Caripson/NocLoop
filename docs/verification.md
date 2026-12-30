@@ -1,5 +1,11 @@
 # Verification register
 
+## Optional AI connection · 30 December 2026
+
+Synthetic tests on macOS exercised the real TypeScript MCP client and server over stdio with GitHub Pages-style HTTPS routing and with the local companion in Chromium, Firefox and WebKit. Checks cover an inactive grant, the confirmation window, all three tools, redaction, read counts, display scope and shutdown. Chromium also exercised two experimental WebMCP registrations. Run `npm run test:e2e -- --project=mcp` after building, with port 4197 free. The tests use no customer credentials or external AI service. Compatibility with a particular commercial assistant and its retention settings depends on the client.
+
+## Earlier checks
+
 The standard synthetic rehearsal now runs for six minutes. The limit for any single rehearsal is twelve hours. On 29 December 2026 the owner requested shorter tests. We stopped [six pairs of measurements](evidence/README.md) at 21:51 UTC. The longest lasted 8 h 43 min. All twelve logs are partial and excluded from completed runs.
 
 A clean GitHub checkout of `67f8d0b` passed 192 browser checks across Chromium, Firefox and WebKit. The duration change in `ec824bd` passed 57 Node tests including 37 contract checks. The command rejected 12.001 and 24 hours before launching a browser. An 11-second check completed final readback in both editions. That check only exercised startup, timing and shutdown.

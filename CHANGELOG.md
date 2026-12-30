@@ -2,6 +2,8 @@
 
 ## 0.2.0-dev · Unreleased
 
+* Both editions support optional read-only MCP tools for numbered service status, open incidents and response times. Connect a desktop client via stdio or a compatible browser assistant via experimental WebMCP. Sharing ends on lock, tab closure or a change to the active display's scope.
+
 * Patrol now rotates through an overview and individual charts. Pause on a service, save a fixed display or cycle lists. Multiple incidents rotate in priority order, including related services.
 * The daily graph preserves the full window and shows missing readings as gaps. Reported state duration, response samples, daily uptime and the last confirmed success are separate.
 * Footnotes and prose use the available width of their containers.

@@ -18,6 +18,10 @@ const git = existsSync('.git')
   : []
 const published = checkedSiteFiles()
 const dist = published.map((file) => join('dist', file))
+const browserScript = readFileSync('dist/app/index.html', 'utf8').match(
+  /<script type="module"[^>]+src="\.\.\/(assets\/[^"]+\.js)"/,
+)?.[1]
+requireCondition(!!browserScript, 'Missing browser entry point')
 const examples = new Set(
   ['en', 'sv'].flatMap((code) =>
     ['patrol', 'incident', 'recovery'].flatMap((scene) =>
@@ -99,9 +103,12 @@ for (const file of [...git, ...dist, ...files('dist-local'), ...standalone]) {
   if (file.endsWith('licenses.txt')) requireCondition(body.includes('Lato · OFL-1.1'), 'Missing font license')
   if (!dist.includes(file)) continue
   if (file.endsWith('.js')) {
+    // The operator may open this one connector window by hand. Keep the
+    // prohibition on every other loopback URL and on the companion API.
+    const script = file === join('dist', browserScript!) ? body.replace('http://127.0.0.1:4197/', '') : body
     requireCondition(
       !/localhost|127\.0\.0\.1|\/api\/v1\/pair|api\.emailjs|mailgun\.net|smtp:|amazonaws\.com|TESTCANARY|FAKE-local-token|only-TEST-KEY|X-CSRF-Token/i.test(
-        body,
+        script,
       ),
       'Hosted isolation: ' + file,
     )

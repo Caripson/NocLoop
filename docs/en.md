@@ -132,6 +132,15 @@ Unlock and open **Reports**. Select operator, staff or a pre-approved recipient 
 
 Compare the [operator report](screens/report-operator-en.webp) and [customer report](screens/report-customer-en.webp) for the same fictional event. Only the operator sees acknowledgement and mute times. API response age measures the interval between a complete fetch and report generation. Last successful probe time is separate and may be unknown. Read the text version before exporting because long labels can be shortened in the image.
 
+## AI access
+
+Choose **Settings → AI & MCP**. Check the service numbers and connect a trusted desktop client with `npm run --silent mcp:config`. If available, WebMCP works directly with a compatible browser assistant. The [setup guide](mcp.md) describes the three read-only tools and the data they share. Your client may retain results. Stop access with **Stop MCP**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/mcp-en-dark.webp">
+  <img src="screens/mcp-en.webp" alt="AI and MCP settings with sharing off and the local mapping for four fictional services">
+</picture>
+
 ## Privacy and recovery
 
 GitHub Pages receives ordinary hosting traffic and logs IP addresses. NocLoop operates no telemetry, incident or credential service. Your key travels directly to UptimeRobot over HTTPS. Its terms apply. Administrators, extensions and running scripts may observe an unlocked session.

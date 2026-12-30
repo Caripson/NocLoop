@@ -59,6 +59,12 @@ Use **Appearance** in the header to choose **Light**, **Dark** or **Use system s
 
 [Design a theme](https://caripson.github.io/NocLoop/theme/#en) without accessing an account. Import it in the operator view, check the preview and save. The portable theme file contains **unencrypted** display artwork and colours. See the designer in [light](docs/screens/designer-en.webp) or [dark](docs/screens/designer-en-dark.webp) mode.
 
+### Ask an AI assistant about outages
+
+Open **Settings → AI & MCP** in the browser app or the paired local operator. A compatible client can read numbered service health, open incidents and response times while the display is connected. The three tools cannot change settings or read credentials. Sharing is opt-in. The client may retain responses.
+
+Run `npm run --silent mcp:config` to print the local stdio configuration. [Connect a desktop client or browser assistant](docs/mcp.md) · [Guide on GitHub Pages](https://caripson.github.io/NocLoop/guide/#mcp)
+
 ### Help translate
 
 Select **Help translate** in [the language menu](docs/screens/language-en.webp) or [open the editor](https://caripson.github.io/NocLoop/translate/#en). Pick a language by name under **Translate into**. The editor shows English originals by default. Choose **Compare with…** to see a second language. A single phrase is welcome. Save a draft locally, check your suggestions against fictional wallboards and share only the text you want reviewed. [Read the contribution guide](locales/README.md).

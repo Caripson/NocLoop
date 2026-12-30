@@ -10,6 +10,7 @@ import { Language } from '../../packages/views/Language.tsx'
 import { tx } from '../../packages/views/format.ts'
 import { brand } from '../../brand.ts'
 import { Operator } from './Operator.tsx'
+import { useSharing } from './mcp.ts'
 import { Appearance } from '../../packages/views/Appearance.tsx'
 import { revoke } from './files.ts'
 import { ticker } from './runtime.ts'
@@ -46,11 +47,21 @@ function Local() {
   const display = active(model)
   const lang = session ? active(session.model).lang : pair && pairLanguage ? pairLanguage : display.lang
   const t = tx(lang)
+  // Use only the companion's scoped TV stream. Operator credentials and
+  // private fields stay out of both MCP transports, including after logout.
+  const sharing = useSharing(model, lang, () => {
+    if (lost || (current.current && Date.now() >= current.current.until)) return
+    return model
+  })
   function set(s: Session | null) {
     current.current = s
     assign(s)
   }
   function lock() {
+    sharing.stop()
+    leave()
+  }
+  function leave() {
     generation.current++
     const s = current.current
     set(null)
@@ -148,7 +159,8 @@ function Local() {
       <Operator
         api={{
           model: session.model,
-          leave: lock,
+          sharing,
+          leave,
           lock,
           dispatch: async (command: Command) => {
             try {
@@ -236,6 +248,11 @@ function Local() {
         <span>{t('pairing.localViewer')}</span>
         <div class="end flex">
           <Appearance l={lang} custom={!!display.theme} />
+          {sharing.enabled && (
+            <button class="stop-mcp" onClick={sharing.stop}>
+              {t('mcp.stop')}
+            </button>
+          )}
           <button onClick={() => prompt(true)}>
             <Settings />
             {t('pairing.pair')}

@@ -43,6 +43,7 @@ const areas = {
   profiles: ['Skärmprofiler', 'Screen profiles'],
   maintenance: ['Underhåll', 'Maintenance'],
   operator: ['Inställningar', 'Settings'],
+  mcp: ['AI och MCP', 'AI & MCP'],
   operatorfields: ['Formulär', 'Form fields'],
   vault: ['Valv', 'Vault'],
   source: ['Datakälla', 'Data source'],

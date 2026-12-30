@@ -202,3 +202,65 @@ export function ScreenGuide({ lang, root }: { lang: Lang; root: string }) {
     </>
   )
 }
+export function McpGuide({ lang, git }: { lang: Lang; git: string }) {
+  const t = (sv: string, en: string) => (lang === 'sv' ? sv : en)
+  return (
+    <>
+      <h2 id="mcp">{t('Anslut en AI-klient via MCP', 'Connect an AI client with MCP')}</h2>
+      <p>
+        {t(
+          'Med Model Context Protocol (MCP) kan en AI-klient läsa status, öppna avbrott och svarstider för tjänster på den aktiva skärmen. Tjänsterna har nummer. Du ser vilket nummer som hör till vilken tjänst under Inställningar → AI och MCP.',
+          'With Model Context Protocol (MCP), your assistant can read status, open incidents and response times for services on the active display. Look up service numbers in Settings → AI & MCP.',
+        )}
+      </p>
+      <h3>{t('Datorprogram med stöd för stdio', 'Desktop clients with stdio support')}</h3>
+      <p>
+        {t(
+          'Använd samma dator för webbläsaren och AI-klienten. Detta fungerar både med GitHub Pages och en lokal installation. Första gången behöver du Git och Node.js 24. Har du redan installerat NocLoop kör du bara sista raden i projektmappen.',
+          'Use the same computer for the browser and the AI client. This works with GitHub Pages and local installations. Start with Git and Node.js 24. If you already installed NocLoop, run just the last line in the project folder.',
+        )}
+      </p>
+      <pre>
+        {'git clone ' + git + '.git\ncd NocLoop\nnpm ci --ignore-scripts\nnpm run --silent mcp:config'}
+      </pre>
+      <ol>
+        <li>
+          {t(
+            'Lägg till kommandot och argumenten från JSON-utskriften i klientens MCP-inställningar. Starta NocLoop-servern i klienten. Ingen UptimeRobot-nyckel behövs i klienten.',
+            'Add the command and arguments from the JSON output to your client’s MCP settings. Start the NocLoop server in the client. Keep your UptimeRobot key out of the client.',
+          )}
+        </li>
+        <li>
+          {t(
+            'Öppna Inställningar → AI och MCP när skärmen har aktuella mätningar. Välj Öppna anslutningsfönstret. Kontrollera adressen och välj Tillåt läsning.',
+            'Once you have current readings, go to Settings → AI & MCP → Open connector. Check the address and choose Allow read access.',
+          )}
+        </li>
+        <li>
+          {t(
+            'Låt båda fönstren vara öppna. Fråga till exempel ”Vilka tjänster har pågående avbrott?” Du kan minimera anslutningsfönstret.',
+            'Keep both windows open. You can minimise the connector. Try asking “Which services have open incidents?”',
+          )}
+        </li>
+      </ol>
+      <h3>{t('WebMCP i webbläsaren', 'WebMCP in the browser')}</h3>
+      <p>
+        {t(
+          'Om alternativet Aktivera WebMCP visas kan en kompatibel webbläsarassistent läsa samma uppgifter direkt i fliken. Stödet är experimentellt. Välj bara den här funktionen i en betrodd webbläsare på en betrodd värd.',
+          'If Enable WebMCP appears, a compatible browser assistant can read the same information directly in this tab. Support is experimental. Use this option only in a trusted browser on a trusted host.',
+        )}
+      </p>
+      <p class="guide-note">
+        {t(
+          'Delningen är avstängd från början. Dela bara uppgifter du får lämna ut. Klienten kan spara eller skicka vidare svar. Välj Stoppa MCP, lås eller stäng fliken för att avsluta. Frågor ger inget mätvärde om källan är inaktuell.',
+          'Sharing is off by default. Share only data you may disclose. Your client may save or forward replies. Choose Stop MCP, lock NocLoop or close the tab to end access. Stale data is unavailable to the assistant.',
+        )}
+      </p>
+      <p>
+        <a href={git + '/blob/main/docs/mcp.md'}>
+          {t('Verktyg, behörigheter och felsökning', 'Tools, permissions and troubleshooting')}
+        </a>
+      </p>
+    </>
+  )
+}

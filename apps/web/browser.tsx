@@ -21,6 +21,7 @@ import { brand } from '../../brand.ts'
 import { Vault, blank, commit, exists, fresh, load, restore, vaultCapacity } from './vault.ts'
 import { Session } from './session.ts'
 import { Operator } from './Operator.tsx'
+import { useSharing } from './mcp.ts'
 import { ticker } from './runtime.ts'
 import { Appearance } from '../../packages/views/Appearance.tsx'
 import './operator.css'
@@ -40,6 +41,10 @@ function Browser() {
   const p = m && active(m)
   const l = (state === 'verify' ? verificationLanguage : undefined) ?? p?.lang ?? gateLanguage
   const t = tx(l)
+  const sharing = useSharing(m, l, () => {
+    const current = ref.current
+    return current?.alive && current.leader && current.connected ? current.model : undefined
+  })
   useEffect(() => {
     if (s) s.attendedScreen = state === 'screen'
   }, [state, s])
@@ -62,6 +67,7 @@ function Browser() {
     if (s) return ticker(tick, p?.slow)
   }, [!!s, p?.slow])
   function locked() {
+    sharing.stop()
     ref.current = null
     fail('')
     wait(false)
@@ -113,6 +119,7 @@ function Browser() {
       <Operator
         api={{
           model: m,
+          sharing,
           dispatch: (e) => s.dispatch(e, m),
           leave: () => mode('screen'),
           lock: () => s.lock(),
@@ -121,7 +128,10 @@ function Browser() {
             bytes: s.bytes,
             capacity: vaultCapacity,
             persistent: s.persistent,
-            connect: (key) => s.connect(key),
+            connect: (key) => {
+              sharing.stop()
+              return s.connect(key)
+            },
             backup: (key) => s.backup(key),
             change: (key) => s.change(key),
             remove: () => s.remove(),
@@ -139,6 +149,11 @@ function Browser() {
           {!s.leader && <span>{t('vault.viewerUsePrimaryTabForSettings')}</span>}
           <div class="end flex">
             <Appearance l={l} custom={!!p?.theme} />
+            {sharing.enabled && (
+              <button class="stop-mcp" onClick={sharing.stop}>
+                {t('mcp.stop')}
+              </button>
+            )}
             {s.leader && (
               <button
                 onClick={() => {

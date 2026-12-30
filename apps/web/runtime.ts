@@ -1,6 +1,8 @@
 import type { Command, Model } from '../../packages/contracts/model.ts'
+import type { Sharing } from './mcp.ts'
 export interface Operator {
   model: Model
+  sharing: Sharing
   dispatch: (e: Command) => Promise<void>
   leave: () => void
   lock: () => void

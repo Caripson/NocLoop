@@ -69,6 +69,11 @@ try {
         ['.theme-heading', t('theme.displayTheme')],
         ['.theme-editor', t('theme.saveTheme')],
       ],
+      mcp: [
+        ['.mcp-panel h2', t('mcp.title')],
+        ['.mcp-panel details', t('sample.webShop')],
+        ['.mcp-panel .primary', t('mcp.open')],
+      ],
       designer: [
         ['.studio-title h1', t('theme.buildTitle')],
         ['.studio-stage', t('wall.nextAction')],
@@ -293,6 +298,33 @@ try {
       await uploadLogo(demo)
       await demo.locator('.theme-preview').click()
       await pair('theme', l, true, demo)
+      const choose = (name: string) => demo.getByRole('button', { name, exact: true }).click()
+      // Only synthetic responses can enter a screenshot profile. The
+      // catch-all above rejects any other off-site URL.
+      await demo.route('https://api.uptimerobot.com/**', (r) => {
+        const path = new URL(r.request().url()).pathname
+        if (path.includes('/stats/')) return r.fulfill({ status: 403 })
+        const data =
+          path === '/v3/monitors'
+            ? [t('sample.webShop'), t('sample.bookings'), t('sample.apiGateway'), t('sample.signIn')].map(
+                (friendlyName, i) => ({ id: i + 1, friendlyName, interval: 300, status: 'UP' }),
+              )
+            : []
+        return r.fulfill({ json: { data, nextLink: null } })
+      })
+      await choose(t('operator.source'))
+      await demo.locator('[name=token]').fill('fictional-preview-credential')
+      await demo.getByRole('checkbox').check()
+      await choose(t('source.connect'))
+      await choose(t('source.selectAll'))
+      await choose(t('source.startWallboard'))
+      await choose(t('vault.settings'))
+      await demo.fill('[name=phrase]', 'fictional preview password')
+      await choose(t('vault.unlock'))
+      await choose(t('mcp.tab'))
+      await demo.locator('.mcp-panel summary').click()
+      await demo.locator('.mcp-panel h2').click()
+      await pair('mcp', l, true, demo)
     } finally {
       await demo.close()
     }

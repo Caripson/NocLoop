@@ -13,6 +13,7 @@ import {
   Layers,
   ArrowUp,
   Palette,
+  Cable,
 } from 'lucide-preact'
 import { active, health, mapping, queue, select } from '../../packages/core/engine.ts'
 import { patrolSettings } from '../../packages/core/rotation.ts'
@@ -39,6 +40,7 @@ import { preview, raster } from './export.ts'
 import type { Operator as API } from './runtime.ts'
 import type { Message } from '../../packages/contracts/language.ts'
 import { ThemeEditor } from './ThemeEditor.tsx'
+import { McpSettings } from './McpSettings.tsx'
 type Run = (task: () => Promise<void>, options?: { silentSuccess: boolean }) => Promise<void>
 export type Props = { api: API; l: Lang; run: Run }
 const value = (form: HTMLFormElement, key: string) => String(new FormData(form).get(key) ?? '').trim()
@@ -1113,6 +1115,7 @@ export function Operator({ api }: { api: API }) {
     { name: t('operator.incidents'), view: Incidents, icon: Activity },
     { name: t('operator.reports'), view: Reports, icon: FileText },
     ...(api.browser ? [{ name: t('operator.vault'), view: Storage, icon: LockKeyhole }] : []),
+    { name: t('mcp.tab'), view: McpSettings, icon: Cable },
   ]
   const [index, show] = useState(
     m.config.services.length && queue(m).all.length ? tabs.findIndex((v) => v.view === Incidents) : 0,
@@ -1153,6 +1156,12 @@ export function Operator({ api }: { api: API }) {
         <span class="badge">{api.browser ? t('operator.browser') : t('operator.local')}</span>
         <div class="end flex">
           <Appearance l={l} custom={!!active(m).theme} />
+          {api.sharing.enabled && Current !== McpSettings && (
+            <button class="stop-mcp" onClick={api.sharing.stop}>
+              <Cable />
+              {t('mcp.stop')}
+            </button>
+          )}
           <button onClick={api.lock}>
             <LockKeyhole />
             {t('operator.lock')}
