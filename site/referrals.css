@@ -28,12 +28,13 @@
   letter-spacing: -0.035em;
 }
 #cc-main .pm__section,
-#cc-main .pm__section:not(:first-child):hover,
 #cc-main .pm__section:first-child {
+  /* CookieConsent reuses this colour on hover. Keep spacing independent of pointer state. */
+  --cc-cookie-category-block-bg: transparent;
   margin: 0;
   padding: 0;
   border: none;
-  background: none;
+  background: var(--cc-cookie-category-block-bg);
 }
 #cc-main .pm__section + .pm__section {
   margin-top: 0.8rem;
@@ -48,8 +49,8 @@
   margin-bottom: 0.6em;
 }
 #cc-main .pm__section:has(.referral-row) {
+  --cc-cookie-category-block-bg: var(--wash);
   padding: 1em;
-  background: var(--wash);
   border-radius: 13px;
 }
 #cc-main .pm__section-title {

@@ -70,6 +70,31 @@ test('the first signup click asks before leaving and honours either choice', asy
   expect(await context.cookies()).toEqual([])
 })
 
+test('moving the pointer across the affiliate list keeps all dialog text in place', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const { enabled } = await visit(page)
+  test.skip(!enabled, 'This build has no affiliate settings')
+  await settings(page).click()
+  await expect(modal(page).locator('.referral-row')).toHaveCount(3)
+  await page.evaluate(() => document.fonts.ready)
+  const text = modal(page).locator('.pm__section-title, .pm__section-desc, .referral-row > *')
+  const positions = () =>
+    text.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect()
+        return [x, y, width, height]
+      }),
+    )
+  await page.mouse.move(0, 0)
+  const before = await positions()
+  for (const section of await modal(page).locator('.pm__section').all()) {
+    await section.hover()
+    expect(await positions()).toEqual(before)
+  }
+  await page.mouse.move(0, 0)
+  expect(await positions()).toEqual(before)
+})
+
 test('the page list covers every provider link, with the same destination after opt-in and withdrawal', async ({
   page,
   context,
